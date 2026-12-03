@@ -206,7 +206,7 @@
               </div>
               <div style="display:flex; flex-direction:column; gap:16px;">
                 @foreach($relatedArticles as $art)
-                  <article style="display:flex; gap:12px; align-items:center; cursor:pointer;" onclick="location.href='{{ url('/article/' . $art->id) }}'">
+                  <a href="{{ url('/article/' . $art->id) }}" style="display:flex; gap:12px; align-items:center; text-decoration:none;">
                     <div style="width:72px; height:54px; flex-shrink:0; overflow:hidden; background:#181818; border-radius:2px;">
                       <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" style="width:100%; height:100%; object-fit:cover;">
                     </div>
@@ -218,7 +218,7 @@
                         {{ Str::limit($art->title, 55) }}
                       </h4>
                     </div>
-                  </article>
+                  </a>
                 @endforeach
               </div>
             </div>

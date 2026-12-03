@@ -12,38 +12,33 @@ class MagazineFrontendController extends Controller
      */
     public function cityMagazine($citySlug)
     {
-        $city = City::where('slug', strtolower($citySlug))->first();
-        if (!$city) {
-            $city = City::where('slug', 'bhavnagar')->first();
-        }
+        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
 
-        $editions = MagazineEdition::where('is_active', true)
-            ->where('city_id', $city ? $city->id : null)
-            ->orderBy('issue_number', 'desc')
-            ->get();
-
-        // Fallback to flagship bhavnagar editions if current city has no editions yet
-        if ($editions->isEmpty()) {
-            $flagship = City::where('slug', 'bhavnagar')->first();
-            if ($flagship) {
-                $editions = MagazineEdition::where('is_active', true)
-                    ->where('city_id', $flagship->id)
-                    ->orderBy('issue_number', 'desc')
-                    ->get();
-            }
-        }
-
-        $currentIssue = $editions->first();
-        $previousIssues = $editions->slice(1);
-
-        return view('pages.magazine', compact('city', 'currentIssue', 'previousIssues'));
+        return $this->renderMagazine($city);
     }
 
     /**
-     * Display Magazine showcase & archive from MySQL.
+     * Display National All-India Magazine showcase & archive.
      */
     public function index()
     {
-        return redirect('/bhavnagar/magazine');
+        return $this->renderMagazine(null);
+    }
+
+    /**
+     * Shared renderer for Magazine showcase & archive.
+     */
+    protected function renderMagazine(?City $city)
+    {
+        $editions = MagazineEdition::with('city')
+            ->where('is_active', true)
+            ->when($city, fn($q) => $q->where('city_id', $city->id))
+            ->orderBy('issue_number', 'desc')
+            ->get();
+
+        $currentIssue = $editions->first();
+        $pastIssues = $editions->slice(1);
+
+        return view('pages.magazine', compact('city', 'currentIssue', 'pastIssues'));
     }
 }

@@ -138,14 +138,16 @@ class CityController extends Controller
 
     public function switchCity($id = null)
     {
+        $fallback = route('admin.dashboard');
+
         if (empty($id) || $id === 'all') {
             session()->forget('admin_city_id');
-            return redirect()->back()->with('success', 'Switched to National / All Cities view.');
+            return redirect()->back()->with('success', 'Switched to National / All Cities view.')->with('fallback', $fallback);
         }
 
         $city = City::findOrFail($id);
         session(['admin_city_id' => $city->id]);
 
-        return redirect()->back()->with('success', "Active workspace switched to {$city->name} Icons.");
+        return redirect()->back()->with('success', "Active workspace switched to {$city->name} Icons.")->with('fallback', $fallback);
     }
 }

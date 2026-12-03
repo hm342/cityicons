@@ -54,9 +54,9 @@ Route::get('/the-list', [DirectoryController::class, 'theList'])->name('the-list
 Route::get('/magazine', [MagazineFrontendController::class, 'index'])->name('magazine');
 Route::get('/featured-brands', [BrandFrontendController::class, 'index'])->name('brands');
 
-Route::post('/nominate', [PublicNominationController::class, 'store'])->name('nominate.submit');
-Route::post('/newsletter', [PublicNewsletterController::class, 'store'])->name('newsletter.submit');
-Route::post('/subscribe', [PublicNewsletterController::class, 'store'])->name('subscribe.submit');
+Route::post('/nominate', [PublicNominationController::class, 'store'])->name('nominate.submit')->middleware('throttle:5,1');
+Route::post('/newsletter', [PublicNewsletterController::class, 'store'])->name('newsletter.submit')->middleware('throttle:10,1');
+Route::post('/subscribe', [PublicNewsletterController::class, 'store'])->name('subscribe.submit')->middleware('throttle:10,1');
 
 // ── 3. UNIVERSAL READERS (PERSON PROFILES & ARTICLES) ───────────
 Route::get('/person/{slug}', [DirectoryController::class, 'showPerson'])->name('person.show');
@@ -64,32 +64,7 @@ Route::get('/icon/{slug}', [DirectoryController::class, 'showPerson'])->name('ic
 Route::get('/article', [ArticleFrontendController::class, 'show'])->name('article.show.query');
 Route::get('/article/{id}', [ArticleFrontendController::class, 'show'])->name('article.show');
 
-// ── 4. CITY-SCOPED ARCHIVES (e.g. /bhavnagar/icons, /mumbai/rising, etc.) ──
-Route::get('/{city}/icons', [DirectoryController::class, 'cityIcons'])->name('city.icons');
-Route::get('/{city}/rising', [DirectoryController::class, 'cityRising'])->name('city.rising');
-Route::get('/{city}/stories', [ArticleFrontendController::class, 'cityStories'])->name('city.stories');
-Route::get('/{city}/the-list', [DirectoryController::class, 'cityTheList'])->name('city.the-list');
-Route::get('/{city}/magazine', [MagazineFrontendController::class, 'cityMagazine'])->name('city.magazine');
-Route::get('/{city}/nominate', [PublicNominationController::class, 'cityNominate'])->name('city.nominate');
-Route::get('/{city}/featured-brands', [BrandFrontendController::class, 'cityBrands'])->name('city.brands');
-Route::get('/{city}/about', function ($city) {
-    $c = \App\Models\City::where('slug', strtolower($city))->first() ?: \App\Models\City::where('slug', 'bhavnagar')->first();
-    return view('pages.about', ['city' => $c, 'active' => 'about']);
-})->name('city.about');
-Route::get('/{city}/contact', function ($city) {
-    $c = \App\Models\City::where('slug', strtolower($city))->first() ?: \App\Models\City::where('slug', 'bhavnagar')->first();
-    return view('pages.contact', ['city' => $c, 'active' => 'contact']);
-})->name('city.contact');
-Route::get('/{city}/policies/{slug?}', function ($city, $slug = 'editorial') {
-    $c = \App\Models\City::where('slug', strtolower($city))->first() ?: \App\Models\City::where('slug', 'bhavnagar')->first();
-    return view('pages.policy', ['city' => $c, 'slug' => strtolower($slug)]);
-})->name('city.policy.show');
-Route::get('/{city}/in-{targetCity}', function ($city, $targetCity, \Illuminate\Http\Request $request) {
-    return app(ArticleFrontendController::class)->cityInCity($city, $request);
-});
-Route::get('/{city}/dispatch', [ArticleFrontendController::class, 'cityInCity'])->name('city.dispatch');
-
-// ── 5. ADMIN PANEL ROUTES ─────────────────────────────────────
+// ── 4. ADMIN PANEL ROUTES (Registered before dynamic /{city} wildcard) ──
 Route::prefix('admin')->name('admin.')->group(function () {
     // Guest Auth
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -150,6 +125,33 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
     });
 });
+
+// ── 5. CITY-SCOPED ARCHIVES (e.g. /bhavnagar/icons, /mumbai/rising, etc.) ──
+Route::pattern('city', '[a-zA-Z0-9\-]+');
+
+Route::get('/{city}/icons', [DirectoryController::class, 'cityIcons'])->name('city.icons');
+Route::get('/{city}/rising', [DirectoryController::class, 'cityRising'])->name('city.rising');
+Route::get('/{city}/stories', [ArticleFrontendController::class, 'cityStories'])->name('city.stories');
+Route::get('/{city}/the-list', [DirectoryController::class, 'cityTheList'])->name('city.the-list');
+Route::get('/{city}/magazine', [MagazineFrontendController::class, 'cityMagazine'])->name('city.magazine');
+Route::get('/{city}/nominate', [PublicNominationController::class, 'cityNominate'])->name('city.nominate');
+Route::get('/{city}/featured-brands', [BrandFrontendController::class, 'cityBrands'])->name('city.brands');
+Route::get('/{city}/about', function ($city) {
+    $c = \App\Models\City::where('slug', strtolower($city))->where('is_active', true)->firstOrFail();
+    return view('pages.about', ['city' => $c, 'active' => 'about']);
+})->name('city.about');
+Route::get('/{city}/contact', function ($city) {
+    $c = \App\Models\City::where('slug', strtolower($city))->where('is_active', true)->firstOrFail();
+    return view('pages.contact', ['city' => $c, 'active' => 'contact']);
+})->name('city.contact');
+Route::get('/{city}/policies/{slug?}', function ($city, $slug = 'editorial') {
+    $c = \App\Models\City::where('slug', strtolower($city))->where('is_active', true)->firstOrFail();
+    return view('pages.policy', ['city' => $c, 'slug' => strtolower($slug)]);
+})->name('city.policy.show');
+Route::get('/{city}/dispatch', [ArticleFrontendController::class, 'cityInCity'])->name('city.dispatch');
+Route::get('/{city}/in-{targetCity}', [ArticleFrontendController::class, 'cityInCity'])
+    ->where('targetCity', '[a-zA-Z0-9\-]+')
+    ->name('city.in-city');
 
 // ── 6. DIRECT ROOT-LEVEL CITY EDITIONS (e.g. /bhavnagar, /mumbai, /surat, /ahmedabad) ──
 Route::get('/{city}', [CityFrontendController::class, 'show'])

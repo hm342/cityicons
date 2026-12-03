@@ -27,6 +27,7 @@ class PublicNominationController extends Controller
             'confirm_permission' => ['accepted'],
             'confirm_editorial'  => ['accepted'],
             'confirm_privacy'    => ['accepted'],
+            'documents'          => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $cat = Category::where('name', $request->category)
@@ -81,10 +82,7 @@ class PublicNominationController extends Controller
     {
         $city = null;
         if ($citySlug) {
-            $city = \App\Models\City::where('slug', strtolower($citySlug))->first();
-            if (!$city) {
-                $city = \App\Models\City::where('slug', 'bhavnagar')->first();
-            }
+            $city = \App\Models\City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
         }
 
         return view('pages.nominate', ['active' => 'nominate', 'city' => $city]);

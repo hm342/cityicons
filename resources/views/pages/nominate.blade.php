@@ -1,191 +1,219 @@
 @php
-  $isCitySpecific = !empty($city);
-  $cName = $isCitySpecific ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons';
-  $cSlug = $isCitySpecific ? (is_object($city) ? $city->slug : strtolower($city)) : '';
+  $isCity = !empty($city);
+  $cName = $isCity ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons';
+  $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
+  $brandsUrl = $isCity ? url('/' . $cSlug . '/featured-brands') : url('/featured-brands');
+  $privacyUrl = $isCity ? url('/' . $cSlug . '/policies/privacy') : url('/policies/privacy');
 @endphp
 
-<x-layouts.app :title="'Nominate A Story — ' . ($isCitySpecific ? $cName . ' Icons' : 'CityIcons Network') . ' · CITYICONS'" :city="$city ?? null" :darkTheme="true" :transparentHeader="true">
+<x-layouts.app :title="'Nominate a Story — ' . ($isCity ? $cName . ' Icons' : 'CityIcons Network') . ' · CITYICONS'" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
 
-  <!-- Real Moments Subpage Navigation Header -->
-  <x-city-header :city="$city" active="nominate" />
+  @if($isCity)
+    <x-city-header :city="$city" active="nominate" />
+  @endif
 
   <main style="padding: 40px 0 80px;">
-    <div class="rm-container">
-      
-      <!-- Page Header -->
-      <div class="rm-page-header">
-        <span class="section-head-title">{{ $isCitySpecific ? strtoupper($cName) : 'ALL-INDIA' }} · EDITORIAL NOMINATION</span>
-        <h1 class="rm-page-header-title">Nominate A Story{{ $isCitySpecific ? ' for ' . $cName : '' }}</h1>
-        <p class="rm-page-header-sub">Help us discover people worth documenting.</p>
-        <p class="rm-page-header-desc">
-          You may nominate yourself or another individual for editorial consideration by CityIcons. Nominations are reviewed based on city connection, body of work, verifiable achievement, contribution and lasting relevance.
-        </p>
-      </div>
+    <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
+
+      @if($isCity)
+        <div class="rm-page-header">
+          <span class="section-head-title">{{ strtoupper($cName) }} · EDITORIAL NOMINATION</span>
+          <h1 class="rm-page-header-title">Nominate a Story for {{ $cName }}</h1>
+          <p class="rm-page-header-sub">Help us discover people worth documenting.</p>
+          <p class="rm-page-header-desc">
+            You may nominate yourself or another individual for editorial consideration by {{ $cName }} Icons. Nominations are reviewed based on city connection, body of work, verifiable achievement, contribution and lasting relevance.
+          </p>
+        </div>
+      @else
+        <div class="editorial-page-header">
+          <div class="editorial-page-header__top">
+            <span class="vogue-rubric vogue-rubric--red">ALL-INDIA · EDITORIAL NOMINATION</span>
+            <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
+              &larr; Back to All-India Home
+            </a>
+          </div>
+          <h1 class="editorial-page-header__title">Nominate a Story</h1>
+          <p class="editorial-page-header__dek">
+            Nominate yourself or another individual across any CityIcons edition. Every nomination is reviewed independently based on verifiable achievement and civic relevance.
+          </p>
+        </div>
+      @endif
 
       @if(session('success'))
-        <div style="background:#1b3d22; border:1px solid #2e7d32; color:#a5d6a7; padding:18px 24px; border-radius:4px; margin-bottom:30px; font-size:0.95rem; font-weight:600;">
+        <div style="background:{{ $isCity ? '#1b3d22' : '#eef7ef' }}; border:1px solid {{ $isCity ? '#2e7d32' : '#4caf50' }}; color:{{ $isCity ? '#a5d6a7' : '#1b5e20' }}; padding:16px 24px; border-radius:4px; margin-bottom:24px; font-size:0.95rem; font-weight:600;">
           {{ session('success') }}
         </div>
       @endif
 
-      <div style="display:grid; grid-template-columns:1.8fr 1fr; gap:48px; align-items:start;">
-        
+      @if($errors->any())
+        <div style="background:{{ $isCity ? '#3d1c1f' : '#fdf2f2' }}; border:1px solid var(--vogue-red); color:{{ $isCity ? '#fca5a5' : '#991b1b' }}; padding:16px 24px; border-radius:4px; margin-bottom:24px; font-size:0.9rem;">
+          <strong style="display:block; margin-bottom:8px;">Please review the required fields below:</strong>
+          <ul style="margin:0 0 0 20px; line-height:1.6;">
+            @foreach($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
+
+      <div class="editorial-split-2col">
+
         <!-- Nomination Form -->
-        <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:clamp(24px, 4vw, 44px); border-radius:4px;">
+        <div class="editorial-light-card">
           <form action="{{ url('/nominate') }}" method="POST" enctype="multipart/form-data">
             @csrf
-            
-            <h3 style="font-size:0.75rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#ffffff; margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
+
+            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
               1. Nominee Information
             </h3>
 
-            <!-- Nominee Name -->
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:18px;">
+            <div class="editorial-form-2col">
               <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Nominee's Full Name *</label>
-                <input type="text" name="nominee_name" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
+                <label class="editorial-form-label" for="nominee_name">Nominee's Full Name *</label>
+                <input id="nominee_name" type="text" name="nominee_name" value="{{ old('nominee_name') }}" required class="editorial-form-input">
               </div>
               <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Preferred Public Name</label>
-                <input type="text" name="public_name" style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
-              </div>
-            </div>
-
-            <!-- Profession & Connection -->
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:18px;">
-              <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Profession / Current Designation *</label>
-                <input type="text" name="profession" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
-              </div>
-              <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">City Connection *</label>
-                <input type="text" name="city_connection" value="{{ $isCitySpecific ? $cName : '' }}" placeholder="e.g. {{ $isCitySpecific ? $cName : 'Bhavnagar, Mumbai' }}" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
+                <label class="editorial-form-label" for="public_name">Preferred Public Name</label>
+                <input id="public_name" type="text" name="public_name" value="{{ old('public_name') }}" class="editorial-form-input">
               </div>
             </div>
 
-            <!-- Category -->
-            <div style="margin-bottom:18px;">
-              <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Category or Field *</label>
-              <select name="category" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
-                <option value="" style="background:#191919;">Select Category</option>
-                <option value="Business" style="background:#191919;">Business</option>
-                <option value="Arts" style="background:#191919;">Arts & Culture</option>
-                <option value="Education" style="background:#191919;">Education</option>
-                <option value="Healthcare" style="background:#191919;">Healthcare</option>
-                <option value="Sports" style="background:#191919;">Sports</option>
-                <option value="Public Service" style="background:#191919;">Public Service</option>
-                <option value="Innovation" style="background:#191919;">Innovation & Tech</option>
-                <option value="Social Impact" style="background:#191919;">Social Impact</option>
+            <div class="editorial-form-2col">
+              <div>
+                <label class="editorial-form-label" for="profession">Profession / Current Designation *</label>
+                <input id="profession" type="text" name="profession" value="{{ old('profession') }}" required class="editorial-form-input">
+              </div>
+              <div>
+                <label class="editorial-form-label" for="city_connection">City Connection *</label>
+                <input id="city_connection" type="text" name="city_connection" value="{{ old('city_connection', $isCity ? $cName : '') }}" placeholder="{{ $isCity ? $cName : 'Bhavnagar, Mumbai, Ahmedabad' }}" required class="editorial-form-input">
+              </div>
+            </div>
+
+            <div style="margin-bottom:16px;">
+              <label class="editorial-form-label" for="category">Category or Field *</label>
+              <select id="category" name="category" required class="editorial-form-select">
+                <option value="">Select Category</option>
+                @foreach(['Business', 'Arts', 'Education', 'Healthcare', 'Sports', 'Public Service', 'Innovation', 'Social Impact'] as $catOption)
+                  <option value="{{ $catOption }}" {{ old('category') === $catOption ? 'selected' : '' }}>{{ $catOption === 'Arts' ? 'Arts & Culture' : ($catOption === 'Innovation' ? 'Innovation & Tech' : $catOption) }}</option>
+                @endforeach
               </select>
             </div>
 
-            <!-- About Nominee -->
-            <div style="margin-bottom:18px;">
-              <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">About the Nominee *</label>
-              <textarea name="about_nominee" rows="4" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;"></textarea>
+            <div style="margin-bottom:16px;">
+              <label class="editorial-form-label" for="about_nominee">About the Nominee *</label>
+              <textarea id="about_nominee" name="about_nominee" rows="4" required class="editorial-form-textarea">{{ old('about_nominee') }}</textarea>
             </div>
 
-            <!-- Key Achievements -->
-            <div style="margin-bottom:18px;">
-              <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Key Achievements *</label>
-              <textarea name="achievements" rows="3" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;"></textarea>
+            <div style="margin-bottom:16px;">
+              <label class="editorial-form-label" for="achievements">Key Achievements *</label>
+              <textarea id="achievements" name="achievements" rows="3" required class="editorial-form-textarea">{{ old('achievements') }}</textarea>
             </div>
 
-            <!-- Supporting Links & Website -->
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:18px;">
+            <div class="editorial-form-2col">
               <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Supporting Links</label>
-                <input type="text" name="supporting_links" placeholder="News, citations, articles" style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
+                <label class="editorial-form-label" for="supporting_links">Supporting Links</label>
+                <input id="supporting_links" type="text" name="supporting_links" value="{{ old('supporting_links') }}" placeholder="News articles, publications, awards" class="editorial-form-input">
               </div>
               <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Official Website or Social Profile</label>
-                <input type="text" name="profile_link" style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
+                <label class="editorial-form-label" for="profile_link">Official Website or Social Profile</label>
+                <input id="profile_link" type="text" name="profile_link" value="{{ old('profile_link') }}" class="editorial-form-input">
               </div>
             </div>
 
-            <!-- Why should this story be documented -->
+            <div style="margin-bottom:16px;">
+              <label class="editorial-form-label" for="documents">Supporting Document or Portrait (Optional, PDF/JPG/PNG max 5MB)</label>
+              <input id="documents" type="file" name="documents" accept=".pdf,.jpg,.jpeg,.png,.webp" class="editorial-form-input">
+            </div>
+
             <div style="margin-bottom:24px;">
-              <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Why should this story be documented? *</label>
-              <textarea name="why_documented" rows="3" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;"></textarea>
+              <label class="editorial-form-label" for="why_documented">Why should this story be documented? *</label>
+              <textarea id="why_documented" name="why_documented" rows="3" required class="editorial-form-textarea">{{ old('why_documented') }}</textarea>
             </div>
 
-            <h3 style="font-size:0.75rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#ffffff; margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
+            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
               2. Nominator Details
             </h3>
 
-            <!-- Nominator Information -->
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:28px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:16px; margin-bottom:24px;">
               <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Nominator's Name *</label>
-                <input type="text" name="nominator_name" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
+                <label class="editorial-form-label" for="nominator_name">Nominator's Name *</label>
+                <input id="nominator_name" type="text" name="nominator_name" value="{{ old('nominator_name') }}" required class="editorial-form-input">
               </div>
               <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Email Address *</label>
-                <input type="email" name="email" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
+                <label class="editorial-form-label" for="email">Email Address *</label>
+                <input id="email" type="email" name="email" value="{{ old('email') }}" required class="editorial-form-input">
               </div>
               <div>
-                <label style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">Contact Number *</label>
-                <input type="tel" name="phone" required style="width:100%; padding:12px; background:#191919; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.9rem; border-radius:4px;">
+                <label class="editorial-form-label" for="phone">Contact Number *</label>
+                <input id="phone" type="tel" name="phone" value="{{ old('phone') }}" required class="editorial-form-input">
               </div>
             </div>
 
-            <!-- Consent & Checkboxes -->
-            <h3 style="font-size:0.75rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#ffffff; margin-bottom:14px;">
+            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:12px;">
               3. Consent &amp; Confirmations
             </h3>
 
-            <div style="background:#1a1a1a; border:1px solid rgba(255,255,255,0.08); padding:20px; border-radius:4px; margin-bottom:24px; font-size:0.85rem; line-height:1.7; color:var(--text-muted);">
-              <label style="display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; cursor:pointer;">
-                <input type="checkbox" name="confirm_accurate" required style="margin-top:4px;">
+            <div class="editorial-light-panel" style="padding:20px; margin-bottom:24px; font-size:0.875rem; line-height:1.65;">
+              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; cursor:pointer;">
+                <input type="checkbox" name="confirm_accurate" value="1" {{ old('confirm_accurate') ? 'checked' : '' }} required style="margin-top:4px;">
                 <span>I confirm that the submitted information is accurate to the best of my knowledge. *</span>
               </label>
 
-              <label style="display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; cursor:pointer;">
-                <input type="checkbox" name="confirm_permission" required style="margin-top:4px;">
+              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; cursor:pointer;">
+                <input type="checkbox" name="confirm_permission" value="1" {{ old('confirm_permission') ? 'checked' : '' }} required style="margin-top:4px;">
                 <span>I confirm that I have permission to submit the supporting material. *</span>
               </label>
 
-              <label style="display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; cursor:pointer;">
-                <input type="checkbox" name="confirm_editorial" required style="margin-top:4px;">
+              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; cursor:pointer;">
+                <input type="checkbox" name="confirm_editorial" value="1" {{ old('confirm_editorial') ? 'checked' : '' }} required style="margin-top:4px;">
                 <span>I consent to the use of this information for editorial review. *</span>
+              </label>
+
+              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; cursor:pointer;">
+                <input type="checkbox" name="confirm_privacy" value="1" {{ old('confirm_privacy') ? 'checked' : '' }} required style="margin-top:4px;">
+                <span>I agree to the <a href="{{ $privacyUrl }}" target="_blank" style="text-decoration:underline; font-weight:600;">Privacy Policy</a> and editorial verification process. *</span>
+              </label>
+
+              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:0; cursor:pointer;">
+                <input type="checkbox" name="opt_newsletter" value="1" {{ old('opt_newsletter') ? 'checked' : '' }} style="margin-top:4px;">
+                <span>Receive occasional editorial updates from CityIcons (optional).</span>
               </label>
             </div>
 
-            <!-- Submit Button -->
-            <button type="submit" class="btn-pill" style="width:100%; padding:16px; font-size:0.85rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; background:var(--vogue-red); color:#fff; border-radius:4px; margin-top:0;">
+            <button type="submit" class="vogue-btn-red" style="width:100%; padding:16px; border-radius:4px;">
               Submit Nomination
             </button>
           </form>
         </div>
 
         <!-- Sidebar Notice -->
-        <div>
-          <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px; margin-bottom:24px;">
-            <span class="cat-italic" style="color:var(--vogue-red); font-size:1.1rem; margin-bottom:8px;">Editorial Policy</span>
-            <h3 style="font-family:var(--font-sans); font-size:1.4rem; font-weight:700; color:#fff; margin-bottom:10px;">
+        <aside style="display:flex; flex-direction:column; gap:24px;">
+          <div class="editorial-light-panel">
+            <span class="{{ $isCity ? 'cat-italic' : 'vogue-rubric vogue-rubric--red' }}" style="margin-bottom:8px;">Editorial Policy</span>
+            <h3 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; margin-bottom:12px;">
               Important Notice
             </h3>
-            <p style="font-size:0.88rem; line-height:1.6; color:var(--text-muted); margin-bottom:12px;">
+            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin-bottom:12px;">
               CityIcons retains complete editorial independence over selection, category, framing, presentation and publication timing.
             </p>
-            <p style="font-size:0.88rem; line-height:1.6; color:var(--text-muted); margin-bottom:12px;">
+            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin-bottom:12px;">
               A nomination is a starting point, not a guarantee of publication.
             </p>
-            <p style="font-size:0.88rem; line-height:1.6; color:var(--text-muted);">
-              Commercial profiles are handled separately through our <a href="{{ url('/' . $cSlug . '/featured-brands') }}" style="text-decoration:underline; font-weight:700; color:#fff;">Featured Brands</a> desk.
+            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin-bottom:0;">
+              Commercial profiles are handled separately through our <a href="{{ $brandsUrl }}" style="text-decoration:underline; font-weight:700;">Featured Brands</a> desk.
             </p>
           </div>
 
-          <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:24px; border-radius:4px;">
-            <h4 style="font-size:0.75rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:#fff; margin-bottom:8px;">
+          <div class="editorial-light-panel">
+            <h4 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px;">
               Need Assistance?
             </h4>
-            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin:0;">
+            <p style="font-size:0.875rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; line-height:1.6; margin:0;">
               For inquiries regarding the nomination process or editorial criteria, write to:<br>
-              <a href="mailto:editorial@cityicons.in" style="font-weight:700; color:#ffffff; text-decoration:underline;">editorial@cityicons.in</a>
+              <a href="mailto:editorial@cityicons.in" style="font-weight:700; text-decoration:underline;">editorial@cityicons.in</a>
             </p>
           </div>
-        </div>
+        </aside>
 
       </div>
 

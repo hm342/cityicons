@@ -14,47 +14,17 @@ class DirectoryController extends Controller
      */
     public function cityIcons($citySlug, Request $request)
     {
-        $city = City::where('slug', strtolower($citySlug))->first();
-        if (!$city) {
-            $city = City::where('slug', 'bhavnagar')->firstOrFail();
-        }
+        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
 
-        $categories = Category::orderBy('name')->get();
-
-        $query = Person::with(['category', 'city', 'tags'])
-            ->published()
-            ->where('city_id', $city->id)
-            ->icons()
-            ->orderBy('sort_order')
-            ->latest();
-
-        if ($request->filled('category')) {
-            $catSlug = $request->category;
-            $query->whereHas('category', function ($q) use ($catSlug) {
-                $q->where('slug', $catSlug);
-            });
-        }
-
-        $people = $query->paginate(12)->withQueryString();
-        if ($people->isEmpty() && !$request->filled('category')) {
-            $people = Person::with(['category', 'city', 'tags'])
-                ->published()
-                ->icons()
-                ->orderBy('sort_order')
-                ->latest()
-                ->paginate(12);
-        }
-        $lead = $people->first();
-
-        return view('pages.icons', compact('city', 'people', 'lead', 'categories'));
+        return $this->renderDirectory('icons', $city, $request);
     }
 
     /**
-     * Fallback redirect for /icons -> /bhavnagar/icons
+     * Display National All-India Icons Directory (/icons).
      */
     public function icons(Request $request)
     {
-        return redirect('/bhavnagar/icons' . ($request->getQueryString() ? '?' . $request->getQueryString() : ''));
+        return $this->renderDirectory('icons', null, $request);
     }
 
     /**
@@ -62,47 +32,42 @@ class DirectoryController extends Controller
      */
     public function cityRising($citySlug, Request $request)
     {
-        $city = City::where('slug', strtolower($citySlug))->first();
-        if (!$city) {
-            $city = City::where('slug', 'bhavnagar')->firstOrFail();
-        }
+        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
 
+        return $this->renderDirectory('rising', $city, $request);
+    }
+
+    /**
+     * Display National All-India Rising Stars Directory (/rising).
+     */
+    public function rising(Request $request)
+    {
+        return $this->renderDirectory('rising', null, $request);
+    }
+
+    /**
+     * Shared renderer for Icons and Rising directory views (National or City-scoped).
+     */
+    protected function renderDirectory(string $tier, ?City $city, Request $request)
+    {
         $categories = Category::orderBy('name')->get();
 
         $query = Person::with(['category', 'city', 'tags'])
             ->published()
-            ->where('city_id', $city->id)
-            ->rising()
+            ->when($city, fn($q) => $q->where('city_id', $city->id))
+            ->when($tier === 'icons', fn($q) => $q->icons(), fn($q) => $q->rising())
             ->orderBy('sort_order')
             ->latest();
 
         if ($request->filled('category')) {
             $catSlug = $request->category;
-            $query->whereHas('category', function ($q) use ($catSlug) {
-                $q->where('slug', $catSlug);
-            });
+            $query->whereHas('category', fn($q) => $q->where('slug', $catSlug));
         }
 
         $people = $query->paginate(12)->withQueryString();
-        if ($people->isEmpty() && !$request->filled('category')) {
-            $people = Person::with(['category', 'city', 'tags'])
-                ->published()
-                ->rising()
-                ->orderBy('sort_order')
-                ->latest()
-                ->paginate(12);
-        }
         $lead = $people->first();
 
-        return view('pages.rising', compact('city', 'people', 'lead', 'categories'));
-    }
-
-    /**
-     * Fallback redirect for /rising -> /bhavnagar/rising
-     */
-    public function rising(Request $request)
-    {
-        return redirect('/bhavnagar/rising' . ($request->getQueryString() ? '?' . $request->getQueryString() : ''));
+        return view($tier === 'icons' ? 'pages.icons' : 'pages.rising', compact('city', 'people', 'lead', 'categories'));
     }
 
     /**
@@ -110,20 +75,26 @@ class DirectoryController extends Controller
      */
     public function cityTheList($citySlug, Request $request)
     {
-        $city = City::where('slug', strtolower($citySlug))->first();
-        if (!$city) {
-            $city = City::where('slug', 'bhavnagar')->firstOrFail();
-        }
+        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
 
-        $currentYear = (int) date('Y');
-        $currentMonth = (int) date('n');
+        return $this->renderTheList($city, $request);
+    }
 
-        $selectedYear = (int) $request->input('year', $currentYear);
-        $selectedMonth = (int) $request->input('month', $currentMonth);
+    /**
+     * Display National All-India The List monthly archive (/the-list).
+     */
+    public function theList(Request $request)
+    {
+        return $this->renderTheList(null, $request);
+    }
 
-        // Fetch distinct available archives for this city
+    /**
+     * Shared monthly archive renderer (National or City-scoped).
+     */
+    protected function renderTheList(?City $city, Request $request)
+    {
         $availableArchives = Person::published()
-            ->where('city_id', $city->id)
+            ->when($city, fn($q) => $q->where('city_id', $city->id))
             ->whereNotNull('year')
             ->whereNotNull('month')
             ->select('year', 'month')
@@ -132,21 +103,26 @@ class DirectoryController extends Controller
             ->orderBy('month', 'desc')
             ->get();
 
-        $query = Person::with(['category', 'city'])
+        $defaultArchive = $availableArchives->first();
+        $hasExplicitFilter = $request->filled('year') || $request->filled('month');
+
+        $selectedYear = (int) $request->input('year', $defaultArchive->year ?? date('Y'));
+        $selectedMonth = (int) $request->input('month', $defaultArchive->month ?? date('n'));
+
+        $entries = Person::with(['category', 'city'])
             ->published()
-            ->where('city_id', $city->id)
+            ->when($city, fn($q) => $q->where('city_id', $city->id))
             ->where('year', $selectedYear)
             ->where('month', $selectedMonth)
-            ->orderBy('name', 'asc');
+            ->orderBy('name', 'asc')
+            ->get();
 
-        $entries = $query->get();
-
-        if ($entries->isEmpty()) {
+        if ($entries->isEmpty() && !$hasExplicitFilter && $availableArchives->isEmpty()) {
             $entries = Person::with(['category', 'city'])
                 ->published()
-                ->where('city_id', $city->id)
+                ->when($city, fn($q) => $q->where('city_id', $city->id))
                 ->orderBy('name', 'asc')
-                ->take(12)
+                ->take(24)
                 ->get();
         }
 
@@ -160,14 +136,6 @@ class DirectoryController extends Controller
     }
 
     /**
-     * Fallback redirect for /the-list -> /bhavnagar/the-list
-     */
-    public function theList(Request $request)
-    {
-        return redirect('/bhavnagar/the-list' . ($request->getQueryString() ? '?' . $request->getQueryString() : ''));
-    }
-
-    /**
      * Display dedicated profile page for an Icon / Person.
      */
     public function showPerson($slug)
@@ -175,25 +143,28 @@ class DirectoryController extends Controller
         $person = Person::with(['category', 'city', 'tags'])
             ->published()
             ->where(function ($q) use ($slug) {
-                $q->where('slug', $slug)->orWhere('id', $slug);
+                $q->where('slug', $slug);
+                if (is_numeric($slug)) {
+                    $q->orWhere('id', (int) $slug);
+                }
             })
             ->firstOrFail();
 
-        // Related stories (articles that share category or city)
+        // Related stories scoped cleanly to the person's city (and category when available)
         $relatedArticles = \App\Models\Article::with(['category', 'city'])
             ->published()
-            ->when($person->category_id, function ($q) use ($person) {
-                $q->where('category_id', $person->category_id);
-            })
+            ->when($person->city_id, fn($q) => $q->where('city_id', $person->city_id))
+            ->when($person->category_id, fn($q) => $q->where('category_id', $person->category_id))
             ->latest()
             ->take(3)
             ->get();
 
-        // More profiles in same category or tier
+        // More profiles in same city and tier
         $morePeople = Person::with(['category', 'city'])
             ->published()
             ->where('id', '!=', $person->id)
-            ->where('type', $person->type)
+            ->when($person->city_id, fn($q) => $q->where('city_id', $person->city_id))
+            ->when($person->type, fn($q) => $q->where('type', $person->type))
             ->latest()
             ->take(4)
             ->get();

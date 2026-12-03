@@ -14,10 +14,7 @@ class ArticleFrontendController extends Controller
      */
     public function cityStories($citySlug, Request $request)
     {
-        $city = City::where('slug', strtolower($citySlug))->first();
-        if (!$city) {
-            $city = City::where('slug', 'bhavnagar')->firstOrFail();
-        }
+        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
 
         $categories = Category::orderBy('name')->get();
         $cities = City::where('is_active', true)->orderBy('name')->get();
@@ -29,10 +26,11 @@ class ArticleFrontendController extends Controller
 
         if ($request->filled('q')) {
             $term = $request->q;
-            $query->where(function ($b) use ($term) {
-                $b->where('title', 'like', "%{$term}%")
-                  ->orWhere('excerpt', 'like', "%{$term}%")
-                  ->orWhere('author_name', 'like', "%{$term}%");
+            $escapedTerm = addcslashes($term, '%_');
+            $query->where(function ($b) use ($escapedTerm) {
+                $b->where('title', 'like', "%{$escapedTerm}%")
+                  ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
+                  ->orWhere('author_name', 'like', "%{$escapedTerm}%");
             });
         }
 
@@ -44,12 +42,6 @@ class ArticleFrontendController extends Controller
         }
 
         $stories = $query->paginate(12)->withQueryString();
-        if ($stories->isEmpty() && !$request->filled('category') && !$request->filled('q')) {
-            $stories = Article::with(['category', 'city', 'tags'])
-                ->published()
-                ->latest()
-                ->paginate(12);
-        }
 
         return view('pages.stories', compact('city', 'stories', 'categories', 'cities'));
     }
@@ -68,10 +60,11 @@ class ArticleFrontendController extends Controller
 
         if ($request->filled('q')) {
             $term = $request->q;
-            $query->where(function ($b) use ($term) {
-                $b->where('title', 'like', "%{$term}%")
-                  ->orWhere('excerpt', 'like', "%{$term}%")
-                  ->orWhere('author_name', 'like', "%{$term}%");
+            $escapedTerm = addcslashes($term, '%_');
+            $query->where(function ($b) use ($escapedTerm) {
+                $b->where('title', 'like', "%{$escapedTerm}%")
+                  ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
+                  ->orWhere('author_name', 'like', "%{$escapedTerm}%");
             });
         }
 
@@ -98,12 +91,13 @@ class ArticleFrontendController extends Controller
     /**
      * Display city-scoped In [City] local events, culture, and happenings (e.g. /bhavnagar/in-bhavnagar, /mumbai/in-mumbai).
      */
-    public function cityInCity($citySlug, Request $request)
+    public function cityInCity(Request $request, $citySlug, $targetCity = null)
     {
-        $city = City::where('slug', strtolower($citySlug))->first();
-        if (!$city) {
-            $city = City::where('slug', 'bhavnagar')->firstOrFail();
+        if ($targetCity !== null && strtolower($targetCity) !== strtolower($citySlug)) {
+            abort(404);
         }
+
+        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
 
         $categories = Category::orderBy('name')->get();
 
@@ -120,32 +114,17 @@ class ArticleFrontendController extends Controller
         }
 
         if ($request->filled('q')) {
-            $searchTerm = '%' . $request->q . '%';
+            $searchTerm = addcslashes($request->q, '%_');
             $query->where(function ($q) use ($searchTerm) {
-                $q->where('title', 'LIKE', $searchTerm)
-                  ->orWhere('excerpt', 'LIKE', $searchTerm)
-                  ->orWhere('content', 'LIKE', $searchTerm);
+                $q->where('title', 'LIKE', "%{$searchTerm}%")
+                  ->orWhere('excerpt', 'LIKE', "%{$searchTerm}%")
+                  ->orWhere('body', 'LIKE', "%{$searchTerm}%");
             });
         }
 
         $articles = $query->paginate(12)->withQueryString();
 
-        if ($articles->isEmpty() && !$request->filled('category') && !$request->filled('q')) {
-            $articles = Article::with(['category', 'city', 'tags'])
-                ->published()
-                ->latest()
-                ->paginate(12);
-        }
-
         return view('pages.in-city', compact('city', 'articles', 'categories'));
-    }
-
-    /**
-     * Display In Bhavnagar local events, culture, and happenings.
-     */
-    public function inBhavnagar(Request $request)
-    {
-        return $this->cityInCity('bhavnagar', $request);
     }
 
     /**
@@ -164,18 +143,12 @@ class ArticleFrontendController extends Controller
             ->where(is_numeric($identifier) ? 'id' : 'slug', $identifier)
             ->firstOrFail();
 
-        // Related stories (eager loaded to eliminate N+1)
+        // Related stories scoped cleanly to same city first, or category
         $related = Article::with(['category', 'city'])
             ->published()
             ->where('id', '!=', $article->id)
-            ->where(function ($q) use ($article) {
-                if ($article->category_id) {
-                    $q->where('category_id', $article->category_id);
-                }
-                if ($article->city_id) {
-                    $q->orWhere('city_id', $article->city_id);
-                }
-            })
+            ->when($article->city_id, fn($q) => $q->where('city_id', $article->city_id))
+            ->when($article->category_id && !$article->city_id, fn($q) => $q->where('category_id', $article->category_id))
             ->latest()
             ->take(3)
             ->get();

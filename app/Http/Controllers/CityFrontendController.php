@@ -15,11 +15,11 @@ class CityFrontendController extends Controller
      */
     public function show($slug)
     {
-        $city = City::where('slug', strtolower($slug))->firstOrFail();
+        $city = City::where('slug', strtolower($slug))->where('is_active', true)->firstOrFail();
         $cityId = $city->slug;
         $cityName = $city->name;
 
-        // 1. Hero Slides (Up to 3 featured articles for Real Moments slider)
+        // 1. Hero Slides (Up to 3 featured articles strictly for this city)
         $heroSlides = Article::with(['category', 'tags', 'city'])
             ->published()
             ->where('city_id', $city->id)
@@ -39,17 +39,9 @@ class CityFrontendController extends Controller
             $heroSlides = $heroSlides->concat($moreSlides);
         }
 
-        if ($heroSlides->isEmpty()) {
-            $heroSlides = Article::with(['category', 'tags', 'city'])
-                ->published()
-                ->latest()
-                ->take(3)
-                ->get();
-        }
-
         $heroArticle = $heroSlides->first();
 
-        // 2. Featured Icons (5 items for 2 stacked left + 1 tall center + 2 stacked right collage)
+        // 2. Featured Icons (Strict city + icon tier)
         $featuredIcons = Person::with(['category', 'city'])
             ->published()
             ->where('city_id', $city->id)
@@ -61,18 +53,7 @@ class CityFrontendController extends Controller
             ->take(5)
             ->get();
 
-        if ($featuredIcons->count() < 5) {
-            $moreIcons = Person::with(['category', 'city'])
-                ->published()
-                ->whereNotIn('id', $featuredIcons->pluck('id'))
-                ->orderBy('sort_order')
-                ->latest()
-                ->take(5 - $featuredIcons->count())
-                ->get();
-            $featuredIcons = $featuredIcons->concat($moreIcons);
-        }
-
-        // 3. Rising (5 items for 1 tall left + 4 right 2x2 collage)
+        // 3. Rising (Strict city + rising tier)
         $risingPeople = Person::with(['category', 'city'])
             ->published()
             ->where('city_id', $city->id)
@@ -82,39 +63,17 @@ class CityFrontendController extends Controller
             ->take(5)
             ->get();
 
-        if ($risingPeople->count() < 5) {
-            $excludeIds = array_merge($featuredIcons->pluck('id')->toArray(), $risingPeople->pluck('id')->toArray());
-            $moreRising = Person::with(['category', 'city'])
-                ->published()
-                ->whereNotIn('id', $excludeIds)
-                ->orderBy('sort_order')
-                ->latest()
-                ->take(5 - $risingPeople->count())
-                ->get();
-            $risingPeople = $risingPeople->concat($moreRising);
-        }
-
-        // 4. Stories (5 items for 2 top asymmetric + 3 bottom equal collage)
-        $excludeArticleIds = $heroArticle ? [$heroArticle->id] : [];
+        // 4. Stories (Strict city articles excluding hero slides already displayed)
+        $excludeArticleIds = $heroSlides->pluck('id')->all();
         $stories = Article::with(['category', 'tags', 'city'])
             ->published()
             ->where('city_id', $city->id)
-            ->whereNotIn('id', $excludeArticleIds)
+            ->when(!empty($excludeArticleIds), fn($q) => $q->whereNotIn('id', $excludeArticleIds))
             ->latest()
             ->take(5)
             ->get();
 
-        if ($stories->count() < 5) {
-            $moreStories = Article::with(['category', 'tags', 'city'])
-                ->published()
-                ->whereNotIn('id', array_merge($excludeArticleIds, $stories->pluck('id')->toArray()))
-                ->latest()
-                ->take(5 - $stories->count())
-                ->get();
-            $stories = $stories->concat($moreStories);
-        }
-
-        // 5. The List (Monthly archive preview: names presented alphabetically)
+        // 5. The List (Strict city alphabetical archive preview)
         $listPeople = Person::with(['category', 'city'])
             ->published()
             ->where('city_id', $city->id)
@@ -122,19 +81,14 @@ class CityFrontendController extends Controller
             ->take(6)
             ->get();
 
-        if ($listPeople->isEmpty()) {
-            $listPeople = Person::with(['category', 'city'])
-                ->published()
-                ->orderBy('name', 'asc')
-                ->take(6)
-                ->get();
-        }
+        // 6. Magazine Edition (Strict city-scoped digital magazine)
+        $magazine = MagazineEdition::where('is_active', true)
+            ->where('city_id', $city->id)
+            ->orderBy('issue_number', 'desc')
+            ->latest()
+            ->first();
 
-        // 6. Magazine Edition (City-scoped digital magazine with fallback)
-        $magazine = MagazineEdition::where('is_active', true)->where('city_id', $city->id)->latest()->first() 
-            ?? MagazineEdition::where('is_active', true)->latest()->first();
-
-        // 7. In [City] (6 items for 3x2 vertical cards grid)
+        // 7. In [City] (Strict city events/culture/dispatch, falling back only to other articles of this same city)
         $inCityStories = Article::with(['category', 'tags', 'city'])
             ->published()
             ->where('city_id', $city->id)
@@ -148,6 +102,7 @@ class CityFrontendController extends Controller
         if ($inCityStories->count() < 6) {
             $moreInCity = Article::with(['category', 'tags', 'city'])
                 ->published()
+                ->where('city_id', $city->id)
                 ->whereNotIn('id', $inCityStories->pluck('id'))
                 ->latest()
                 ->take(6 - $inCityStories->count())
@@ -155,7 +110,7 @@ class CityFrontendController extends Controller
             $inCityStories = $inCityStories->concat($moreInCity);
         }
 
-        // 8. Featured Brands (Credible brands & clearly disclosed collaborations)
+        // 8. Featured Brands (City brands or nationwide partner brands)
         $brands = Brand::where('is_active', true)
             ->where(function ($q) use ($city) {
                 $q->where('city_id', $city->id)->orWhereNull('city_id');

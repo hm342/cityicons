@@ -1,8 +1,13 @@
-<!-- ══ SEARCH MODAL OVERLAY ═════════════════════════════════ -->
-<div class="vogue-search-modal" id="vogue-search-modal">
+<!-- ══ SEARCH MODAL OVERLAY (ADAPTIVE LIGHT / DARK) ═════════════ -->
+<div class="vogue-search-modal" id="vogue-search-modal" role="dialog" aria-modal="true" aria-label="Search CityIcons" aria-hidden="true">
   <div class="vogue-search-wrap">
     <button class="vogue-search-close" id="btn-close-search" aria-label="Close search">&times;</button>
-    <input type="text" class="vogue-search-input" id="vogue-search-input" placeholder="Search CITYICON stories..." autofocus>
-    <div id="vogue-search-results" style="margin-top:25px; max-height:420px; overflow-y:auto;"></div>
+    <form action="{{ url('/search') }}" method="GET" class="vogue-search-form" id="vogue-search-form">
+      <input type="text" name="q" class="vogue-search-input" id="vogue-search-input" placeholder="Search stories, icons, or cities">
+      <button type="submit" class="vogue-search-submit" aria-label="Submit search">
+        <i class="fas fa-search"></i>
+      </button>
+    </form>
+    <div id="vogue-search-results" class="vogue-search-results"></div>
   </div>
 </div>

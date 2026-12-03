@@ -1,159 +1,203 @@
 /**
- * CITYICONS — Primary Client-Side Interactive Engine
- * Lightweight, accessible, zero-dependency controller for offcanvas drawer,
- * search modal, and news dispatch carousel.
+ * CITYICONS — Unified Client-Side Interactive Engine
+ * Accessible, zero-dependency controller for:
+ * 1. Offcanvas Drawer & Search Modal (with ARIA, focus management, & live search)
+ * 2. Editorial Track Carousels (City Dispatch & Cinema tracks)
+ * 3. City Hero Slider (with keyboard support & reduced-motion respect)
+ * 4. Smart Sticky Header & Back-to-Top
+ * 5. Photo Error Fallback (excludes brand logos)
  */
 document.addEventListener('DOMContentLoaded', () => {
-  // ── 1. OFFCANVAS SLIDEOUT DRAWER ──────────────────────────────
   const drawer = document.getElementById('vogue-drawer');
   const overlay = document.getElementById('vogue-overlay');
   const btnOpenDrawer = document.getElementById('btn-open-drawer');
   const btnCloseDrawer = document.getElementById('btn-close-drawer');
 
-  function openDrawer() {
-    if (drawer && overlay) {
-      drawer.classList.add('open');
-      overlay.classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
-  }
-
-  function closeDrawer() {
-    if (drawer && overlay) {
-      drawer.classList.remove('open');
-      overlay.classList.remove('open');
-      document.body.style.overflow = '';
-    }
-  }
-
-  if (btnOpenDrawer) btnOpenDrawer.addEventListener('click', openDrawer);
-  if (btnCloseDrawer) btnCloseDrawer.addEventListener('click', closeDrawer);
-  if (overlay) overlay.addEventListener('click', closeDrawer);
-
-  // ── 2. SEARCH MODAL ───────────────────────────────────────────
   const searchModal = document.getElementById('vogue-search-modal');
   const btnOpenSearch = document.getElementById('btn-open-search');
   const btnCloseSearch = document.getElementById('btn-close-search');
   const searchInput = document.getElementById('vogue-search-input');
+  const searchResults = document.getElementById('vogue-search-results');
 
+  function syncBodyScrollLock() {
+    const drawerOpen = drawer?.classList.contains('open');
+    const searchOpen = searchModal?.classList.contains('open');
+    document.body.style.overflow = (drawerOpen || searchOpen) ? 'hidden' : '';
+  }
+
+  // ── 1. OFFCANVAS SLIDEOUT DRAWER ──────────────────────────────
+  function openDrawer() {
+    if (!drawer || !overlay) return;
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    btnOpenDrawer?.setAttribute('aria-expanded', 'true');
+    syncBodyScrollLock();
+    setTimeout(() => btnCloseDrawer?.focus(), 100);
+  }
+
+  function closeDrawer(restoreFocus = true) {
+    if (!drawer || !overlay || !drawer.classList.contains('open')) return;
+    drawer.classList.remove('open');
+    overlay.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+    btnOpenDrawer?.setAttribute('aria-expanded', 'false');
+    syncBodyScrollLock();
+    if (restoreFocus) btnOpenDrawer?.focus();
+  }
+
+  btnOpenDrawer?.addEventListener('click', openDrawer);
+  btnCloseDrawer?.addEventListener('click', () => closeDrawer(true));
+  overlay?.addEventListener('click', () => closeDrawer(true));
+
+  drawer?.querySelectorAll('a[href]').forEach((link) => {
+    link.addEventListener('click', () => closeDrawer(false));
+  });
+
+  // ── 2. SEARCH MODAL & LIVE INSTANT SEARCH ─────────────────────
   function openSearch() {
-    if (searchModal) {
-      searchModal.classList.add('open');
-      document.body.style.overflow = 'hidden';
-      if (searchInput) setTimeout(() => searchInput.focus(), 150);
-    }
+    if (!searchModal) return;
+    if (drawer?.classList.contains('open')) closeDrawer(false);
+    searchModal.classList.add('open');
+    searchModal.setAttribute('aria-hidden', 'false');
+    btnOpenSearch?.setAttribute('aria-expanded', 'true');
+    syncBodyScrollLock();
+    setTimeout(() => searchInput?.focus(), 120);
   }
 
-  function closeSearch() {
-    if (searchModal) {
-      searchModal.classList.remove('open');
-      document.body.style.overflow = '';
-    }
+  function closeSearch(restoreFocus = true) {
+    if (!searchModal || !searchModal.classList.contains('open')) return;
+    searchModal.classList.remove('open');
+    searchModal.setAttribute('aria-hidden', 'true');
+    btnOpenSearch?.setAttribute('aria-expanded', 'false');
+    syncBodyScrollLock();
+    if (restoreFocus) btnOpenSearch?.focus();
   }
 
-  if (btnOpenSearch) btnOpenSearch.addEventListener('click', openSearch);
-  if (btnCloseSearch) btnCloseSearch.addEventListener('click', closeSearch);
+  btnOpenSearch?.addEventListener('click', openSearch);
+  btnCloseSearch?.addEventListener('click', () => closeSearch(true));
+  searchModal?.addEventListener('click', (e) => {
+    if (e.target === searchModal) closeSearch(true);
+  });
 
-  // ── 3. KEYBOARD SHORTCUTS (Escape to close modals) ────────────
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  let searchDebounce = null;
+  searchInput?.addEventListener('input', () => {
+    const query = searchInput.value.trim();
+    clearTimeout(searchDebounce);
+    if (!searchResults) return;
+
+    if (query.length < 2) {
+      searchResults.innerHTML = '';
+      return;
+    }
+
+    searchDebounce = setTimeout(async () => {
+      try {
+        const res = await fetch(`/search?json=1&q=${encodeURIComponent(query)}`, {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const people = Array.isArray(data.people) ? data.people.slice(0, 4) : [];
+        const articles = Array.isArray(data.articles) ? data.articles.slice(0, 5) : [];
+
+        if (people.length === 0 && articles.length === 0) {
+          searchResults.innerHTML = `<div style="padding:16px 0; opacity:0.75; font-size:0.9rem;">No instant matches for "${escapeHtml(query)}". Press Enter to view full search.</div>`;
+          return;
+        }
+
+        const renderItem = (item, isPerson) => {
+          const title = escapeHtml(isPerson ? item.name : item.title);
+          const meta = escapeHtml(isPerson ? `${item.profession || item.category}${item.city ? ' · ' + item.city : ''}` : `${item.category}${item.city ? ' · ' + item.city : ''}`);
+          const thumb = item.image ? `<img src="${escapeHtml(item.image)}" alt="" class="vogue-search-result-thumb">` : '';
+          return `
+            <a href="${escapeHtml(item.url)}" class="vogue-search-result-item">
+              ${thumb}
+              <div>
+                <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--vogue-red);">${isPerson ? 'Icon / Profile' : 'Editorial Story'}</div>
+                <div style="font-size:1rem; font-weight:600;">${title}</div>
+                <div style="font-size:0.8rem; opacity:0.75;">${meta}</div>
+              </div>
+            </a>
+          `;
+        };
+
+        searchResults.innerHTML = [
+          ...people.map((p) => renderItem(p, true)),
+          ...articles.map((a) => renderItem(a, false))
+        ].join('');
+      } catch (_) {
+        // Silent network fallback: pressing Enter submits normal GET /search
+      }
+    }, 220);
+  });
+
+  // ── 3. GLOBAL KEYBOARD SHORTCUTS ──────────────────────────────
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      closeDrawer();
-      closeSearch();
+      if (searchModal?.classList.contains('open')) closeSearch(true);
+      if (drawer?.classList.contains('open')) closeDrawer(true);
     }
   });
 
-  // ── 4. CITY NEWS DISPATCH CAROUSEL TRACK ──────────────────────
-  const newsTrack = document.getElementById('city-news-track');
-  const btnPrev = document.getElementById('btn-strip-prev');
-  const btnNext = document.getElementById('btn-strip-next');
-
-  if (newsTrack) {
-    if (btnPrev) {
-      btnPrev.addEventListener('click', () => {
-        newsTrack.scrollBy({ left: -320, behavior: 'smooth' });
-      });
-    }
-    if (btnNext) {
-      btnNext.addEventListener('click', () => {
-        newsTrack.scrollBy({ left: 320, behavior: 'smooth' });
-      });
-    }
+  // ── 4. EDITORIAL HORIZONTAL TRACK CAROUSELS ───────────────────
+  function bindTrack(trackId, prevId, nextId) {
+    const track = document.getElementById(trackId);
+    if (!track) return;
+    document.getElementById(prevId)?.addEventListener('click', () => {
+      track.scrollBy({ left: -320, behavior: 'smooth' });
+    });
+    document.getElementById(nextId)?.addEventListener('click', () => {
+      track.scrollBy({ left: 320, behavior: 'smooth' });
+    });
   }
+  bindTrack('city-news-track', 'btn-strip-prev', 'btn-strip-next');
+  bindTrack('ahmedabad-cinema-track', 'btn-ahmd-prev', 'btn-ahmd-next');
 
-  // ── 4B. CINEMA SECTION CAROUSEL TRACK ────────────────────────
-  const ahmdTrack = document.getElementById('ahmedabad-cinema-track');
-  const btnAhmdPrev = document.getElementById('btn-ahmd-prev');
-  const btnAhmdNext = document.getElementById('btn-ahmd-next');
+  // ── 5. CITY EDITION HERO SLIDER ───────────────────────────────
+  const rmHero = document.getElementById('rm-hero-wrap') || document.querySelector('.rm-hero-wrap');
+  if (rmHero) {
+    const slides = rmHero.querySelectorAll('.rm-hero-slide');
+    const dots = rmHero.querySelectorAll('.rm-hero-dot');
+    const btnPrev = rmHero.querySelector('.rm-hero-arrow.prev');
+    const btnNext = rmHero.querySelector('.rm-hero-arrow.next');
 
-  if (ahmdTrack) {
-    if (btnAhmdPrev) {
-      btnAhmdPrev.addEventListener('click', () => {
-        ahmdTrack.scrollBy({ left: -320, behavior: 'smooth' });
-      });
-    }
-    if (btnAhmdNext) {
-      btnAhmdNext.addEventListener('click', () => {
-        ahmdTrack.scrollBy({ left: 320, behavior: 'smooth' });
-      });
-    }
-  }
+    const total = slides.length;
+    let current = 0;
+    let timer = null;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ── 5. REAL MOMENTS HERO SLIDER ───────────────────────────────
-  const rmSlider = document.getElementById('rm-hero-slider');
-  if (rmSlider) {
-    const slides = rmSlider.querySelectorAll('.rm-hero-slide');
-    const dots = document.querySelectorAll('.rm-slider-dot');
-    const btnSlidePrev = document.getElementById('rm-slide-prev');
-    const btnSlideNext = document.getElementById('rm-slide-next');
+    function activateSlide(idx) {
+      if (total === 0) return;
+      slides[current]?.classList.remove('active', 'is-active');
+      dots[current]?.classList.remove('active', 'is-active');
 
-    let currentSlide = 0;
-    let slideInterval = null;
-    const totalSlides = slides.length;
+      current = (idx + total) % total;
 
-    function goToSlide(index) {
-      if (totalSlides === 0) return;
-      slides[currentSlide].classList.remove('is-active');
-      if (dots[currentSlide]) dots[currentSlide].classList.remove('is-active');
-
-      currentSlide = (index + totalSlides) % totalSlides;
-
-      slides[currentSlide].classList.add('is-active');
-      if (dots[currentSlide]) dots[currentSlide].classList.add('is-active');
+      slides[current]?.classList.add('active', 'is-active');
+      dots[current]?.classList.add('active', 'is-active');
     }
 
-    function nextSlide() {
-      goToSlide(currentSlide + 1);
-    }
-
-    function prevSlide() {
-      goToSlide(currentSlide - 1);
-    }
-
-    if (btnSlideNext) btnSlideNext.addEventListener('click', () => {
-      nextSlide();
-      resetTimer();
-    });
-
-    if (btnSlidePrev) btnSlidePrev.addEventListener('click', () => {
-      prevSlide();
-      resetTimer();
-    });
-
-    dots.forEach((dot, idx) => {
-      dot.addEventListener('click', () => {
-        goToSlide(idx);
-        resetTimer();
-      });
-    });
+    // Ensure Slide 0 is explicitly active on load
+    activateSlide(0);
 
     function startTimer() {
-      if (totalSlides > 1) {
-        slideInterval = setInterval(nextSlide, 6500);
+      if (total > 1 && !reducedMotion) {
+        timer = setInterval(() => activateSlide(current + 1), 7000);
       }
     }
 
     function stopTimer() {
-      if (slideInterval) clearInterval(slideInterval);
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
     }
 
     function resetTimer() {
@@ -161,54 +205,35 @@ document.addEventListener('DOMContentLoaded', () => {
       startTimer();
     }
 
-    rmSlider.addEventListener('mouseenter', stopTimer);
-    rmSlider.addEventListener('mouseleave', startTimer);
-
-    startTimer();
-  }
-
-  // ── 6. REAL MOMENTS HERO SLIDER & STICKY HEADER ───────────────
-  const rmHero = document.querySelector('.rm-hero-wrap') || document.getElementById('rm-hero-fullscreen');
-  if (rmHero) {
-    const slides = rmHero.querySelectorAll('.rm-hero-slide');
-    const dots = rmHero.querySelectorAll('.rm-hero-dot, .rm-hero-dot-item');
-    const btnPrev = rmHero.querySelector('.rm-hero-arrow.prev') || document.getElementById('rm-edge-prev');
-    const btnNext = rmHero.querySelector('.rm-hero-arrow.next') || document.getElementById('rm-edge-next');
-
-    let current = 0;
-    let timer = null;
-    const total = slides.length;
-
-    function activateSlide(idx) {
-      if (total === 0) return;
-      slides[current].classList.remove('active', 'is-active');
-      if (dots[current]) dots[current].classList.remove('active', 'is-active');
-
-      current = (idx + total) % total;
-
-      slides[current].classList.add('active', 'is-active');
-      if (dots[current]) dots[current].classList.add('active', 'is-active');
+    if (btnNext) {
+      btnNext.addEventListener('click', (e) => {
+        e.preventDefault();
+        activateSlide(current + 1);
+        resetTimer();
+      });
+      btnNext.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activateSlide(current + 1);
+          resetTimer();
+        }
+      });
     }
 
-    function next() {
-      activateSlide(current + 1);
+    if (btnPrev) {
+      btnPrev.addEventListener('click', (e) => {
+        e.preventDefault();
+        activateSlide(current - 1);
+        resetTimer();
+      });
+      btnPrev.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activateSlide(current - 1);
+          resetTimer();
+        }
+      });
     }
-
-    function prev() {
-      activateSlide(current - 1);
-    }
-
-    if (btnNext) btnNext.addEventListener('click', (e) => {
-      e.preventDefault();
-      next();
-      resetTimer();
-    });
-
-    if (btnPrev) btnPrev.addEventListener('click', (e) => {
-      e.preventDefault();
-      prev();
-      resetTimer();
-    });
 
     dots.forEach((dot, idx) => {
       dot.addEventListener('click', (e) => {
@@ -216,42 +241,33 @@ document.addEventListener('DOMContentLoaded', () => {
         activateSlide(idx);
         resetTimer();
       });
+      dot.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activateSlide(idx);
+          resetTimer();
+        }
+      });
     });
-
-    function startTimer() {
-      if (total > 1) {
-        timer = setInterval(next, 7000);
-      }
-    }
-
-    function stopTimer() {
-      if (timer) clearInterval(timer);
-    }
-
-    function resetTimer() {
-      stopTimer();
-      startTimer();
-    }
 
     rmHero.addEventListener('mouseenter', stopTimer);
     rmHero.addEventListener('mouseleave', startTimer);
-
     startTimer();
   }
 
-  // ── 7. AUTHENTIC REAL MOMENTS SMART STICKY NAVIGATION ───────────
+  // ── 6. SMART STICKY CITY HEADER ───────────────────────────────
   const rmHeaders = document.querySelectorAll('.rm-header-overlay, .rm-subpage-header');
   if (rmHeaders.length > 0) {
     let lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
     let scrollDelta = 0;
-    const scrollThreshold = 80;
+    const scrollThreshold = 64;
 
     window.addEventListener('scroll', () => {
-      const currentScrollY = window.pageYOffset || document.documentElement.scrollTop;
+      const currentScrollY = Math.max(0, window.pageYOffset || document.documentElement.scrollTop);
       const isDown = currentScrollY > lastScrollY;
 
-      rmHeaders.forEach(header => {
-        if (currentScrollY > 50) {
+      rmHeaders.forEach((header) => {
+        if (currentScrollY > 48) {
           header.classList.add('is-sticky');
         } else {
           header.classList.remove('is-sticky', 'sticky-nav-hidden', 'sticky-nav-visible');
@@ -270,44 +286,20 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           }
         } else {
-          header.classList.remove('sticky-nav-hidden');
+          scrollDelta = 0;
+          header.classList.remove('sticky-nav-hidden', 'sticky-nav-visible');
         }
       });
 
-      lastScrollY = Math.max(0, currentScrollY);
+      lastScrollY = currentScrollY;
     }, { passive: true });
   }
 
-  // ── 8. PARALLAX SCROLL ON HERO & EDITORIAL MEDIA ─────────────────
-  const parallaxMedia = document.querySelectorAll('.rm-hero-slide-bg img, .slide-parallax img');
-  if (parallaxMedia.length > 0) {
-    let ticking = false;
-    window.addEventListener('scroll', () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const scrollY = window.pageYOffset || document.documentElement.scrollTop;
-          if (scrollY < window.innerHeight * 1.5) {
-            const offset = scrollY * 0.22;
-            parallaxMedia.forEach(img => {
-              img.style.transform = `scale(1.05) translate3d(0, ${offset}px, 0)`;
-            });
-          }
-          ticking = false;
-        });
-        ticking = true;
-      }
-    }, { passive: true });
-  }
-
-  // ── 9. FLOATING BACK TO TOP BUTTON ──────────────────────────────
+  // ── 7. FLOATING BACK-TO-TOP BUTTON ────────────────────────────
   const btnBackToTop = document.getElementById('rm-back-to-top');
   if (btnBackToTop) {
     window.addEventListener('scroll', () => {
-      if (window.scrollY > 350) {
-        btnBackToTop.classList.add('is-visible');
-      } else {
-        btnBackToTop.classList.remove('is-visible');
-      }
+      btnBackToTop.classList.toggle('is-visible', window.scrollY > 360);
     }, { passive: true });
 
     btnBackToTop.addEventListener('click', () => {
@@ -315,16 +307,31 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // ── 10. GLOBAL IMAGE ERROR & FALLBACK RESILIENCE ────────────────
+  // ── 8. CONTENT PHOTO ERROR RESILIENCE (EXCLUDES BRAND LOGOS) ──
+  const photoFallback = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' width='800' height='500'%3E%3Crect width='800' height='500' fill='%231a1a1a'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23666666' font-family='sans-serif' font-size='15' letter-spacing='3'%3ECITYICONS ARCHIVE%3C/text%3E%3C/svg%3E";
+
+  function applyPhotoFallback(img) {
+    if (!img || img.dataset.fallbackApplied) return;
+    if (img.classList.contains('cityicon-logo-img') ||
+        img.classList.contains('rm-city-brand-logo__img') ||
+        img.classList.contains('vogue-footer-logo-img') ||
+        img.closest('.cityicon-main-logo, .rm-city-brand-logo, .vogue-footer__logo-wrap, .hero-big-banner__brand-stamp')) {
+      return;
+    }
+    img.dataset.fallbackApplied = 'true';
+    img.src = photoFallback;
+    img.style.objectFit = 'cover';
+  }
+
+  document.addEventListener('error', (e) => {
+    if (e.target && e.target.tagName === 'IMG') {
+      applyPhotoFallback(e.target);
+    }
+  }, true);
+
   document.querySelectorAll('img').forEach((img) => {
-    img.addEventListener('error', function() {
-      if (this.dataset.fallbackApplied) return;
-      this.dataset.fallbackApplied = 'true';
-      this.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' width='800' height='500'%3E%3Crect width='800' height='500' fill='%231a1a1a'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23555555' font-family='sans-serif' font-size='16' letter-spacing='3'%3ECITYICONS EDITORIAL ARCHIVE%3C/text%3E%3C/svg%3E";
-      this.style.objectFit = 'cover';
-    });
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
+      applyPhotoFallback(img);
+    }
   });
 });
-
-
-

@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Article extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'title', 'slug', 'excerpt', 'body',
@@ -28,6 +29,7 @@ class Article extends Model
         'is_cover'       => 'boolean',
         'is_featured'    => 'boolean',
         'published_at'   => 'datetime',
+        'deleted_at'     => 'datetime',
     ];
 
     // ── Relationships ──────────────────────────────────────

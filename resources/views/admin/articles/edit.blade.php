@@ -81,7 +81,7 @@
             <select id="type" name="type" class="form-control">
               <option value="article" {{ old('type', $article->type) === 'article' ? 'selected' : '' }}>Standard Article</option>
               <option value="story" {{ old('type', $article->type) === 'story' ? 'selected' : '' }}>Spotlight Story</option>
-              <option value="in-bhavnagar" {{ old('type', $article->type) === 'in-bhavnagar' ? 'selected' : '' }}>In Bhavnagar Local Feature</option>
+              <option value="in-city" {{ in_array(old('type', $article->type), ['in-city', 'in-bhavnagar']) ? 'selected' : '' }}>In City Local Dispatch</option>
               <option value="the-list" {{ old('type', $article->type) === 'the-list' ? 'selected' : '' }}>The List Archive Entry</option>
             </select>
           </div>

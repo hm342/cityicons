@@ -613,12 +613,12 @@
           </label>
           <select id="admin-city-switcher" onchange="if(window.switchAdminCity) { window.switchAdminCity(this.value); } else { window.location.href=this.value; }" style="padding:6px 12px; border-radius:20px; font-weight:600; font-size:12px; border:1px solid {{ $activeAdminCity ? 'var(--primary)' : 'var(--border-color)' }}; background:{{ $activeAdminCity ? 'var(--primary-light)' : '#ffffff' }}; color:{{ $activeAdminCity ? 'var(--primary-dark)' : 'var(--text-dark)' }}; cursor:pointer; outline:none; transition:all 0.2s;">
             <option value="{{ route('admin.switch-city', 'all') }}" {{ !$activeAdminCity ? 'selected' : '' }}>
-              🌐 All Cities (National)
+              All Cities (National)
             </option>
             <optgroup label="City Editions">
               @foreach($globalAdminCities ?? [] as $cOption)
                 <option value="{{ route('admin.switch-city', $cOption->id) }}" {{ $activeAdminCity && $activeAdminCity->id === $cOption->id ? 'selected' : '' }}>
-                  📍 {{ $cOption->name }} ({{ $cOption->state }})
+                  {{ $cOption->name }} ({{ $cOption->state }})
                 </option>
               @endforeach
             </optgroup>
@@ -1008,6 +1008,11 @@
 
         e.preventDefault();
         const formData = new FormData(form);
+        // Add CSRF token for POST requests
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+        if (csrfToken) {
+          formData.append('_token', csrfToken);
+        }
         loadAdminPage(form.action, true, {
           method: 'POST',
           body: formData

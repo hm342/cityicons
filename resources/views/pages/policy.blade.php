@@ -1,9 +1,11 @@
 @props(['slug' => 'editorial', 'city' => null])
 
 @php
-  $cName = isset($city) ? (is_object($city) ? $city->name : ucfirst($city)) : 'Bhavnagar';
-  $cSlug = isset($city) ? (is_object($city) ? $city->slug : strtolower($city)) : 'bhavnagar';
-  $isFlagship = ($cSlug === 'bhavnagar');
+  $isCity = !empty($city);
+  $cName = $isCity ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons';
+  $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
+  $backUrl = $isCity ? url('/' . $cSlug) : url('/');
+  $backLabel = $isCity ? "Back to {$cName} Subsite" : "Back to All-India Home";
   $policies = [
     'editorial' => [
       'title' => 'Editorial Policy',
@@ -182,76 +184,84 @@
 
   $current = $policies[$slug] ?? $policies['editorial'];
   $renderedContent = $current['content'];
-  if ($cName !== 'Bhavnagar') {
+  if ($isCity && $cName !== 'Bhavnagar') {
       $renderedContent = str_replace('Bhavnagar Icons', $cName . ' Icons', $renderedContent);
       $renderedContent = str_replace('to Bhavnagar', 'to ' . $cName, $renderedContent);
       $renderedContent = str_replace('connected to Bhavnagar', 'connected to ' . $cName, $renderedContent);
+  } elseif (!$isCity) {
+      $renderedContent = str_replace('Bhavnagar Icons', 'CityIcons', $renderedContent);
+      $renderedContent = str_replace('to Bhavnagar', "to India's cities", $renderedContent);
+      $renderedContent = str_replace('connected to Bhavnagar', "connected to India's cities", $renderedContent);
   }
 @endphp
 
-<x-layouts.app :title="$current['title'] . ' — ' . $cName . ' Icons Policies'" :city="$city ?? null">
+<x-layouts.app :title="$current['title'] . ' — ' . ($isCity ? $cName . ' Icons' : 'CityIcons') . ' Policies'" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
 
-  <section class="city-edition-section" style="padding-top:40px; margin-bottom:var(--section-gap);">
-    <div class="vogue-container">
-      
-      <!-- Section Header -->
-      <div style="border-bottom:2px solid var(--vogue-black); padding-bottom:16px; margin-bottom:36px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:8px;">
-          <span class="vogue-rubric vogue-rubric--red">
-            {{ strtoupper($cName) }} ICONS · POLICIES &amp; STANDARDS · SECTION {{ $current['num'] }}
-          </span>
-          <a href="{{ url('/' . $cSlug) }}" style="font-size:0.75rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--vogue-black); text-decoration:underline;">
-            &larr; Back to {{ $cName }} Subsite
-          </a>
+  @if($isCity)
+    <x-city-header :city="$city" active="policies" />
+  @endif
+
+  <main style="padding: 40px 0 80px;">
+    <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
+
+      @if($isCity)
+        <div class="rm-page-header">
+          <span class="section-head-title">{{ strtoupper($cName) }} ICONS · POLICIES &amp; STANDARDS · SECTION {{ $current['num'] }}</span>
+          <h1 class="rm-page-header-title">{{ $current['title'] }}</h1>
+          <p class="rm-page-header-sub">Selected with purpose. Documented with responsibility.</p>
         </div>
-        <h1 style="font-family:var(--font-didot); font-size:clamp(2.4rem, 4.5vw, 3.8rem); font-weight:400; line-height:1.1; margin:8px 0 12px;">
-          {{ $current['title'] }}
-        </h1>
-        <p style="font-family:var(--font-garamond); font-size:1.15rem; font-style:italic; color:var(--vogue-muted);">
-          Selected with purpose. Documented with responsibility.
-        </p>
-      </div>
+      @else
+        <div class="editorial-page-header">
+          <div class="editorial-page-header__top">
+            <span class="vogue-rubric vogue-rubric--red">
+              CITYICONS · POLICIES &amp; STANDARDS · SECTION {{ $current['num'] }}
+            </span>
+            <a href="{{ $backUrl }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
+              &larr; {{ $backLabel }}
+            </a>
+          </div>
+          <h1 class="editorial-page-header__title">{{ $current['title'] }}</h1>
+          <p class="editorial-page-header__dek" style="font-style:italic;">
+            Selected with purpose. Documented with responsibility.
+          </p>
+        </div>
+      @endif
 
-      <div style="display:grid; grid-template-columns:1.8fr 1fr; gap:48px; align-items:start;">
-        
+      <div class="editorial-split-2col">
+
         <!-- Policy Content Body -->
-        <div style="background:#ffffff; border:1px solid var(--vogue-border); padding:clamp(28px, 4vw, 48px); font-family:var(--font-garamond); font-size:1.25rem; line-height:1.75; color:#222;">
-          <style>
-            .policy-content h3 { font-family:var(--font-didot); font-size:1.4rem; font-weight:400; margin:28px 0 12px; color:var(--vogue-black); }
-            .policy-content p { margin-bottom:18px; }
-            .policy-content ul { margin:0 0 20px 24px; line-height:2; font-size:1.1rem; }
-            .policy-content strong { color:var(--vogue-black); font-family:var(--font-sans); font-size:0.95rem; }
-          </style>
-          <div class="policy-content">
+        <div class="editorial-light-card">
+          <div class="editorial-policy-prose">
             {!! $renderedContent !!}
           </div>
         </div>
 
         <!-- Policy Navigation Sidebar -->
-        <div style="background:var(--vogue-bg-light); border:1px solid var(--vogue-border); padding:28px;">
-          <h3 style="font-size:0.75rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--vogue-black); margin-bottom:16px; border-bottom:1px solid var(--vogue-border); padding-bottom:8px;">
+        <div class="editorial-light-panel">
+          <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
             Policies Directory
           </h3>
 
-          <ul style="list-style:none; font-size:0.8rem; line-height:2.2; font-weight:600; text-transform:uppercase; letter-spacing:1px;">
+          <ul style="list-style:none; font-size:0.8125rem; line-height:2.2; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
             @foreach($policies as $key => $p)
               <li>
-                <a href="{{ $cSlug ? url('/' . $cSlug . '/policies/' . $key) : url('/policies/' . $key) }}" style="{{ $slug === $key ? 'color:var(--vogue-red); font-weight:800;' : 'color:#555;' }}">
+                <a href="{{ $cSlug ? url('/' . $cSlug . '/policies/' . $key) : url('/policies/' . $key) }}"
+                   style="{{ $slug === $key ? 'color:var(--vogue-red); font-weight:700;' : ($isCity ? 'color:var(--text-muted);' : 'color:var(--vogue-muted);') }}">
                   {{ $p['title'] }}
                 </a>
               </li>
             @endforeach
           </ul>
 
-          <div style="margin-top:24px; border-top:1px solid var(--vogue-border); padding-top:16px; font-size:0.8rem; color:#666;">
-            <strong>Editorial Desk:</strong><br>
-            <a href="mailto:editorial@cityicons.in" style="color:var(--vogue-black); text-decoration:underline;">editorial@cityicons.in</a>
+          <div style="margin-top:24px; border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-top:16px; font-size:0.8125rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }};">
+            <strong>Editorial Desk</strong><br>
+            <a href="mailto:editorial@cityicons.in" style="text-decoration:underline; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }};">editorial@cityicons.in</a>
           </div>
         </div>
 
       </div>
 
     </div>
-  </section>
+  </main>
 
 </x-layouts.app>

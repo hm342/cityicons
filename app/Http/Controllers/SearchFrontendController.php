@@ -60,8 +60,9 @@ class SearchFrontendController extends Controller
                     'name' => $p->name,
                     'profession' => $p->profession,
                     'category' => $p->category->name ?? strtoupper($p->type),
+                    'city' => $p->city->name ?? null,
                     'image' => $p->portrait_image ?: $p->cover_image,
-                    'url' => url('/stories'),
+                    'url' => url('/person/' . ($p->slug ?: $p->id)),
                 ]),
             ]);
         }

@@ -1,74 +1,131 @@
 @php
-  $cName = isset($city) ? (is_object($city) ? $city->name : ucfirst($city)) : 'Bhavnagar';
-  $cSlug = isset($city) ? (is_object($city) ? $city->slug : strtolower($city)) : 'bhavnagar';
-  $isCitySpecific = !empty($cSlug);
-  $baseRoute = url('/' . $cSlug . '/stories');
+  $isCity = !empty($city);
+  $cName = $isCity ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons';
+  $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
+  $baseRoute = $isCity ? url('/' . $cSlug . '/stories') : url('/stories');
+  $pageTitle = $isCity
+    ? "Stories — {$cName} Editorial Profiles & Features · CITYICONS"
+    : "Editorial Stories — All-India Profiles & Features · CITYICONS";
 @endphp
 
-<x-layouts.app :title="'Stories — ' . $cName . ' Editorial Profiles & Features · CITYICONS'" :city="$city ?? null" :darkTheme="true" :transparentHeader="true">
+<x-layouts.app :title="$pageTitle" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
 
-  <!-- Real Moments Subpage Navigation Header -->
-  <x-city-header :city="$city" active="stories" />
+  @if($isCity)
+    <x-city-header :city="$city" active="stories" />
+  @endif
 
   <main style="padding: 40px 0 80px;">
-    <div class="rm-container">
-      
-      <!-- Page Header -->
-      <div class="rm-page-header">
-        <span class="section-head-title">{{ strtoupper($cName) }} · LONG-FORM PROFILES &amp; FEATURES</span>
-        <h1 class="rm-page-header-title">{{ $cName }} Stories</h1>
-        <p class="rm-page-header-sub">The complete story beyond the headline.</p>
-        <p class="rm-page-header-desc">
-          Explore profiles, cultural narratives, city stories and editorial features documenting meaningful work and defining journeys connected to {{ $cName }}.
-        </p>
-      </div>
+    <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
+
+      @if($isCity)
+        <div class="rm-page-header">
+          <span class="section-head-title">{{ strtoupper($cName) }} · LONG-FORM PROFILES &amp; FEATURES</span>
+          <h1 class="rm-page-header-title">{{ $cName }} Stories</h1>
+          <p class="rm-page-header-sub">The complete story beyond the headline.</p>
+          <p class="rm-page-header-desc">
+            Explore profiles, cultural narratives, city stories and editorial features documenting meaningful work and defining journeys connected to {{ $cName }}.
+          </p>
+        </div>
+      @else
+        <div class="editorial-page-header">
+          <div class="editorial-page-header__top">
+            <span class="vogue-rubric vogue-rubric--red">CITYICONS · ALL-INDIA EDITORIAL FEED</span>
+            <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
+              &larr; Back to All-India Home
+            </a>
+          </div>
+          <h1 class="editorial-page-header__title">Editorial Stories</h1>
+          <p class="editorial-page-header__dek">
+            Long-form profiles, cultural narratives, architecture and dispatches across all CityIcons editions.
+          </p>
+        </div>
+      @endif
 
       <!-- Search & Filters -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:36px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);">
-        <div class="rm-filter-bar" style="margin-bottom:0;">
-          <a href="{{ $baseRoute }}" class="rm-filter-pill {{ !request('category') ? 'is-active' : '' }}">All Stories</a>
-          <a href="{{ url('/' . $cSlug . '/icons') }}" class="rm-filter-pill">Icons</a>
-          <a href="{{ url('/' . $cSlug . '/rising') }}" class="rm-filter-pill">Rising</a>
-          <a href="{{ url('/' . $cSlug . '/the-list') }}" class="rm-filter-pill">The List</a>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:32px; padding-bottom:20px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
+        <div class="rm-filter-bar" style="margin-bottom:0; justify-content:flex-start;">
+          @if($isCity)
+            <a href="{{ $baseRoute }}" class="editorial-filter-pill {{ !request('category') ? 'is-active' : '' }}">All Stories</a>
+            @foreach($categories->take(6) as $cat)
+              <a href="{{ $baseRoute . '?category=' . $cat->slug }}" class="editorial-filter-pill {{ request('category') === $cat->slug ? 'is-active' : '' }}">
+                {{ $cat->name }}
+              </a>
+            @endforeach
+          @else
+            <a href="{{ $baseRoute }}" class="editorial-filter-pill {{ !request('category') && !request('city') ? 'is-active' : '' }}">All Stories</a>
+            @foreach($categories->take(6) as $cat)
+              <a href="{{ $baseRoute . '?category=' . $cat->slug }}" class="editorial-filter-pill {{ request('category') === $cat->slug ? 'is-active' : '' }}">
+                {{ $cat->name }}
+              </a>
+            @endforeach
+          @endif
         </div>
 
-        <!-- Search Input -->
         <form method="GET" action="{{ $baseRoute }}" style="width:100%; max-width:320px; display:flex;">
-          <input type="text" name="q" value="{{ request('q') }}" placeholder="Search stories..." 
-                 style="width:100%; padding:10px 14px; background:#242424; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.85rem; border-radius:4px 0 0 4px; outline:none;">
-          <button type="submit" style="background:var(--vogue-red); color:#fff; border:none; padding:0 18px; cursor:pointer; border-radius:0 4px 4px 0;">
+          @if(request('category'))
+            <input type="hidden" name="category" value="{{ request('category') }}">
+          @endif
+          @if(!$isCity && request('city'))
+            <input type="hidden" name="city" value="{{ request('city') }}">
+          @endif
+          <input type="text" name="q" value="{{ request('q') }}" placeholder="Search stories"
+                 class="editorial-form-input" style="border-radius:4px 0 0 4px; padding:10px 14px;">
+          <button type="submit" style="background:var(--vogue-red); color:#fff; border:none; padding:0 16px; cursor:pointer; border-radius:0 4px 4px 0;" aria-label="Search stories">
             <i class="fas fa-search"></i>
           </button>
         </form>
       </div>
 
-      <!-- Real Database Feed Grid (3 columns Real Moments grid) -->
       @if($stories->count() > 0)
-        <div class="rm-grid-cards">
-          @foreach($stories as $story)
-            <a href="{{ url('/article/' . $story->id) }}" class="rm-grid-card">
-              <img src="{{ $story->cover_image ?: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800&q=80' }}" alt="{{ $story->title }}" class="rm-grid-card-img" loading="lazy">
-              <div class="rm-grid-card-overlay"></div>
-              <div class="rm-grid-card-body">
-                <span class="cat-italic">{{ $story->category ? $story->category->name : 'Story' }}</span>
-                <h3 class="rm-grid-card-title">{{ $story->title }}</h3>
-                <div class="post-share-inline">
-                  <span class="share-txt">Read Story &rarr;</span>
-                  <span style="margin-left:auto; font-size:0.75rem; color:var(--text-dim);">{{ $story->read_time ?? '5 min' }}</span>
+        @if($isCity)
+          <div class="rm-grid-cards">
+            @foreach($stories as $story)
+              <a href="{{ url('/article/' . $story->id) }}" class="rm-grid-card">
+                <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" class="rm-grid-card-img" loading="lazy">
+                <div class="rm-grid-card-overlay"></div>
+                <div class="rm-grid-card-body">
+                  <span class="cat-italic">{{ $story->category ? $story->category->name : 'Story' }}</span>
+                  <h3 class="rm-grid-card-title">{{ $story->title }}</h3>
+                  <div class="post-share-inline" style="margin-top:8px;">
+                    <span class="share-txt">Read Story &rarr;</span>
+                    <span style="margin-left:auto; font-size:0.75rem; color:var(--text-dim);">{{ $story->read_time ?? '5 min' }}</span>
+                  </div>
                 </div>
-              </div>
-            </a>
-          @endforeach
-        </div>
+              </a>
+            @endforeach
+          </div>
+        @else
+          <div class="vogue-4col-grid">
+            @foreach($stories as $story)
+              <a href="{{ url('/article/' . $story->id) }}" class="vogue-card">
+                <div class="vogue-card__img-wrap">
+                  <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" loading="lazy">
+                </div>
+                <div class="vogue-card__body">
+                  <span class="vogue-rubric vogue-rubric--red">
+                    {{ $story->category ? $story->category->name : 'Story' }}{{ $story->city ? ' · ' . $story->city->name : '' }}
+                  </span>
+                  <h3 class="vogue-card__title">{{ $story->title }}</h3>
+                  <div style="font-size:0.75rem; color:var(--vogue-muted); margin-top:auto;">
+                    By {{ $story->author_name ?? 'Editorial Staff' }} · {{ $story->read_time ?? '5 min' }}
+                  </div>
+                </div>
+              </a>
+            @endforeach
+          </div>
+        @endif
 
-        <!-- Pagination -->
         <div class="rm-pagination">
           {{ $stories->links() }}
         </div>
       @else
-        <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:48px; border-radius:4px; text-align:center; color:var(--text-muted);">
-          <p style="font-size:1.1rem; margin-bottom:14px;">No stories found matching your query.</p>
-          <a href="{{ $baseRoute }}" class="btn-pill" style="background:var(--vogue-red);">View All Stories</a>
+        <div class="editorial-light-panel" style="text-align:center; padding:48px;">
+          <p style="font-size:1.1rem; margin-bottom:16px; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }};">
+            No stories found{{ $isCity ? ' in ' . $cName : '' }} matching your selection.
+          </p>
+          <a href="{{ $baseRoute }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-red' }}" style="{{ $isCity ? 'background:var(--vogue-red); margin-top:0;' : '' }}">
+            View All Stories
+          </a>
         </div>
       @endif
 

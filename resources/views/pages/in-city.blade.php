@@ -27,12 +27,13 @@
       </div>
 
       <!-- Search & Category Filters Bar -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:36px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:32px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);">
         <div class="rm-filter-bar" style="margin-bottom:0;">
-          <a href="{{ $baseRoute }}" class="rm-filter-pill {{ !request('category') ? 'is-active' : '' }}">All In {{ $cName }}</a>
+          <a href="{{ $baseRoute . (request('q') ? '?q=' . urlencode(request('q')) : '') }}" class="rm-filter-pill {{ !request('category') ? 'is-active' : '' }}">All In {{ $cName }}</a>
           @if(isset($categories))
             @foreach($categories->take(6) as $cat)
-              <a href="{{ $baseRoute . '?category=' . $cat->slug }}" class="rm-filter-pill {{ request('category') === $cat->slug ? 'is-active' : '' }}">
+              @php $qStr = request('q') ? '&q=' . urlencode(request('q')) : ''; @endphp
+              <a href="{{ $baseRoute . '?category=' . $cat->slug . $qStr }}" class="rm-filter-pill {{ request('category') === $cat->slug ? 'is-active' : '' }}">
                 {{ $cat->name }}
               </a>
             @endforeach
@@ -41,9 +42,12 @@
 
         <!-- Search Input -->
         <form method="GET" action="{{ $baseRoute }}" style="width:100%; max-width:320px; display:flex;">
-          <input type="text" name="q" value="{{ request('q') }}" placeholder="Search in {{ $cName }}..." 
-                 style="width:100%; padding:10px 14px; background:#242424; border:1px solid rgba(255,255,255,0.12); color:#fff; font-family:inherit; font-size:0.85rem; border-radius:4px 0 0 4px; outline:none;">
-          <button type="submit" style="background:var(--vogue-red); color:#fff; border:none; padding:0 18px; cursor:pointer; border-radius:0 4px 4px 0;">
+          @if(request('category'))
+            <input type="hidden" name="category" value="{{ request('category') }}">
+          @endif
+          <input type="text" name="q" value="{{ request('q') }}" placeholder="Search in {{ $cName }}"
+                 class="editorial-form-input" style="border-radius:4px 0 0 4px; padding:10px 14px;">
+          <button type="submit" style="background:var(--vogue-red); color:#fff; border:none; padding:0 16px; cursor:pointer; border-radius:0 4px 4px 0;" aria-label="Search">
             <i class="fas fa-search"></i>
           </button>
         </form>

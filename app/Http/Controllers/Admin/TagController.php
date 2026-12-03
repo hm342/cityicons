@@ -47,6 +47,26 @@ class TagController extends Controller
         return back()->with('success', 'Tag created successfully.');
     }
 
+    public function update(Request $request, $id)
+    {
+        $tag = Tag::findOrFail($id);
+
+        $validated = $request->validate([
+            'name'    => ['required', 'string', 'max:255'],
+            'city_id' => ['nullable', 'exists:cities,id'],
+        ]);
+
+        $activeCityId = session('admin_city_id');
+        if ($activeCityId && !$request->boolean('is_global')) {
+            $validated['city_id'] = $activeCityId;
+        }
+
+        $validated['slug'] = Str::slug($validated['name']);
+        $tag->update($validated);
+
+        return back()->with('success', 'Tag updated successfully.');
+    }
+
     public function destroy($id)
     {
         $tag = Tag::findOrFail($id);

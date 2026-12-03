@@ -17,7 +17,7 @@ class ArticleController extends Controller
         $query = Article::with(['category', 'city', 'tags'])->latest();
 
         if ($request->filled('search')) {
-            $s = $request->search;
+            $s = addcslashes($request->search, '%_');
             $query->where(function ($q) use ($s) {
                 $q->where('title', 'like', "%{$s}%")
                   ->orWhere('author_name', 'like', "%{$s}%")
@@ -68,7 +68,7 @@ class ArticleController extends Controller
             'author_bio'       => ['nullable', 'string'],
             'category_id'      => ['nullable', 'exists:categories,id'],
             'city_id'          => ['nullable', 'exists:cities,id'],
-            'type'             => ['required', 'in:article,story,in-bhavnagar,the-list'],
+            'type'             => ['required', 'in:article,story,in-city,the-list'],
             'section'          => ['required', 'in:icons,rising,general'],
             'status'           => ['required', 'in:draft,published,archived'],
             'is_cover'         => ['boolean'],
@@ -147,7 +147,7 @@ class ArticleController extends Controller
             'author_bio'       => ['nullable', 'string'],
             'category_id'      => ['nullable', 'exists:categories,id'],
             'city_id'          => ['nullable', 'exists:cities,id'],
-            'type'             => ['required', 'in:article,story,in-bhavnagar,the-list'],
+            'type'             => ['required', 'in:article,story,in-city,the-list'],
             'section'          => ['required', 'in:icons,rising,general'],
             'status'           => ['required', 'in:draft,published,archived'],
             'is_cover'         => ['boolean'],

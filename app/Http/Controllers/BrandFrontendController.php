@@ -13,28 +13,34 @@ class BrandFrontendController extends Controller
      */
     public function cityBrands($citySlug)
     {
-        $city = City::where('slug', strtolower($citySlug))->first();
-        if (!$city) {
-            $city = City::where('slug', 'bhavnagar')->first();
-        }
+        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
 
-        $brands = Brand::where('is_active', true)
-            ->where(function ($q) use ($city) {
-                $q->where('city_id', $city->id)->orWhereNull('city_id');
-            })
+        return $this->renderBrands($city);
+    }
+
+    /**
+     * Display National Featured Brand Partners with mandatory commercial disclosures.
+     */
+    public function index()
+    {
+        return $this->renderBrands(null);
+    }
+
+    /**
+     * Shared renderer for Featured Brand Partners.
+     */
+    protected function renderBrands(?City $city)
+    {
+        $brands = Brand::with('city')
+            ->where('is_active', true)
+            ->when($city, fn($q) => $q->where(function ($sub) use ($city) {
+                $sub->where('city_id', $city->id)->orWhereNull('city_id');
+            }))
             ->orderBy('sort_order')
             ->get();
 
         $disclosure = Setting::get('disclosure_text');
 
         return view('pages.featured-brands', compact('city', 'brands', 'disclosure'));
-    }
-
-    /**
-     * Display Featured Brand Partners with mandatory commercial disclosures.
-     */
-    public function index()
-    {
-        return redirect('/bhavnagar/featured-brands');
     }
 }

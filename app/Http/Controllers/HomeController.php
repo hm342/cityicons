@@ -70,82 +70,52 @@ class HomeController extends Controller
             $newsStrip = $newsStrip->concat($extra);
         }
 
-        // 4. Section 1: Bhavnagar (1 Lead + 6 Grid)
+        // 4. Section 1: Bhavnagar (1 Lead + 6 Grid, strict city articles)
         $bhavCity = $cities->firstWhere('slug', 'bhavnagar');
-        $bhavAll = Article::with(['category', 'city'])
-            ->published()
-            ->where('city_id', $bhavCity?->id)
-            ->latest()
-            ->take(7)
-            ->get();
-        if ($bhavAll->count() < 7) {
-            $fallback = Article::with(['category', 'city'])
+        $bhavAll = $bhavCity
+            ? Article::with(['category', 'city'])
                 ->published()
-                ->whereNotIn('id', $bhavAll->pluck('id'))
+                ->where('city_id', $bhavCity->id)
                 ->latest()
-                ->take(7 - $bhavAll->count())
-                ->get();
-            $bhavAll = $bhavAll->concat($fallback);
-        }
+                ->take(7)
+                ->get()
+            : collect();
         $bhavLead = $bhavAll->first();
         $bhavGrid = $bhavAll->slice(1, 6);
 
-        // 5. Section 2: Mumbai (1 Lead + 6 Grid)
+        // 5. Section 2: Mumbai (1 Lead + 6 Grid, strict city articles)
         $mumbaiCity = $cities->firstWhere('slug', 'mumbai');
-        $mumbaiAll = Article::with(['category', 'city'])
-            ->published()
-            ->where('city_id', $mumbaiCity?->id)
-            ->latest()
-            ->take(7)
-            ->get();
-        if ($mumbaiAll->count() < 7) {
-            $fallback = Article::with(['category', 'city'])
+        $mumbaiAll = $mumbaiCity
+            ? Article::with(['category', 'city'])
                 ->published()
-                ->whereNotIn('id', $mumbaiAll->pluck('id'))
+                ->where('city_id', $mumbaiCity->id)
                 ->latest()
-                ->take(7 - $mumbaiAll->count())
-                ->get();
-            $mumbaiAll = $mumbaiAll->concat($fallback);
-        }
+                ->take(7)
+                ->get()
+            : collect();
         $mumbaiLead = $mumbaiAll->first();
         $mumbaiGrid = $mumbaiAll->slice(1, 6);
 
-        // 6. Section 3: Ahmedabad (1 Cinematic Banner + Carousel Below)
+        // 6. Section 3: Ahmedabad (1 Cinematic Banner + Carousel Below, strict city articles)
         $ahmdCity = $cities->firstWhere('slug', 'ahmedabad');
-        $ahmdAll = Article::with(['category', 'city'])
-            ->published()
-            ->where('city_id', $ahmdCity?->id)
-            ->latest()
-            ->take(6)
-            ->get();
-        if ($ahmdAll->count() < 6) {
-            $fallback = Article::with(['category', 'city'])
+        $ahmdAll = $ahmdCity
+            ? Article::with(['category', 'city'])
                 ->published()
-                ->whereNotIn('id', $ahmdAll->pluck('id'))
+                ->where('city_id', $ahmdCity->id)
                 ->latest()
-                ->take(6 - $ahmdAll->count())
-                ->get();
-            $ahmdAll = $ahmdAll->concat($fallback);
-        }
+                ->take(6)
+                ->get()
+            : collect();
         $ahmdBanner = $ahmdAll->first();
         $ahmdStories = $ahmdAll->slice(1);
 
-        // 7. Section 4: Weddings & Celebrations (4-Column Collection Grid)
+        // 7. Section 4: Weddings & Celebrations (Strict weddings/celebrations stories)
         $weddingArticles = Article::with(['category', 'city'])
             ->published()
-            ->whereHas('category', fn($q) => $q->where('slug', 'weddings'))
+            ->whereHas('category', fn($q) => $q->whereIn('slug', ['weddings', 'celebrations']))
             ->latest()
             ->take(4)
             ->get();
-        if ($weddingArticles->count() < 4) {
-            $fallback = Article::with(['category', 'city'])
-                ->published()
-                ->whereNotIn('id', $weddingArticles->pluck('id'))
-                ->latest()
-                ->take(4 - $weddingArticles->count())
-                ->get();
-            $weddingArticles = $weddingArticles->concat($fallback);
-        }
 
         return view('home', compact(
             'cities',

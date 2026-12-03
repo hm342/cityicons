@@ -76,7 +76,7 @@
             <select id="type" name="type" class="form-control">
               <option value="article" selected>Standard Article</option>
               <option value="story">Spotlight Story</option>
-              <option value="in-bhavnagar">In Bhavnagar Local Feature</option>
+              <option value="in-city">In City Local Dispatch</option>
               <option value="the-list">The List Archive Entry</option>
             </select>
           </div>

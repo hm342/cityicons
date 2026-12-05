@@ -39,7 +39,7 @@
           <input type="text" id="subtitle" name="subtitle" value="{{ old('subtitle', $page->subtitle) }}" class="form-control">
         </div>
 
-        <div class="admin-grid-2">
+        <div class="admin-grid-3" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px;">
           <div class="form-group">
             <label class="form-label" for="content_type">What Data Should This Page Show? *</label>
             <select id="content_type" name="content_type" class="form-control" onchange="toggleCustomPageDataFields(this.value)">
@@ -52,6 +52,26 @@
           <div class="form-group" id="cp-limit-wrap">
             <label class="form-label" for="items_limit">Max Items to Display</label>
             <input type="number" id="items_limit" name="items_limit" value="{{ old('items_limit', $page->items_limit ?? 12) }}" min="1" max="48" class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="sort_by">Sort Order</label>
+            <select id="sort_by" name="sort_by" class="form-control">
+              @foreach(\App\Models\PageSection::SORT_OPTIONS as $sKey => $sLabel)
+                <option value="{{ $sKey }}" {{ old('sort_by', $page->sort_by ?? 'latest') === $sKey ? 'selected' : '' }}>{{ $sLabel }}</option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+
+        <div class="admin-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="meta_title">SEO Meta Title (Optional)</label>
+            <input type="text" id="meta_title" name="meta_title" value="{{ old('meta_title', $page->meta_title) }}" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="meta_description">SEO Meta Description (Optional)</label>
+            <input type="text" id="meta_description" name="meta_description" value="{{ old('meta_description', $page->meta_description) }}" class="form-control">
           </div>
         </div>
 
@@ -149,6 +169,21 @@
       </div>
     </div>
   </form>
+
+  <div style="margin-top:28px;">
+    <x-admin.sections-manager
+      :sections="$sections ?? collect()"
+      :storeRoute="route('admin.pages.sections.store', $page->id)"
+      :updateRoutePattern="route('admin.pages.sections.update', ['id' => $page->id, 'sectionId' => '__ID__'])"
+      :toggleRoutePattern="route('admin.pages.sections.toggle', ['id' => $page->id, 'sectionId' => '__ID__'])"
+      :moveRoutePattern="route('admin.pages.sections.move', ['id' => $page->id, 'sectionId' => '__ID__'])"
+      :destroyRoutePattern="route('admin.pages.sections.destroy', ['id' => $page->id, 'sectionId' => '__ID__'])"
+      :categories="$categories"
+      :cities="$cities"
+      :articles="$articles ?? collect()"
+      heading="Multi-Section Page Builder (Stack Independent Sections Below Header)"
+    />
+  </div>
 
 @endsection
 

@@ -1,5 +1,7 @@
 @php
-  $pageTitle = 'About CityIcons — All-India Editorial Publishing Network · CITYICONS';
+  $siteName = $siteSettings['site_name'] ?? 'CityIcons';
+  $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
+  $pageTitle = "About {$siteName} — All-India Editorial Publishing Network · {$siteName}";
 @endphp
 
 <x-layouts.app :title="$pageTitle">
@@ -46,8 +48,8 @@
             <p style="font-size:0.9375rem; color:var(--vogue-muted); line-height:1.6; margin-bottom:16px;">
               For submissions, feedback, or factual inquiries:
             </p>
-            <a href="mailto:editorial@cityicons.in" style="font-weight:700; text-decoration:underline;">
-              editorial@cityicons.in
+            <a href="mailto:{{ $contactEmail }}" style="font-weight:700; text-decoration:underline;">
+              {{ $contactEmail }}
             </a>
           </div>
 

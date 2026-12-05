@@ -182,16 +182,19 @@
     ]
   ];
 
+  $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
   $current = $policies[$slug] ?? $policies['editorial'];
-  $renderedContent = $current['content'];
+  $renderedContent = str_replace('editorial@cityicons.in', e($contactEmail), $current['content']);
   if ($isCity && $cName !== 'Bhavnagar') {
       $renderedContent = str_replace('Bhavnagar Icons', $cName . ' Icons', $renderedContent);
       $renderedContent = str_replace('to Bhavnagar', 'to ' . $cName, $renderedContent);
       $renderedContent = str_replace('connected to Bhavnagar', 'connected to ' . $cName, $renderedContent);
+      $renderedContent = str_replace('Bhavnagar, Gujarat', $cName . ', India', $renderedContent);
   } elseif (!$isCity) {
-      $renderedContent = str_replace('Bhavnagar Icons', 'CityIcons', $renderedContent);
+      $renderedContent = str_replace('Bhavnagar Icons', ($siteSettings['site_name'] ?? 'CityIcons'), $renderedContent);
       $renderedContent = str_replace('to Bhavnagar', "to India's cities", $renderedContent);
       $renderedContent = str_replace('connected to Bhavnagar', "connected to India's cities", $renderedContent);
+      $renderedContent = str_replace('competent courts in Bhavnagar, Gujarat', 'competent courts in India', $renderedContent);
   }
 @endphp
 
@@ -251,7 +254,7 @@
 
           <div style="margin-top:24px; border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-top:16px; font-size:0.8125rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }};">
             <strong>Editorial Desk</strong><br>
-            <a href="mailto:editorial@cityicons.in" style="text-decoration:underline; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }};">editorial@cityicons.in</a>
+            <a href="mailto:{{ $contactEmail }}" style="text-decoration:underline; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }};">{{ $contactEmail }}</a>
           </div>
         </div>
 

@@ -5,9 +5,10 @@
 @section('content')
 
   <div style="max-width:1000px;" data-admin-tabs>
-    <form action="{{ route('admin.settings.update') }}" method="POST">
+    <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data">
       @csrf
       <input type="hidden" name="home_cities_submitted" value="1">
+      <input type="hidden" name="header_footer_controls_submitted" value="1">
 
       <div class="admin-tabs">
         <button type="button" class="admin-tab-btn is-active" data-tab-target="brand">Brand &amp; Header</button>
@@ -40,14 +41,34 @@
               <label class="form-label" for="header_subscribe_label">Header Subscribe Button Text *</label>
               <input type="text" id="header_subscribe_label" name="header_subscribe_label" value="{{ old('header_subscribe_label', $settings['header_subscribe_label'] ?? 'Subscribe') }}" required class="form-control">
             </div>
-            <div class="form-group" style="display:flex; align-items:center; padding-top:20px;">
+            <div class="form-group" style="display:flex; flex-direction:column; gap:10px; padding-top:20px;">
+              <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                <input type="checkbox" name="header_show_subscribe" value="1" {{ ($settings['header_show_subscribe'] ?? '1') === '1' ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
+                <strong style="font-size:13px;">Show Subscribe CTA Button in Top Header</strong>
+              </label>
               <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
                 <input type="checkbox" name="header_show_search" value="1" {{ ($settings['header_show_search'] ?? '1') === '1' ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
-                <div>
-                  <strong style="font-size:13px;">Show Search Icon in Top Header</strong>
-                  <div class="form-text" style="margin:0;">Search stays available inside the fullscreen nav either way.</div>
-                </div>
+                <strong style="font-size:13px;">Show Search Icon in Top Header</strong>
               </label>
+            </div>
+          </div>
+
+          <div class="admin-grid-2" style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:8px;">
+            <div>
+              <x-admin.image-upload
+                name="site_logo_light_file"
+                label="Header Light-Canvas Logo (Optional Override)"
+                :currentImage="!empty($settings['site_logo_light']) ? $settings['site_logo_light'] : null"
+                helper="Replaces default dark ink masthead logo on white National pages."
+              />
+            </div>
+            <div>
+              <x-admin.image-upload
+                name="site_logo_dark_file"
+                label="Dark Canvas / Footer Logo (Optional Override)"
+                :currentImage="!empty($settings['site_logo_dark']) ? $settings['site_logo_dark'] : null"
+                helper="Replaces white masthead logo inside Footer and Dark Drawer."
+              />
             </div>
           </div>
         </div>
@@ -104,17 +125,26 @@
       <!-- Tab 3: Landing Page Sections & Cities Builder -->
       <div class="admin-tab-panel" data-tab-panel="homepage">
         <div class="card">
-          <h2 class="card-title" style="margin-bottom:20px;">
-            <i class="fa-solid fa-house" style="color:var(--primary); margin-right:8px;"></i> Landing Page Section Control &amp; Multi-City Showcases
-          </h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+            <h2 class="card-title" style="margin:0;">
+              <i class="fa-solid fa-house" style="color:var(--primary); margin-right:8px;"></i> Landing Page Hero &amp; Multi-City Showcases
+            </h2>
+            <a href="{{ route('admin.homepage.index') }}" class="btn btn-primary btn-sm">
+              <i class="fa-solid fa-table-cells-large"></i> Open Full Homepage Section Builder &rarr;
+            </a>
+          </div>
 
-          <div class="admin-grid-2">
+          <div class="admin-grid-3" style="display:grid; grid-template-columns:1fr 1fr 180px; gap:12px;">
             <div class="form-group">
               <label class="form-label" for="hero_headline">Fallback Hero Headline</label>
-              <input type="text" id="hero_headline" name="hero_headline" value="{{ old('hero_headline', $settings['hero_headline'] ?? 'India, Documented.') }}" class="form-control">
+              <input type="text" id="hero_headline" name="hero_headline" value="{{ old('hero_headline', $settings['hero_headline'] ?? 'Stories, People & Cities Across India.') }}" class="form-control">
             </div>
             <div class="form-group">
-              <label class="form-label" for="home_cities_limit">Stories Per City Block (Landing)</label>
+              <label class="form-label" for="hero_tagline">Fallback Hero Subline</label>
+              <input type="text" id="hero_tagline" name="hero_tagline" value="{{ old('hero_tagline', $settings['hero_tagline'] ?? ($settings['hero_subline'] ?? '')) }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="home_cities_limit">Stories Per City Block</label>
               <input type="number" id="home_cities_limit" name="home_cities_limit" min="3" max="12" value="{{ old('home_cities_limit', $settings['home_cities_limit'] ?? 7) }}" class="form-control">
             </div>
           </div>
@@ -262,6 +292,36 @@
           <div class="form-group">
             <label class="form-label" for="disclosure_text">Legal &amp; Commercial Disclosure Statement</label>
             <textarea id="disclosure_text" name="disclosure_text" rows="3" class="form-control">{{ old('disclosure_text', $settings['disclosure_text'] ?? '') }}</textarea>
+          </div>
+
+          <div class="admin-grid-3" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px;">
+            <div class="form-group">
+              <label class="form-label" for="footer_explore_title">Explore Column Heading</label>
+              <input type="text" id="footer_explore_title" name="footer_explore_title" value="{{ old('footer_explore_title', $settings['footer_explore_title'] ?? 'Explore') }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="footer_policies_title">Policies Column Heading</label>
+              <input type="text" id="footer_policies_title" name="footer_policies_title" value="{{ old('footer_policies_title', $settings['footer_policies_title'] ?? 'Policies') }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="footer_contact_title">Contact Column Heading</label>
+              <input type="text" id="footer_contact_title" name="footer_contact_title" value="{{ old('footer_contact_title', $settings['footer_contact_title'] ?? 'Contact') }}" class="form-control">
+            </div>
+          </div>
+
+          <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:18px; padding:12px; background:#fafbfd; border:1px solid var(--border-color); border-radius:6px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
+              <input type="checkbox" name="footer_show_explore" value="1" {{ ($settings['footer_show_explore'] ?? '1') === '1' ? 'checked' : '' }} style="accent-color:var(--primary);">
+              <span>Show Explore Column</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
+              <input type="checkbox" name="footer_show_policies" value="1" {{ ($settings['footer_show_policies'] ?? '1') === '1' ? 'checked' : '' }} style="accent-color:var(--primary);">
+              <span>Show Policies Column</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
+              <input type="checkbox" name="footer_show_social" value="1" {{ ($settings['footer_show_social'] ?? '1') === '1' ? 'checked' : '' }} style="accent-color:var(--primary);">
+              <span>Show Social Channels</span>
+            </label>
           </div>
 
           <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin:20px 0 12px;">Social Channels</h3>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\City;
+use App\Models\PageSection;
 use App\Models\Setting;
 use App\Support\HtmlSanitizer;
 use App\Support\PageSections;
@@ -43,12 +44,15 @@ class SettingController extends Controller
             'site_name' => ['required', 'string', 'max:120'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'header_subscribe_label' => ['required', 'string', 'max:60'],
+            'site_logo_light_file' => ['nullable', 'image', 'max:2048'],
+            'site_logo_dark_file' => ['nullable', 'image', 'max:2048'],
             'nav_theme_tone' => ['required', 'in:black,gray'],
             'nav_accent_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'nav_cities_box_title' => ['nullable', 'string', 'max:120'],
             'nav_follow_handle' => ['nullable', 'string', 'max:120'],
             'hero_headline' => ['nullable', 'string', 'max:255'],
             'hero_subline' => ['nullable', 'string', 'max:500'],
+            'hero_tagline' => ['nullable', 'string', 'max:500'],
             'disclosure_text' => ['nullable', 'string', 'max:2000'],
             'contact_email' => ['nullable', 'email', 'max:255'],
             'advertise_email' => ['nullable', 'email', 'max:255'],
@@ -58,6 +62,9 @@ class SettingController extends Controller
             'footer_advertise_label' => ['required', 'string', 'max:60'],
             'footer_advertise_url' => ['nullable', 'string', 'max:255'],
             'footer_copyright' => ['nullable', 'string', 'max:255'],
+            'footer_explore_title' => ['nullable', 'string', 'max:80'],
+            'footer_policies_title' => ['nullable', 'string', 'max:80'],
+            'footer_contact_title' => ['nullable', 'string', 'max:80'],
             'instagram_url' => ['nullable', 'url', 'max:255'],
             'facebook_url' => ['nullable', 'url', 'max:255'],
             'linkedin_url' => ['nullable', 'url', 'max:255'],
@@ -86,17 +93,44 @@ class SettingController extends Controller
             'home_show_weddings',
             'notify_subscribers_on_publish',
         ];
+        if ($request->boolean('header_footer_controls_submitted')) {
+            $booleanSettings = array_merge($booleanSettings, [
+                'header_show_subscribe',
+                'footer_show_explore',
+                'footer_show_policies',
+                'footer_show_social',
+            ]);
+        }
 
         $textKeys = [
             'site_name', 'tagline', 'header_subscribe_label',
             'nav_theme_tone', 'nav_accent_color', 'nav_cities_box_title', 'nav_follow_handle',
-            'hero_headline', 'hero_subline', 'disclosure_text',
+            'hero_headline', 'hero_subline', 'hero_tagline', 'disclosure_text',
             'contact_email', 'advertise_email',
             'footer_tagline', 'footer_subline', 'footer_subscribe_label',
             'footer_advertise_label', 'footer_advertise_url', 'footer_copyright',
+            'footer_explore_title', 'footer_policies_title', 'footer_contact_title',
             'instagram_url', 'facebook_url', 'linkedin_url', 'twitter_url', 'threads_url', 'pinterest_url',
             'google_analytics_id', 'home_cities_limit',
         ];
+
+        if ($request->hasFile('site_logo_light_file')) {
+            Setting::set('site_logo_light', '/storage/' . $request->file('site_logo_light_file')->store('branding', 'public'), 'general');
+        } elseif ($request->boolean('remove_site_logo_light')) {
+            Setting::set('site_logo_light', '', 'general');
+        }
+
+        if ($request->hasFile('site_logo_dark_file')) {
+            Setting::set('site_logo_dark', '/storage/' . $request->file('site_logo_dark_file')->store('branding', 'public'), 'general');
+        } elseif ($request->boolean('remove_site_logo_dark')) {
+            Setting::set('site_logo_dark', '', 'general');
+        }
+
+        if (array_key_exists('hero_tagline', $validated) && !array_key_exists('hero_subline', $validated)) {
+            $validated['hero_subline'] = $validated['hero_tagline'];
+        } elseif (array_key_exists('hero_subline', $validated) && !array_key_exists('hero_tagline', $validated)) {
+            $validated['hero_tagline'] = $validated['hero_subline'];
+        }
 
         if (isset($validated['footer_advertise_url']) && trim((string) $validated['footer_advertise_url']) !== '') {
             $validated['footer_advertise_url'] = HtmlSanitizer::safeUrl($validated['footer_advertise_url']) ?? '/contact?topic=advertise';
@@ -131,6 +165,27 @@ class SettingController extends Controller
             Setting::set('landing_sections', json_encode($landingPayload), 'general');
             Setting::set('home_show_news_strip', $landingPayload['city_news_strip']['enabled'] ? '1' : '0', 'general');
             Setting::set('home_show_weddings', $landingPayload['weddings']['enabled'] ? '1' : '0', 'general');
+
+            // Keep existing PageSection homepage rows aligned if already initialized
+            if (PageSection::whereNull('page_id')->exists()) {
+                foreach ($landingPayload as $lKey => $lRow) {
+                    $dbSec = PageSection::whereNull('page_id')->where('section_key', $lKey)->first();
+                    if ($dbSec) {
+                        $updates = [
+                            'title' => $lRow['title'],
+                            'sort_order' => $lRow['order'],
+                            'is_active' => $lRow['enabled'],
+                        ];
+                        if ($lKey === 'weddings' && !empty($lRow['category_slug'])) {
+                            $catId = Category::where('slug', $lRow['category_slug'])->value('id');
+                            if ($catId) {
+                                $updates['category_id'] = $catId;
+                            }
+                        }
+                        $dbSec->update($updates);
+                    }
+                }
+            }
         }
 
         // Update homepage featured cities (1, 2, or multiple), layout & order if submitted
@@ -152,6 +207,7 @@ class SettingController extends Controller
         Cache::forget('site_ga_id');
         Cache::forget('nav_box_cities');
         Cache::forget('active_cities_nav');
+        Cache::forget('national_sections');
 
         return back()->with('success', 'Site settings, landing sections, and homepage city controls updated.');
     }

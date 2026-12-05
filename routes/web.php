@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CityController;
 use App\Http\Controllers\Admin\CitySectionController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\HomepageSectionController;
 use App\Http\Controllers\Admin\MagazineEditionController;
 use App\Http\Controllers\Admin\NavigationController;
 use App\Http\Controllers\Admin\NominationController;
@@ -34,17 +35,42 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // ── 2. GLOBAL / MAIN SITE INFORMATION & INTERACTION ─────────────
 Route::get('/about', function () {
+    $custom = \App\Models\CustomPage::with(['category', 'city', 'sections'])
+        ->where('slug', 'about')
+        ->where('is_active', true)
+        ->first();
+    if ($custom) {
+        return app(\App\Http\Controllers\PageFrontendController::class)->renderPage($custom, null);
+    }
+
     return view('pages.about', ['active' => 'about']);
 })->name('about');
 
 Route::get('/contact', function () {
+    $custom = \App\Models\CustomPage::with(['category', 'city', 'sections'])
+        ->where('slug', 'contact')
+        ->where('is_active', true)
+        ->first();
+    if ($custom) {
+        return app(\App\Http\Controllers\PageFrontendController::class)->renderPage($custom, null);
+    }
+
     return view('pages.contact', ['active' => 'contact']);
 })->name('contact');
 
 Route::get('/search', [SearchFrontendController::class, 'search'])->name('search');
 
 Route::get('/policies/{slug?}', function ($slug = 'editorial') {
-    return view('pages.policy', ['slug' => strtolower($slug)]);
+    $cleanSlug = strtolower($slug);
+    $custom = \App\Models\CustomPage::with(['category', 'city', 'sections'])
+        ->where('slug', 'policies-' . $cleanSlug)
+        ->where('is_active', true)
+        ->first();
+    if ($custom) {
+        return app(\App\Http\Controllers\PageFrontendController::class)->renderPage($custom, null);
+    }
+
+    return view('pages.policy', ['slug' => $cleanSlug]);
 })->name('policy.show');
 
 // National Editorial Archives & Portals
@@ -57,6 +83,7 @@ Route::get('/the-list', [DirectoryController::class, 'theList'])->name('the-list
 Route::get('/magazine', [MagazineFrontendController::class, 'index'])->name('magazine');
 Route::get('/featured-brands', [BrandFrontendController::class, 'index'])->name('brands');
 Route::get('/p/{slug}', [PageFrontendController::class, 'show'])->name('custom-page.show');
+Route::get('/page/{slug}', [PageFrontendController::class, 'show'])->name('custom-page.alias');
 
 Route::post('/nominate', [PublicNominationController::class, 'store'])->name('nominate.submit')->middleware('throttle:5,1');
 Route::post('/newsletter', [PublicNewsletterController::class, 'store'])->name('newsletter.submit')->middleware('throttle:10,1');
@@ -200,9 +227,22 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('/navigation/cities-box', [NavigationController::class, 'updateCitiesBox'])->name('navigation.cities-box');
         });
 
-        // Custom Pages & City Page Sections Builders
+        // National Homepage Builder & Custom Pages Builders
+        Route::middleware(['permission:settings.manage'])->group(function (): void {
+            Route::get('/homepage', [HomepageSectionController::class, 'index'])->name('homepage.index');
+            Route::post('/homepage', [HomepageSectionController::class, 'store'])->name('homepage.store');
+            Route::put('/homepage/{id}', [HomepageSectionController::class, 'update'])->whereNumber('id')->name('homepage.update');
+            Route::post('/homepage/{id}/toggle', [HomepageSectionController::class, 'toggle'])->whereNumber('id')->name('homepage.toggle');
+            Route::post('/homepage/{id}/move', [HomepageSectionController::class, 'move'])->whereNumber('id')->name('homepage.move');
+            Route::delete('/homepage/{id}', [HomepageSectionController::class, 'destroy'])->whereNumber('id')->name('homepage.destroy');
+        });
         Route::middleware(['permission:pages.manage'])->group(function (): void {
             Route::resource('pages', PageController::class)->except(['show']);
+            Route::post('/pages/{id}/sections', [PageController::class, 'storeSection'])->whereNumber('id')->name('pages.sections.store');
+            Route::put('/pages/{id}/sections/{sectionId}', [PageController::class, 'updateSection'])->whereNumber('id')->whereNumber('sectionId')->name('pages.sections.update');
+            Route::post('/pages/{id}/sections/{sectionId}/toggle', [PageController::class, 'toggleSection'])->whereNumber('id')->whereNumber('sectionId')->name('pages.sections.toggle');
+            Route::post('/pages/{id}/sections/{sectionId}/move', [PageController::class, 'moveSection'])->whereNumber('id')->whereNumber('sectionId')->name('pages.sections.move');
+            Route::delete('/pages/{id}/sections/{sectionId}', [PageController::class, 'destroySection'])->whereNumber('id')->whereNumber('sectionId')->name('pages.sections.destroy');
         });
         Route::middleware(['permission:city_sections.manage'])->group(function (): void {
             Route::get('/city-sections', [CitySectionController::class, 'index'])->name('city-sections.index');

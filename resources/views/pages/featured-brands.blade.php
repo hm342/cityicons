@@ -46,10 +46,10 @@
       <div id="advertise" class="editorial-light-card" style="margin-bottom:48px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:24px;">
         <div style="max-width:760px;">
           <h2 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.65rem; font-weight:{{ $isCity ? '700' : '500' }}; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }}; margin:6px 0 10px;">
-            Partner with {{ $isCity ? $cName . ' Icons' : 'CityIcons' }}
+            Partner with {{ $isCity ? $cName . ' Icons' : ($siteSettings['site_name'] ?? 'CityIcons') }}
           </h2>
           <p style="font-size:0.95rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; line-height:1.6; margin:0;">
-            We offer bespoke commercial profiles, corporate features, founder stories and cultural documentation. Connect directly with our business desk to request media kit and rates.
+            {{ !empty($disclosure) ? $disclosure : 'We offer bespoke commercial profiles, corporate features, founder stories and cultural documentation. Connect directly with our business desk to request media kit and rates.' }}
           </p>
         </div>
 

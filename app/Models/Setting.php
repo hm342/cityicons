@@ -3,22 +3,24 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class Setting extends Model
 {
     protected $fillable = ['key', 'value', 'group'];
 
     /**
-     * Get a setting value by key with an optional default.
+     * Get a setting value by key from cached settings with an optional default.
      */
     public static function get(string $key, mixed $default = null): mixed
     {
-        $setting = static::where('key', $key)->first();
-        return $setting ? $setting->value : $default;
+        $all = Cache::remember('site_settings', 3600, fn (): array => static::all()->pluck('value', 'key')->all());
+
+        return array_key_exists($key, $all) ? $all[$key] : $default;
     }
 
     /**
-     * Set (upsert) a setting value.
+     * Set (upsert) a setting value and clear settings cache.
      */
     public static function set(string $key, mixed $value, string $group = 'general'): void
     {
@@ -26,5 +28,6 @@ class Setting extends Model
             ['key' => $key],
             ['value' => $value, 'group' => $group]
         );
+        Cache::forget('site_settings');
     }
 }

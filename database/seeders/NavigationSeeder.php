@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\NavigationItem;
+use App\Models\PageSection;
 use App\Models\Setting;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;
@@ -73,7 +74,12 @@ class NavigationSeeder extends Seeder
                 'Political Policy' => 'policies/political',
                 'Corrections Policy' => 'policies/corrections',
                 'Paid Content Disclosure' => 'policies/paid-content',
-                'Privacy and Content Rights' => 'policies/privacy',
+                'Editorial Integrity' => 'policies/editorial-integrity',
+                'Privacy Policy' => 'policies/privacy',
+                'Cookie Policy' => 'policies/cookies',
+                'Terms Of Use' => 'policies/terms',
+                'Content And Image Rights' => 'policies/content-and-image-rights',
+                'Accessibility Statement' => 'policies/accessibility',
             ];
 
             $pOrder = 1;
@@ -173,6 +179,10 @@ class NavigationSeeder extends Seeder
             'pinterest_url' => 'https://pinterest.com/cityicons',
             'home_show_news_strip' => '1',
             'home_show_weddings' => '1',
+            'header_show_subscribe' => '1',
+            'footer_show_explore' => '1',
+            'footer_show_policies' => '1',
+            'footer_show_social' => '1',
             'notify_subscribers_on_publish' => '1',
         ];
 
@@ -200,8 +210,12 @@ class NavigationSeeder extends Seeder
             ]);
         }
 
+        PageSection::ensureHomepageDefaults();
+
         Cache::forget('site_navigation');
         Cache::forget('site_settings');
         Cache::forget('nav_box_cities');
+        Cache::forget('active_cities_nav');
+        Cache::forget('national_sections');
     }
 }

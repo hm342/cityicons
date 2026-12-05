@@ -1149,4 +1149,173 @@ class AppDesignAndAdminControlsTest extends TestCase
             ->assertSee('Issue 03 — The Monsoon Archive')
             ->assertSee('8 Pages');
     }
+
+    public function test_admin_can_build_dynamic_national_homepage_sections_by_category_city_and_limit(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
+
+        $beauty = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'article', 'is_active' => true]);
+        $tech = Category::create(['name' => 'Tech', 'slug' => 'tech', 'type' => 'article', 'is_active' => true]);
+
+        Article::create(['title' => 'Botanical Skincare Revival', 'slug' => 'botanical-skincare', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'status' => 'published', 'published_at' => now()->subMinutes(10)]);
+        Article::create(['title' => 'Legacy Perfumers of Kannauj', 'slug' => 'perfumers-kannauj', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'status' => 'published', 'published_at' => now()->subMinutes(5)]);
+        Article::create(['title' => 'Clean Beauty Dispatch Three', 'slug' => 'clean-beauty-three', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'status' => 'published', 'published_at' => now()->subMinutes(1)]);
+        Article::create(['title' => 'Cloud Infra Story Unrelated', 'slug' => 'cloud-infra-unrelated', 'category_id' => $tech->id, 'city_id' => $mumbai->id, 'status' => 'published', 'published_at' => now()->subMinutes(2)]);
+
+        // Visit homepage builder & confirm defaults initialize cleanly
+        $this->actingAs($admin)->get('/admin/homepage')->assertStatus(200);
+
+        // Hide city showcases & news strip so we isolate our Beauty category section assertion cleanly
+        \App\Models\PageSection::whereNull('page_id')->update(['is_active' => false]);
+
+        // Add a dynamic Beauty Category feed limited to 2 items sorted alphabetical
+        $this->actingAs($admin)->post('/admin/homepage', [
+            'section_type' => 'articles_grid',
+            'layout' => 'sticky_lead',
+            'title' => 'Beauty & Grooming Edit',
+            'category_id' => $beauty->id,
+            'sort_by' => 'latest',
+            'items_limit' => 2,
+            'background_tone' => 'default',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.homepage.index'));
+
+        $home = $this->get('/')->assertStatus(200);
+        $home->assertSee('Beauty &amp; Grooming Edit', false);
+        $home->assertSee('Clean Beauty Dispatch Three');
+        $home->assertSee('Legacy Perfumers of Kannauj');
+        $home->assertDontSee('Botanical Skincare Revival'); // Respects items_limit = 2
+        $home->assertDontSee('Cloud Infra Story Unrelated'); // Respects category_id = Beauty
+
+        // Toggle section off -> hides from homepage
+        $beautySec = \App\Models\PageSection::where('title', 'Beauty & Grooming Edit')->firstOrFail();
+        $this->actingAs($admin)->post('/admin/homepage/' . $beautySec->id . '/toggle')->assertRedirect();
+        $this->get('/')->assertDontSee('Beauty &amp; Grooming Edit', false);
+    }
+
+    public function test_custom_page_supports_multiple_reusable_dynamic_sections(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $jaipur = City::create(['name' => 'Jaipur', 'slug' => 'jaipur', 'state' => 'Rajasthan', 'is_active' => true]);
+        $beauty = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'article', 'is_active' => true]);
+        $design = Category::create(['name' => 'Design', 'slug' => 'design', 'type' => 'article', 'is_active' => true]);
+
+        Article::create(['title' => 'Ayurvedic Apothecary Jaipur', 'slug' => 'ayurvedic-apothecary', 'category_id' => $beauty->id, 'city_id' => $jaipur->id, 'status' => 'published', 'published_at' => now()->subMinute()]);
+        Article::create(['title' => 'Block Print Architecture', 'slug' => 'block-print-arch', 'category_id' => $design->id, 'city_id' => $jaipur->id, 'status' => 'published', 'published_at' => now()->subMinute()]);
+
+        Person::create(['name' => 'Meera Artisan', 'slug' => 'meera-artisan', 'type' => 'icon', 'city_id' => $jaipur->id, 'category_id' => $beauty->id, 'status' => 'published']);
+
+        $this->actingAs($admin)->post('/admin/pages', [
+            'title' => 'Beauty Collective',
+            'slug' => 'beauty-collective',
+            'scope' => 'national',
+            'content_type' => 'custom_html',
+            'body' => '<p>Intro manifesto for Indian beauty.</p>',
+            'meta_title' => 'Beauty Collective — Custom SEO Title',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.pages.index'));
+
+        $page = \App\Models\CustomPage::where('slug', 'beauty-collective')->firstOrFail();
+
+        // Add Section 1: Beauty Category Articles
+        $this->actingAs($admin)->post('/admin/pages/' . $page->id . '/sections', [
+            'section_type' => 'articles_grid',
+            'layout' => '4col',
+            'title' => 'Beauty Stories',
+            'category_id' => $beauty->id,
+            'sort_by' => 'latest',
+            'items_limit' => 4,
+            'background_tone' => 'paper',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.pages.edit', $page->id));
+
+        // Add Section 2: Beauty Icons Directory
+        $this->actingAs($admin)->post('/admin/pages/' . $page->id . '/sections', [
+            'section_type' => 'people_directory',
+            'layout' => '4col',
+            'title' => 'Beauty Creators',
+            'category_id' => $beauty->id,
+            'person_type' => 'icon',
+            'sort_by' => 'sort_order',
+            'items_limit' => 4,
+            'background_tone' => 'default',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.pages.edit', $page->id));
+
+        foreach (['/p/beauty-collective', '/page/beauty-collective'] as $url) {
+            $res = $this->get($url)->assertStatus(200);
+            $res->assertSee('Beauty Collective — Custom SEO Title');
+            $res->assertSee('Beauty Stories');
+            $res->assertSee('Ayurvedic Apothecary Jaipur');
+            $res->assertDontSee('Block Print Architecture');
+            $res->assertSee('Beauty Creators');
+            $res->assertSee('Meera Artisan');
+        }
+    }
+
+    public function test_admin_controls_national_top_header_drawer_and_footer_without_hardcoding(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+        $beauty = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'article', 'is_active' => true]);
+
+        // Seed National Navigation items + verify Admin has 100% control (even hiding default links)
+        $this->actingAs($admin)->post('/admin/navigation', [
+            'label' => 'Beauty Guide',
+            'group' => 'header',
+            'type' => 'category',
+            'category_id' => $beauty->id,
+            'scope' => 'national',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/admin/navigation', [
+            'label' => 'Custom Drawer Only',
+            'group' => 'main',
+            'type' => 'route',
+            'target' => 'stories',
+            'scope' => 'national',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/admin/navigation', [
+            'label' => 'Custom Explore Link',
+            'group' => 'footer_explore',
+            'type' => 'route',
+            'target' => 'magazine',
+            'scope' => 'national',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/admin/settings', [
+            'site_name' => 'CITYICONS',
+            'tagline' => 'National Archive',
+            'header_subscribe_label' => 'Join National',
+            'header_show_subscribe' => '1',
+            'header_show_search' => '1',
+            'header_footer_controls_submitted' => '1',
+            'nav_theme_tone' => 'black',
+            'nav_accent_color' => '#B51622',
+            'footer_subscribe_label' => 'Join Footer',
+            'footer_advertise_label' => 'Partner',
+            'footer_explore_title' => 'Curated Links',
+            'footer_show_explore' => '1',
+            'footer_show_policies' => '0',
+            'footer_show_social' => '1',
+        ])->assertRedirect();
+
+        $home = $this->get('/')->assertStatus(200);
+        $home->assertSee('Beauty Guide');
+        $home->assertSee('/category/beauty', false);
+        $home->assertSee('Custom Drawer Only');
+        $home->assertSee('Curated Links');
+        $home->assertSee('Custom Explore Link');
+        $home->assertDontSee('class="ci-footer-col__title">Policies<', false);
+
+        // City-wise page remains completely untouched & isolated
+        $cityRes = $this->get('/bhavnagar')->assertStatus(200);
+        $cityRes->assertDontSee('Beauty Guide');
+        $cityRes->assertSee('#sec-featured-icons', false);
+    }
 }

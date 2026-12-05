@@ -8,21 +8,43 @@
   $navGroups = $siteNavigation ?? collect();
   $filterScope = fn ($items) => collect($items)->filter(fn ($item) => $item->scope === 'all' || $item->scope === ($hasCity ? 'city' : 'national'));
 
+  $hasConfiguredExplore = !$hasCity && \App\Models\NavigationItem::where('group', 'footer_explore')->exists();
+  $hasConfiguredFooterPolicies = !$hasCity && \App\Models\NavigationItem::where('group', 'footer_policies')->exists();
+
   $exploreLinks = $filterScope($navGroups->get('footer_explore', collect()));
   $permanentPubLinks = \App\Support\EditorialLinks::permanentPublicationLinks($city);
-  $policyLinks = \App\Support\EditorialLinks::permanentPolicyLinks(
-      $city,
-      $filterScope($navGroups->get('footer_policies', collect()))
-  );
 
+  $dbFooterPolicies = $filterScope($navGroups->get('footer_policies', collect()));
+  $policyLinks = (!$hasCity && $hasConfiguredFooterPolicies)
+      ? $dbFooterPolicies->map(fn ($item): object => (object) [
+          'label' => $item->label,
+          'url' => $item->resolveUrl(null),
+          'new_tab' => (bool) ($item->open_in_new_tab ?? false),
+      ])->values()
+      : \App\Support\EditorialLinks::permanentPolicyLinks($city, $dbFooterPolicies);
+
+  $siteBrand = $siteSettings['site_name'] ?? 'CityIcons';
+  $logoDark = !empty($siteSettings['site_logo_dark']) ? asset(ltrim($siteSettings['site_logo_dark'], '/')) : asset('images/logo-cityicons-white.png');
   $tagline = $siteSettings['footer_tagline'] ?? 'Independent city-focused editorial documentation.';
   $subline = $siteSettings['footer_subline'] ?? 'Selected with purpose. Documented with responsibility.';
-  $contactEmail = $siteSettings['contact_email'] ?? 'editorial@cityicons.in';
-  $advertiseEmail = $siteSettings['advertise_email'] ?? 'advertise@cityicons.in';
+  $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
+  $advertiseEmail = !empty($siteSettings['advertise_email']) ? $siteSettings['advertise_email'] : 'advertise@cityicons.in';
   $subscribeLabel = $siteSettings['footer_subscribe_label'] ?? 'Subscribe';
   $advertiseLabel = $siteSettings['footer_advertise_label'] ?? 'Advertise with Us';
-  $advertiseUrl = $siteSettings['footer_advertise_url'] ?? ($hasCity ? url('/' . $cSlug . '/featured-brands#advertise') : url('/contact?topic=advertise'));
+  $rawAdvUrl = !empty($siteSettings['footer_advertise_url']) ? trim((string) $siteSettings['footer_advertise_url']) : '';
+  $advertiseUrl = $rawAdvUrl !== ''
+      ? (str_starts_with($rawAdvUrl, 'http://') || str_starts_with($rawAdvUrl, 'https://') || str_starts_with($rawAdvUrl, 'mailto:')
+          ? $rawAdvUrl
+          : url('/' . ltrim($rawAdvUrl, '/')))
+      : ($hasCity ? url('/' . $cSlug . '/featured-brands#advertise') : url('/contact?topic=advertise'));
   $copyrightLine = $siteSettings['footer_copyright'] ?? 'Selected with purpose. Documented with responsibility.';
+
+  $showExploreCol = ($siteSettings['footer_show_explore'] ?? '1') === '1';
+  $showPoliciesCol = ($siteSettings['footer_show_policies'] ?? '1') === '1';
+  $showSocialCol = ($siteSettings['footer_show_social'] ?? '1') === '1';
+  $exploreHeading = !empty($siteSettings['footer_explore_title']) ? $siteSettings['footer_explore_title'] : 'Explore';
+  $policiesHeading = !empty($siteSettings['footer_policies_title']) ? $siteSettings['footer_policies_title'] : 'Policies';
+  $contactHeading = !empty($siteSettings['footer_contact_title']) ? $siteSettings['footer_contact_title'] : 'Contact';
 
   $socials = array_filter([
       ['url' => $siteSettings['instagram_url'] ?? 'https://instagram.com/cityicons.in', 'icon' => 'fab fa-instagram', 'label' => 'Instagram'],
@@ -48,11 +70,11 @@
               {{ $cName }} Icons · {{ (is_object($city) && $city->is_flagship) ? 'Flagship Edition' : 'City Edition' }}
             </div>
           @else
-            <a href="{{ url('/') }}" aria-label="{{ $siteSettings['site_name'] ?? 'CityIcons' }} Home" class="ci-footer-logo-link">
-              <img src="{{ asset('images/logo-cityicons-white.png') }}" alt="{{ $siteSettings['site_name'] ?? 'CityIcons' }}" class="vogue-footer-logo-img" style="margin:0;">
+            <a href="{{ url('/') }}" aria-label="{{ $siteBrand }} Home" class="ci-footer-logo-link">
+              <img src="{{ $logoDark }}" alt="{{ $siteBrand }}" class="vogue-footer-logo-img" style="margin:0;">
             </a>
             <div class="ci-footer-edition-badge">
-              {{ $siteSettings['site_name'] ?? 'CityIcons' }} · All-India Editorial Network
+              {{ $siteBrand }} · {{ $siteSettings['tagline'] ?? 'All-India Editorial Network' }}
             </div>
           @endif
         </div>
@@ -62,56 +84,72 @@
           <p class="ci-footer-subline">{{ $subline }}</p>
         @endif
 
-        <div class="ci-footer-social">
-          @foreach($socials as $social)
-            <a href="{{ $social['url'] }}" target="_blank" rel="noopener" aria-label="{{ $social['label'] }}">
-              <i class="{{ $social['icon'] }}"></i>
-            </a>
-          @endforeach
-        </div>
+        @if($showSocialCol && !empty($socials))
+          <div class="ci-footer-social">
+            @foreach($socials as $social)
+              <a href="{{ $social['url'] }}" target="_blank" rel="noopener" aria-label="{{ $social['label'] }}">
+                <i class="{{ $social['icon'] }}"></i>
+              </a>
+            @endforeach
+          </div>
+        @endif
       </div>
 
-      <!-- Column 2: Explore Pages (Permanent About/Contact + Admin Explore) -->
-      <div class="ci-footer-col">
-        <div class="ci-footer-col__title">Explore</div>
-        <ul class="ci-footer-col__list">
-          <li>
-            <a href="{{ url('/') }}">Home</a>
-          </li>
-          @foreach($permanentPubLinks as $pubItem)
-            <li>
-              <a href="{{ $pubItem->url }}">{{ $pubItem->label }}</a>
-            </li>
-          @endforeach
-          @foreach($exploreLinks as $item)
-            @if(!in_array(trim((string) $item->target, '/'), ['', 'home', 'about', 'contact'], true))
+      <!-- Column 2: Explore Pages -->
+      @if($showExploreCol || $hasCity)
+        <div class="ci-footer-col">
+          <div class="ci-footer-col__title">{{ $hasCity ? 'Explore' : $exploreHeading }}</div>
+          <ul class="ci-footer-col__list">
+            @if($hasCity || !$hasConfiguredExplore)
               <li>
-                <a href="{{ $item->resolveUrl($city) }}" @if($item->open_in_new_tab) target="_blank" rel="noopener" @endif>
+                <a href="{{ url('/') }}">Home</a>
+              </li>
+              @foreach($permanentPubLinks as $pubItem)
+                <li>
+                  <a href="{{ $pubItem->url }}">{{ $pubItem->label }}</a>
+                </li>
+              @endforeach
+              @foreach($exploreLinks as $item)
+                @if(!in_array(trim((string) $item->target, '/'), ['', 'home', 'about', 'contact'], true))
+                  <li>
+                    <a href="{{ $item->resolveUrl($city) }}" @if($item->open_in_new_tab) target="_blank" rel="noopener" @endif>
+                      {{ $item->label }}
+                    </a>
+                  </li>
+                @endif
+              @endforeach
+            @else
+              @foreach($exploreLinks as $item)
+                <li>
+                  <a href="{{ $item->resolveUrl(null) }}" @if($item->open_in_new_tab) target="_blank" rel="noopener" @endif>
+                    {{ $item->label }}
+                  </a>
+                </li>
+              @endforeach
+            @endif
+          </ul>
+        </div>
+      @endif
+
+      <!-- Column 3: Policies -->
+      @if($showPoliciesCol || $hasCity)
+        <div class="ci-footer-col">
+          <div class="ci-footer-col__title">{{ $hasCity ? 'Policies' : $policiesHeading }}</div>
+          <ul class="ci-footer-col__list">
+            @foreach($policyLinks as $item)
+              <li>
+                <a href="{{ $item->url }}" @if($item->new_tab) target="_blank" rel="noopener" @endif>
                   {{ $item->label }}
                 </a>
               </li>
-            @endif
-          @endforeach
-        </ul>
-      </div>
-
-      <!-- Column 3: Policies (All Permanent Editorial Policies) -->
-      <div class="ci-footer-col">
-        <div class="ci-footer-col__title">Policies</div>
-        <ul class="ci-footer-col__list">
-          @foreach($policyLinks as $item)
-            <li>
-              <a href="{{ $item->url }}" @if($item->new_tab) target="_blank" rel="noopener" @endif>
-                {{ $item->label }}
-              </a>
-            </li>
-          @endforeach
-        </ul>
-      </div>
+            @endforeach
+          </ul>
+        </div>
+      @endif
 
       <!-- Column 4: Contact + Subscribe & Advertise Buttons -->
       <div class="ci-footer-col ci-footer-contact">
-        <div class="ci-footer-col__title">Contact</div>
+        <div class="ci-footer-col__title">{{ $hasCity ? 'Contact' : $contactHeading }}</div>
         <p class="ci-footer-contact__item">
           <span>Editorial &amp; Corrections</span>
           <a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a>
@@ -134,7 +172,7 @@
 
     <!-- Bottom Legal Line -->
     <div class="vogue-footer__legal">
-      &copy; {{ date('Y') }} {{ $siteSettings['site_name'] ?? 'CityIcons' }}. All rights reserved. {{ $copyrightLine }}
+      &copy; {{ date('Y') }} {{ $siteBrand }}. All rights reserved. {{ $copyrightLine }}
     </div>
 
   </div>

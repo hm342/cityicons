@@ -8,17 +8,42 @@
   $navGroups = $siteNavigation ?? collect();
   $filterScope = fn ($items) => collect($items)->filter(fn ($item) => $item->scope === 'all' || $item->scope === ($hasCity ? 'city' : 'national'));
 
-  $mainLinks = $hasCity
-      ? collect()
-      : \App\Support\EditorialLinks::permanentMainLinks($filterScope($navGroups->get('main', collect())));
-  $publicationLinks = \App\Support\EditorialLinks::permanentPublicationLinks(
-      $city,
-      $hasCity ? collect() : $filterScope($navGroups->get('publication', collect()))
-  );
-  $policyLinks = \App\Support\EditorialLinks::permanentPolicyLinks(
-      $city,
-      $filterScope($navGroups->get('policies', collect()))
-  );
+  $hasConfiguredMain = \App\Models\NavigationItem::where('group', 'main')->exists();
+  $hasConfiguredPub = \App\Models\NavigationItem::where('group', 'publication')->exists();
+  $hasConfiguredPolicies = \App\Models\NavigationItem::where('group', 'policies')->exists();
+
+  if ($hasCity) {
+      $mainLinks = collect();
+      $publicationLinks = \App\Support\EditorialLinks::permanentPublicationLinks($city, collect());
+      $policyLinks = \App\Support\EditorialLinks::permanentPolicyLinks($city, $filterScope($navGroups->get('policies', collect())));
+  } else {
+      $dbMain = $filterScope($navGroups->get('main', collect()));
+      $mainLinks = $hasConfiguredMain
+          ? $dbMain->map(fn ($item): object => (object) [
+              'label' => $item->label,
+              'url' => $item->resolveUrl(null),
+              'new_tab' => (bool) ($item->open_in_new_tab ?? false),
+          ])->values()
+          : \App\Support\EditorialLinks::permanentMainLinks($dbMain);
+
+      $dbPub = $filterScope($navGroups->get('publication', collect()));
+      $publicationLinks = $hasConfiguredPub
+          ? $dbPub->map(fn ($item): object => (object) [
+              'label' => $item->label,
+              'url' => $item->resolveUrl(null),
+              'new_tab' => (bool) ($item->open_in_new_tab ?? false),
+          ])->values()
+          : \App\Support\EditorialLinks::permanentPublicationLinks(null, $dbPub);
+
+      $dbPolicies = $filterScope($navGroups->get('policies', collect()));
+      $policyLinks = $hasConfiguredPolicies
+          ? $dbPolicies->map(fn ($item): object => (object) [
+              'label' => $item->label,
+              'url' => $item->resolveUrl(null),
+              'new_tab' => (bool) ($item->open_in_new_tab ?? false),
+          ])->values()
+          : \App\Support\EditorialLinks::permanentPolicyLinks(null, $dbPolicies);
+  }
 
   // City editions use single-page section navigation driven by each city's active sections
   $citySectionLinks = collect();
@@ -70,8 +95,9 @@
   $showCitiesBox = ($siteSettings['nav_show_cities_box'] ?? '1') === '1';
   $citiesBoxTitle = $siteSettings['nav_cities_box_title'] ?? 'Explore Cities';
   $followHandle = $siteSettings['nav_follow_handle'] ?? ($hasCity ? '/' . strtoupper($cSlug) . 'ICONS' : '@cityicons.in');
-  $contactEmail = $siteSettings['contact_email'] ?? 'editorial@cityicons.in';
-  $instagramUrl = $siteSettings['instagram_url'] ?? 'https://instagram.com/cityicons.in';
+  $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
+  $instagramUrl = !empty($siteSettings['instagram_url']) ? $siteSettings['instagram_url'] : '';
+  $logoDark = !empty($siteSettings['site_logo_dark']) ? asset(ltrim($siteSettings['site_logo_dark'], '/')) : asset('images/logo-cityicons-white.png');
 @endphp
 
 <!-- ══ FULL-SCREEN NAVIGATION SLIDEBAR (BLACK / CHARCOAL THEME) ════ -->
@@ -93,7 +119,7 @@
           <x-city-logo :city="$city" theme="white" size="sm" />
         @else
           <a href="{{ url('/') }}" aria-label="{{ $siteSettings['site_name'] ?? 'CityIcons' }} Home" class="ci-fs-nav__logo-link">
-            <img src="{{ asset('images/logo-cityicons-white.png') }}" alt="{{ $siteSettings['site_name'] ?? 'CityIcons' }}" class="ci-fs-nav__logo-img">
+            <img src="{{ $logoDark }}" alt="{{ $siteSettings['site_name'] ?? 'CityIcons' }}" class="ci-fs-nav__logo-img">
           </a>
         @endif
       </div>
@@ -151,9 +177,11 @@
         <div class="ci-fs-nav__meta-block">
           <div class="ci-fs-nav__meta-label">FOLLOW</div>
           <ul class="ci-fs-nav__meta-list">
-            <li>
-              <a href="{{ $instagramUrl }}" target="_blank" rel="noopener">{{ $followHandle }}</a>
-            </li>
+            @if(!empty($instagramUrl))
+              <li>
+                <a href="{{ $instagramUrl }}" target="_blank" rel="noopener">{{ $followHandle }}</a>
+              </li>
+            @endif
             <li>
               <a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a>
             </li>

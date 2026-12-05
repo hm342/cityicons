@@ -352,6 +352,36 @@ button {
   color: var(--vogue-red);
 }
 
+.ci-header-top-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--vogue-border);
+}
+
+.ci-header-top-links a {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--vogue-text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+
+.ci-header-top-links a:hover {
+  color: var(--vogue-red);
+}
+
+@media (max-width: 767px) {
+  .ci-header-top-links {
+    display: none;
+  }
+}
+
 /* ── 6. NATIONAL HERO BANNER ───────────────────────────────── */
 .hero-section-wrap {
   margin-top: 32px;

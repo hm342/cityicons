@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
+use App\Models\Article;
 use App\Models\Category;
+use App\Models\City;
 use App\Models\CustomPage;
 use App\Models\NavigationItem;
+use App\Models\PageSection;
 use App\Support\HtmlSanitizer;
+use App\Support\ManagesPageSections;
 use App\Support\SlugGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +21,7 @@ use Illuminate\Validation\Rule;
 
 class PageController extends Controller
 {
-    use ScopesToAllowedCities;
+    use ScopesToAllowedCities, ManagesPageSections;
 
     public function index()
     {
@@ -65,6 +69,10 @@ class PageController extends Controller
             'target_city_ids.*' => ['integer', 'exists:cities,id'],
             'person_type' => ['nullable', Rule::in(['all', 'icon', 'rising', 'voice'])],
             'items_limit' => ['nullable', 'integer', 'min:1', 'max:48'],
+            'layout' => ['nullable', Rule::in(array_keys(PageSection::LAYOUT_OPTIONS))],
+            'sort_by' => ['nullable', Rule::in(array_keys(PageSection::SORT_OPTIONS))],
+            'meta_title' => ['nullable', 'string', 'max:180'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'hero_image_file' => ['nullable', 'image', 'max:5120'],
             'body' => ['nullable', 'string'],
             'is_active' => ['boolean'],
@@ -144,8 +152,10 @@ class PageController extends Controller
         $selectedCityId = $page->city_id ?: $this->effectiveAdminCityId();
         $cities = $this->accessibleCities(false);
         $categories = Category::forCity($selectedCityId)->orderBy('name')->get();
+        $sections = $page->sections()->with(['category', 'city', 'article'])->get();
+        $articles = Article::published()->latest()->take(60)->get(['id', 'title', 'city_id']);
 
-        return view('admin.pages.edit', compact('page', 'cities', 'categories', 'selectedCityId'));
+        return view('admin.pages.edit', compact('page', 'cities', 'categories', 'selectedCityId', 'sections', 'articles'));
     }
 
     public function update(Request $request, int $id): RedirectResponse
@@ -168,6 +178,10 @@ class PageController extends Controller
             'target_city_ids.*' => ['integer', 'exists:cities,id'],
             'person_type' => ['nullable', Rule::in(['all', 'icon', 'rising', 'voice'])],
             'items_limit' => ['nullable', 'integer', 'min:1', 'max:48'],
+            'layout' => ['nullable', Rule::in(array_keys(PageSection::LAYOUT_OPTIONS))],
+            'sort_by' => ['nullable', Rule::in(array_keys(PageSection::SORT_OPTIONS))],
+            'meta_title' => ['nullable', 'string', 'max:180'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'hero_image_file' => ['nullable', 'image', 'max:5120'],
             'body' => ['nullable', 'string'],
             'is_active' => ['boolean'],
@@ -177,6 +191,9 @@ class PageController extends Controller
             $validated['scope'] = 'city';
             $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $page->city_id);
             $validated['target_city_ids'] = [$validated['city_id']];
+        } else {
+            $selectedCityIds = array_values(array_unique(array_map('intval', $request->input('target_city_ids', []))));
+            $validated['target_city_ids'] = empty($selectedCityIds) ? null : $selectedCityIds;
         }
 
         $validated['slug'] = SlugGenerator::unique(
@@ -202,7 +219,79 @@ class PageController extends Controller
         NavigationItem::where('page_id', $page->id)->update(['target' => $page->slug, 'scope' => $page->scope]);
         Cache::forget('site_navigation');
 
-        return redirect()->route('admin.pages.index')->with('success', "Custom page \"{$page->title}\" updated.");
+        return redirect()->route('admin.pages.edit', $page->id)->with('success', "Custom page \"{$page->title}\" updated.");
+    }
+
+    public function storeSection(Request $request, int $id): RedirectResponse
+    {
+        $page = CustomPage::findOrFail($id);
+        if (!Auth::user()->hasAllCitiesAccess()) {
+            $this->authorizeCityAccess($page->city_id ? (int) $page->city_id : null);
+        }
+
+        $data = $this->validateSectionPayload($request);
+        $data['page_id'] = $page->id;
+        $data['sort_order'] = $data['sort_order']
+            ?? ((int) $page->sections()->max('sort_order') + 1);
+
+        PageSection::create($data);
+
+        return redirect()->route('admin.pages.edit', $page->id)->with('success', 'Page section added.');
+    }
+
+    public function updateSection(Request $request, int $id, int $sectionId): RedirectResponse
+    {
+        $page = CustomPage::findOrFail($id);
+        if (!Auth::user()->hasAllCitiesAccess()) {
+            $this->authorizeCityAccess($page->city_id ? (int) $page->city_id : null);
+        }
+
+        $section = $page->sections()->findOrFail($sectionId);
+        $data = $this->validateSectionPayload($request, $section);
+        $data['sort_order'] = $data['sort_order'] ?? $section->sort_order;
+        $section->update($data);
+
+        return redirect()->route('admin.pages.edit', $page->id)->with('success', 'Page section updated.');
+    }
+
+    public function toggleSection(int $id, int $sectionId): RedirectResponse
+    {
+        $page = CustomPage::findOrFail($id);
+        if (!Auth::user()->hasAllCitiesAccess()) {
+            $this->authorizeCityAccess($page->city_id ? (int) $page->city_id : null);
+        }
+
+        $section = $page->sections()->findOrFail($sectionId);
+        $section->update(['is_active' => !$section->is_active]);
+
+        return redirect()->route('admin.pages.edit', $page->id)->with('success', 'Section visibility updated.');
+    }
+
+    public function moveSection(Request $request, int $id, int $sectionId): RedirectResponse
+    {
+        $page = CustomPage::findOrFail($id);
+        if (!Auth::user()->hasAllCitiesAccess()) {
+            $this->authorizeCityAccess($page->city_id ? (int) $page->city_id : null);
+        }
+
+        $section = $page->sections()->findOrFail($sectionId);
+        $direction = $request->input('direction', 'down') === 'up' ? 'up' : 'down';
+        $this->reorderSection($section, $direction);
+
+        return redirect()->route('admin.pages.edit', $page->id)->with('success', 'Section order updated.');
+    }
+
+    public function destroySection(int $id, int $sectionId): RedirectResponse
+    {
+        $page = CustomPage::findOrFail($id);
+        if (!Auth::user()->hasAllCitiesAccess()) {
+            $this->authorizeCityAccess($page->city_id ? (int) $page->city_id : null);
+        }
+
+        $section = $page->sections()->findOrFail($sectionId);
+        $section->delete();
+
+        return redirect()->route('admin.pages.edit', $page->id)->with('success', 'Page section deleted.');
     }
 
     public function destroy(int $id): RedirectResponse

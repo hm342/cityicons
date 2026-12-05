@@ -50,7 +50,7 @@ class DirectoryController extends Controller
      */
     protected function renderDirectory(string $tier, ?City $city, Request $request)
     {
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::forCity($city?->id)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
 
         $query = Person::with(['category', 'city', 'tags'])
             ->published()

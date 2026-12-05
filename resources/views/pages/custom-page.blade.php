@@ -1,13 +1,15 @@
 @php
   $isCity = !empty($city);
-  $cName = $isCity ? $city->name : 'CityIcons';
+  $cName = $isCity ? $city->name : ($siteSettings['site_name'] ?? 'CityIcons');
   $cSlug = $isCity ? $city->slug : null;
   $backUrl = $isCity ? url('/' . $cSlug) : url('/');
-  $backLabel = $isCity ? "Back to {$cName} Edition" : 'Back to All-India Home';
-  $pageTitle = $page->title . ' — ' . ($isCity ? "{$cName} Icons" : 'CITYICONS');
+  $backLabel = $isCity ? "Back to {$cName} Edition" : 'Back to Home';
+  $pageTitle = !empty($page->meta_title)
+    ? $page->meta_title
+    : ($page->title . ' — ' . ($isCity ? "{$cName} Icons" : ($siteSettings['site_name'] ?? 'CITYICONS')));
 @endphp
 
-<x-layouts.app :title="$pageTitle" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app :title="$pageTitle" :description="$page->meta_description ?? null" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
 
   @if($isCity)
     <x-city-header :city="$city" active="custom-page" />
@@ -26,7 +28,7 @@
       @else
         <div class="editorial-page-header">
           <div class="editorial-page-header__top" style="justify-content:flex-end;">
-            <a href="{{ $backUrl }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
+            <a href="{{ $backUrl }}" style="font-size:0.78rem; font-weight:600; text-decoration:underline;">
               &larr; {{ $backLabel }}
             </a>
           </div>
@@ -39,21 +41,19 @@
 
       @if($page->hero_image)
         <div style="margin-bottom:36px;">
-          <img src="{{ $page->hero_image }}" alt="{{ $page->title }}" style="width:100%; max-height:460px; object-fit:cover; border-radius:8px;">
+          <img src="{{ $page->hero_image }}" alt="{{ $page->title }}" style="width:100%; max-height:460px; object-fit:cover;">
         </div>
       @endif
 
       @if($page->body && trim(strip_tags($page->safe_body)) !== '')
-        <div class="editorial-light-panel" style="margin-bottom:44px;">
-          <div class="editorial-policy-prose">
-            {!! $page->safe_body !!}
-          </div>
+        <div class="editorial-policy-prose" style="max-width:880px; margin-bottom:44px;">
+          {!! $page->safe_body !!}
         </div>
       @endif
 
       @if(isset($articles) && $articles->isNotEmpty())
         @if($isCity)
-          <div class="rm-grid-cards">
+          <div class="rm-grid-cards" style="margin-bottom:48px;">
             @foreach($articles as $art)
               <a href="{{ url('/article/' . $art->id) }}" class="rm-grid-card">
                 <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
@@ -69,20 +69,25 @@
             @endforeach
           </div>
         @else
-          <div class="vogue-4col-grid">
+          <div class="vogue-4col-grid" style="margin-bottom:56px;">
             @foreach($articles as $art)
-              <a href="{{ url('/article/' . $art->id) }}" class="vogue-card">
-                <div class="vogue-card__img-wrap">
-                  <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" loading="lazy">
+              <a href="{{ url('/article/' . $art->id) }}" class="vogue-4col-card">
+                <div class="vogue-4col-card__media">
+                  @if($art->cover_image)
+                    <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" loading="lazy">
+                  @else
+                    <div class="ci-img-fallback"><span>{{ $art->category ? $art->category->name : 'Editorial' }}</span></div>
+                  @endif
                 </div>
-                <div class="vogue-card__body">
-                  <span class="vogue-rubric vogue-rubric--red">
-                    {{ $art->category ? $art->category->name : 'Editorial' }}{{ $art->city ? ' · ' . $art->city->name : '' }}
-                  </span>
-                  <h3 class="vogue-card__title">{{ $art->title }}</h3>
-                  <div style="font-size:0.78rem; color:var(--vogue-muted); margin-top:auto;">
-                    By {{ $art->author_name ?? 'Editorial Staff' }}
-                  </div>
+                <span class="vogue-4col-card__rubric">
+                  {{ $art->category ? $art->category->name : 'Editorial' }}{{ $art->city ? ' · ' . $art->city->name : '' }}
+                </span>
+                <h3 class="vogue-4col-card__hed">{{ $art->title }}</h3>
+                <div class="vogue-4col-card__byline">
+                  <span class="vogue-4col-card__author">BY {{ strtoupper($art->author_name ?? 'Editorial Staff') }}</span>
+                  @if($art->published_at)
+                    <span class="vogue-4col-card__date">{{ $art->published_at->format('j F Y') }}</span>
+                  @endif
                 </div>
               </a>
             @endforeach
@@ -92,7 +97,7 @@
 
       @if(isset($people) && $people->isNotEmpty())
         @if($isCity)
-          <div class="rm-grid-cards">
+          <div class="rm-grid-cards" style="margin-bottom:48px;">
             @foreach($people as $person)
               <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-grid-card">
                 <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
@@ -106,21 +111,21 @@
             @endforeach
           </div>
         @else
-          <div class="vogue-4col-grid">
+          <div class="vogue-4col-grid" style="margin-bottom:56px;">
             @foreach($people as $person)
-              <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-card">
-                <div class="vogue-card__img-wrap">
-                  <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+              <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-4col-card">
+                <div class="vogue-4col-card__media">
+                  @if($person->portrait_image ?: $person->cover_image)
+                    <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+                  @else
+                    <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                  @endif
                 </div>
-                <div class="vogue-card__body">
-                  <span class="vogue-rubric vogue-rubric--red">
-                    {{ $person->category ? $person->category->name : strtoupper($person->type ?? 'Icon') }}{{ $person->city ? ' · ' . $person->city->name : '' }}
-                  </span>
-                  <h3 class="vogue-card__title">{{ $person->name }}</h3>
-                  <div style="font-size:0.78rem; color:var(--vogue-muted); margin-top:auto;">
-                    {{ $person->profession }}
-                  </div>
-                </div>
+                <span class="vogue-4col-card__rubric">
+                  {{ $person->category ? $person->category->name : strtoupper($person->type ?? 'Icon') }}{{ $person->city ? ' · ' . $person->city->name : '' }}
+                </span>
+                <h3 class="vogue-4col-card__hed">{{ $person->name }}</h3>
+                <div class="vogue-4col-card__byline"><span>{{ $person->profession }}</span></div>
               </a>
             @endforeach
           </div>
@@ -128,6 +133,12 @@
       @endif
 
     </div>
+
+    @if(isset($pageSections) && $pageSections->isNotEmpty())
+      @foreach($pageSections as $entry)
+        <x-cms.section-renderer :section="$entry['section']" :data="$entry['data']" :isCity="$isCity" />
+      @endforeach
+    @endif
   </main>
 
 </x-layouts.app>

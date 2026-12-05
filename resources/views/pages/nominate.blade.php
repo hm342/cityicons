@@ -88,11 +88,22 @@
             </div>
 
             <div style="margin-bottom:16px;">
+              @php
+                $dynamicCatOptions = \App\Models\Category::where('is_active', true)
+                    ->when($isCity && is_object($city), fn ($q) => $q->forCity($city->id), fn ($q) => $q->whereNull('city_id'))
+                    ->orderBy('name')
+                    ->pluck('name')
+                    ->unique()
+                    ->values();
+                $catOptions = $dynamicCatOptions->isNotEmpty()
+                    ? $dynamicCatOptions
+                    : collect(['Business', 'Arts & Culture', 'Education', 'Healthcare', 'Sports', 'Public Service', 'Innovation & Tech', 'Social Impact']);
+              @endphp
               <label class="editorial-form-label" for="category">Category or Field *</label>
               <select id="category" name="category" required class="editorial-form-select">
                 <option value="">Select Category</option>
-                @foreach(['Business', 'Arts', 'Education', 'Healthcare', 'Sports', 'Public Service', 'Innovation', 'Social Impact'] as $catOption)
-                  <option value="{{ $catOption }}" {{ old('category') === $catOption ? 'selected' : '' }}>{{ $catOption === 'Arts' ? 'Arts & Culture' : ($catOption === 'Innovation' ? 'Innovation & Tech' : $catOption) }}</option>
+                @foreach($catOptions as $catOption)
+                  <option value="{{ $catOption }}" {{ old('category') === $catOption ? 'selected' : '' }}>{{ $catOption }}</option>
                 @endforeach
               </select>
             </div>

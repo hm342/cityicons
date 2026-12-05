@@ -18,6 +18,7 @@
     <!-- Navigation Section Tabs -->
     <div class="admin-tabs">
       <button type="button" class="admin-tab-btn is-active" data-tab-target="add-link">Add Link / Category</button>
+      <button type="button" class="admin-tab-btn" data-tab-target="group-header">Top Header Bar ({{ $itemsByGroup->get('header', collect())->count() }})</button>
       <button type="button" class="admin-tab-btn" data-tab-target="group-main">Fullscreen Main Nav ({{ $itemsByGroup->get('main', collect())->count() }})</button>
       <button type="button" class="admin-tab-btn" data-tab-target="group-city-sections">City Section Nav ({{ $itemsByGroup->get('city_sections', collect())->count() }})</button>
       <button type="button" class="admin-tab-btn" data-tab-target="group-left">Left Publication &amp; Policies</button>
@@ -150,6 +151,15 @@
       </div>
     </div>
 
+    <!-- Tab 2A: Top Header Bar Navigation (National) -->
+    <div class="admin-tab-panel" data-tab-panel="group-header">
+      <div class="alert alert-info" style="margin-bottom:16px;">
+        <i class="fa-solid fa-window-maximize"></i>
+        <span>Links placed in <strong>Top Header Bar</strong> render horizontally in the All-India National header bar alongside the logo and Subscribe action.</span>
+      </div>
+      @include('admin.navigation.partials.table', ['items' => $itemsByGroup->get('header', collect()), 'groupTitle' => 'Top National Header Bar Links'])
+    </div>
+
     <!-- Tab 2: Fullscreen Main Nav -->
     <div class="admin-tab-panel" data-tab-panel="group-main">
       @include('admin.navigation.partials.table', ['items' => $itemsByGroup->get('main', collect()), 'groupTitle' => 'Fullscreen Right Column (Main Display Links)'])
@@ -249,6 +259,99 @@
 
   </div>
 
+  <!-- Full Edit Navigation Item Modal -->
+  <div id="ciNavEditModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,15,20,0.65); overflow-y:auto; padding:32px 16px;">
+    <div class="card" style="max-width:620px; margin:0 auto;">
+      <div class="card-header">
+        <h3 class="card-title">Edit Navigation Link</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('ciNavEditModal').style.display='none'">&times; Close</button>
+      </div>
+      <form id="ciNavEditForm" action="#" method="POST">
+        @csrf
+        @method('PUT')
+        <div class="admin-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="edit-nav-label">Link Label *</label>
+            <input type="text" id="edit-nav-label" name="label" required class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-nav-group">Placement Group *</label>
+            <select id="edit-nav-group" name="group" class="form-control">
+              @foreach(\App\Models\NavigationItem::GROUPS as $gKey => $gLabel)
+                <option value="{{ $gKey }}">{{ $gLabel }}</option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+
+        <div class="admin-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="edit-nav-type">Link Type *</label>
+            <select id="edit-nav-type" name="type" class="form-control" onchange="toggleEditNavTypeFields(this.value)">
+              <option value="category">Category Page</option>
+              <option value="custom_page">Custom Page</option>
+              <option value="route">Internal Route</option>
+              <option value="url">Custom URL</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-nav-scope">Visibility Scope *</label>
+            <select id="edit-nav-scope" name="scope" class="form-control">
+              @foreach(\App\Models\NavigationItem::SCOPES as $sKey => $sLabel)
+                <option value="{{ $sKey }}">{{ $sLabel }}</option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" id="edit-nav-cat-wrap">
+          <label class="form-label" for="edit-nav-category-id">Category</label>
+          <select id="edit-nav-category-id" name="category_id" class="form-control">
+            <option value="">-- Choose Category --</option>
+            @foreach($categories as $cat)
+              <option value="{{ $cat->id }}">{{ $cat->name }} (/category/{{ $cat->slug }})</option>
+            @endforeach
+          </select>
+        </div>
+
+        <div class="form-group" id="edit-nav-page-wrap" style="display:none;">
+          <label class="form-label" for="edit-nav-page-id">Custom Page</label>
+          <select id="edit-nav-page-id" name="page_id" class="form-control">
+            <option value="">-- Choose Custom Page --</option>
+            @foreach($customPages ?? [] as $cp)
+              <option value="{{ $cp->id }}">{{ $cp->title }} (/p/{{ $cp->slug }})</option>
+            @endforeach
+          </select>
+        </div>
+
+        <div class="form-group" id="edit-nav-target-wrap">
+          <label class="form-label" for="edit-nav-target">Route / URL Target</label>
+          <input type="text" id="edit-nav-target" name="target" list="route-presets-list" class="form-control">
+        </div>
+
+        <div class="admin-grid-3" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; align-items:center;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="edit-nav-order">Sort Order</label>
+            <input type="number" id="edit-nav-order" name="sort_order" min="0" class="form-control">
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:700; padding-top:16px;">
+            <input type="checkbox" id="edit-nav-active" name="is_active" value="1" style="accent-color:var(--primary);">
+            <span>Active / Visible</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:700; padding-top:16px;">
+            <input type="checkbox" id="edit-nav-newtab" name="open_in_new_tab" value="1" style="accent-color:var(--primary);">
+            <span>New Tab</span>
+          </label>
+        </div>
+
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('ciNavEditModal').style.display='none'">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
 @endsection
 
 @push('scripts')
@@ -261,6 +364,35 @@
     catWrap.style.display = type === 'category' ? 'block' : 'none';
     if (pageWrap) pageWrap.style.display = type === 'custom_page' ? 'block' : 'none';
     targetWrap.style.display = (type === 'route' || type === 'url') ? 'block' : 'none';
+  }
+
+  function toggleEditNavTypeFields(type) {
+    const catWrap = document.getElementById('edit-nav-cat-wrap');
+    const pageWrap = document.getElementById('edit-nav-page-wrap');
+    const targetWrap = document.getElementById('edit-nav-target-wrap');
+    if (catWrap) catWrap.style.display = type === 'category' ? 'block' : 'none';
+    if (pageWrap) pageWrap.style.display = type === 'custom_page' ? 'block' : 'none';
+    if (targetWrap) targetWrap.style.display = (type === 'route' || type === 'url') ? 'block' : 'none';
+  }
+
+  function openNavEditModal(btn) {
+    const item = JSON.parse(btn.getAttribute('data-edit-nav') || '{}');
+    const form = document.getElementById('ciNavEditForm');
+    form.action = btn.getAttribute('data-update-url');
+
+    document.getElementById('edit-nav-label').value = item.label || '';
+    document.getElementById('edit-nav-group').value = item.group || 'main';
+    document.getElementById('edit-nav-type').value = item.type || 'route';
+    document.getElementById('edit-nav-scope').value = item.scope || 'all';
+    document.getElementById('edit-nav-category-id').value = item.category_id || '';
+    document.getElementById('edit-nav-page-id').value = item.page_id || '';
+    document.getElementById('edit-nav-target').value = item.target || '';
+    document.getElementById('edit-nav-order').value = item.sort_order ?? 0;
+    document.getElementById('edit-nav-active').checked = Boolean(item.is_active);
+    document.getElementById('edit-nav-newtab').checked = Boolean(item.open_in_new_tab);
+
+    toggleEditNavTypeFields(item.type || 'route');
+    document.getElementById('ciNavEditModal').style.display = 'block';
   }
 </script>
 @endpush

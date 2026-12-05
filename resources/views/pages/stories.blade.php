@@ -59,18 +59,25 @@
           @endif
         </div>
 
-        <form method="GET" action="{{ $baseRoute }}" style="width:100%; max-width:320px; display:flex;">
+        <form method="GET" action="{{ $baseRoute }}" style="width:100%; max-width:{{ $isCity ? '320px' : '460px' }}; display:flex; gap:8px;">
           @if(request('category'))
             <input type="hidden" name="category" value="{{ request('category') }}">
           @endif
-          @if(!$isCity && request('city'))
-            <input type="hidden" name="city" value="{{ request('city') }}">
+          @if(!$isCity && isset($cities) && $cities->isNotEmpty())
+            <select name="city" onchange="this.form.submit()" class="editorial-form-select" style="max-width:155px; padding:9px 10px;" aria-label="Filter by City">
+              <option value="">All Cities</option>
+              @foreach($cities as $cOpt)
+                <option value="{{ $cOpt->slug }}" {{ request('city') === $cOpt->slug ? 'selected' : '' }}>{{ $cOpt->name }}</option>
+              @endforeach
+            </select>
           @endif
-          <input type="text" name="q" value="{{ request('q') }}" placeholder="Search stories"
-                 class="editorial-form-input" style="border-radius:4px 0 0 4px; padding:10px 14px;">
-          <button type="submit" style="background:var(--vogue-red); color:#fff; border:none; padding:0 16px; cursor:pointer; border-radius:0 4px 4px 0;" aria-label="Search stories">
-            <i class="fas fa-search"></i>
-          </button>
+          <div style="display:flex; flex:1;">
+            <input type="text" name="q" value="{{ request('q') }}" placeholder="Search stories"
+                   class="editorial-form-input" style="border-radius:4px 0 0 4px; padding:10px 14px;">
+            <button type="submit" style="background:var(--vogue-red); color:#fff; border:none; padding:0 16px; cursor:pointer; border-radius:0 4px 4px 0;" aria-label="Search stories">
+              <i class="fas fa-search"></i>
+            </button>
+          </div>
         </form>
       </div>
 

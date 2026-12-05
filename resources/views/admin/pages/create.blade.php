@@ -33,7 +33,7 @@
           <input type="text" id="subtitle" name="subtitle" value="{{ old('subtitle') }}" class="form-control" placeholder="Short editorial summary shown under the page heading...">
         </div>
 
-        <div class="admin-grid-2">
+        <div class="admin-grid-3" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px;">
           <div class="form-group">
             <label class="form-label" for="content_type">What Data Should This Page Show? *</label>
             <select id="content_type" name="content_type" class="form-control" onchange="toggleCustomPageDataFields(this.value)">
@@ -46,6 +46,26 @@
           <div class="form-group" id="cp-limit-wrap">
             <label class="form-label" for="items_limit">Max Items to Display</label>
             <input type="number" id="items_limit" name="items_limit" value="{{ old('items_limit', 12) }}" min="1" max="48" class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="sort_by">Sort Order</label>
+            <select id="sort_by" name="sort_by" class="form-control">
+              @foreach(\App\Models\PageSection::SORT_OPTIONS as $sKey => $sLabel)
+                <option value="{{ $sKey }}" {{ old('sort_by', 'latest') === $sKey ? 'selected' : '' }}>{{ $sLabel }}</option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+
+        <div class="admin-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="meta_title">SEO Meta Title (Optional)</label>
+            <input type="text" id="meta_title" name="meta_title" value="{{ old('meta_title') }}" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="meta_description">SEO Meta Description (Optional)</label>
+            <input type="text" id="meta_description" name="meta_description" value="{{ old('meta_description') }}" class="form-control">
           </div>
         </div>
 

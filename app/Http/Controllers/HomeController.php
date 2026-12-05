@@ -3,20 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Models\Category;
 use App\Models\City;
+use App\Models\PageSection;
 use App\Models\Setting;
 use App\Support\PageSections;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 class HomeController extends Controller
 {
     /**
-     * Render the All-India CityIcons Portal homepage driven dynamically by Landing Sections & City controls.
+     * Render the All-India CityIcons Portal homepage driven dynamically by PageSections & City controls.
      */
     public function index()
     {
-        $landingSections = PageSections::resolveLandingSections();
-        $sectionsByKey = collect($landingSections)->keyBy('key');
-
         $cities = City::where('is_active', true)
             ->orderBy('home_sort_order')
             ->orderByDesc('is_flagship')
@@ -24,63 +25,80 @@ class HomeController extends Controller
             ->orderBy('name')
             ->get();
 
-        // 1. Cover Article for Hero Big Banner
-        $coverArticle = null;
-        if ($sectionsByKey->get('hero_cover')['enabled'] ?? true) {
-            $coverArticle = Article::with(['category', 'city'])->published()->cover()->first()
-                ?? Article::with(['category', 'city'])->published()->featured()->latest()->first()
-                ?? Article::with(['category', 'city'])->published()->latest()->first();
-        }
-
-        // Batch recent published articles once across active cities
-        $cityIds = $cities->pluck('id')->all();
-        $articlesByCity = collect();
-        if (!empty($cityIds)) {
-            $articlesByCity = Article::with(['category', 'city'])
-                ->published()
-                ->whereIn('city_id', $cityIds)
-                ->latest()
+        // Resolve configurable Homepage PageSections (DB rows first; legacy landing_sections fallback when empty)
+        $dbSections = Schema::hasTable('page_sections') && PageSection::whereNull('page_id')->exists()
+            ? PageSection::with(['category', 'city', 'article'])
+                ->homepage()
+                ->active()
+                ->orderBy('sort_order')
+                ->orderBy('id')
                 ->get()
-                ->groupBy('city_id');
+            : collect();
+
+        if ($dbSections->isEmpty()) {
+            $dbSections = collect(PageSections::resolveLandingSections())
+                ->filter(fn (array $s): bool => (bool) ($s['enabled'] ?? true))
+                ->map(function (array $sec): PageSection {
+                    $key = $sec['key'] ?? 'custom';
+                    $typeMap = [
+                        'hero_cover' => 'hero_banner',
+                        'city_news_strip' => 'city_news_strip',
+                        'city_showcases' => 'city_showcases',
+                        'weddings' => 'articles_grid',
+                    ];
+                    $catId = null;
+                    if (!empty($sec['category_slug'])) {
+                        $catId = Category::where('slug', $sec['category_slug'])->value('id');
+                    } elseif ($key === 'weddings') {
+                        $catId = Category::where('slug', 'weddings')->value('id');
+                    }
+
+                    $model = new PageSection([
+                        'section_key' => $key,
+                        'section_type' => $typeMap[$key] ?? 'articles_grid',
+                        'title' => $sec['title'] ?? 'Editorial Section',
+                        'layout' => $key === 'city_news_strip' ? 'carousel' : '4col',
+                        'category_id' => $catId,
+                        'sort_by' => 'latest',
+                        'items_limit' => $key === 'city_news_strip' ? 8 : 4,
+                        'sort_order' => (int) ($sec['order'] ?? 1),
+                        'is_active' => true,
+                    ]);
+                    if ($catId) {
+                        $model->setRelation('category', Category::find($catId));
+                    }
+
+                    return $model;
+                })->values();
         }
 
-        // 2. City News Carousel
-        $showNewsStrip = ($sectionsByKey->get('city_news_strip')['enabled'] ?? true)
-            && (string) Setting::get('home_show_news_strip', '1') === '1';
-        $newsStrip = collect();
-        if ($showNewsStrip) {
-            foreach ($cities as $city) {
-                $cityArt = $articlesByCity->get($city->id)?->first();
-                if ($cityArt) {
-                    $newsStrip->push($cityArt);
-                }
-            }
-            if ($newsStrip->count() < 8) {
-                $extra = Article::with(['category', 'city'])
-                    ->published()
-                    ->whereNotIn('id', $newsStrip->pluck('id'))
-                    ->latest()
-                    ->take(8 - $newsStrip->count())
-                    ->get();
-                $newsStrip = $newsStrip->concat($extra);
-            }
-        }
-
-        // 3. Dynamic Homepage City Sections (Admin picks 1, 2, or multiple cities + order + layout)
-        $showCityShowcases = $sectionsByKey->get('city_showcases')['enabled'] ?? true;
+        // Precompute bounded City Showcases data only if a city_showcases section is active
+        $hasCityShowcases = $dbSections->contains(fn (PageSection $s): bool => $s->section_type === 'city_showcases');
         $homeCitySections = collect();
-        if ($showCityShowcases) {
+        if ($hasCityShowcases) {
             $homeCities = $cities->where('show_on_home', true);
             if ($homeCities->isEmpty()) {
                 $homeCities = $cities->filter(
-                    fn (City $city): bool => (bool) $city->show_in_nav || $articlesByCity->has($city->id)
+                    fn (City $city): bool => (bool) $city->show_in_nav || $city->is_flagship
                 )->take(3);
             }
 
             $storiesPerCity = max(3, min(12, (int) Setting::get('home_cities_limit', '7')));
+            $homeCityIds = $homeCities->pluck('id')->all();
 
-            $homeCitySections = $homeCities->map(function (City $city) use ($articlesByCity, $storiesPerCity): array {
-                $articles = ($articlesByCity->get($city->id) ?? collect())->take($storiesPerCity)->values();
+            $articlesByHomeCity = collect();
+            if (!empty($homeCityIds)) {
+                $articlesByHomeCity = Article::with(['category', 'city'])
+                    ->published()
+                    ->whereIn('city_id', $homeCityIds)
+                    ->latest()
+                    ->take(max(24, count($homeCityIds) * $storiesPerCity * 2))
+                    ->get()
+                    ->groupBy('city_id');
+            }
+
+            $homeCitySections = $homeCities->map(function (City $city) use ($articlesByHomeCity, $storiesPerCity): array {
+                $articles = ($articlesByHomeCity->get($city->id) ?? collect())->take($storiesPerCity)->values();
 
                 return [
                     'city' => $city,
@@ -91,31 +109,18 @@ class HomeController extends Controller
             })->values();
         }
 
-        // 4. Weddings / Featured Category Grid
-        $weddingsSection = $sectionsByKey->get('weddings');
-        $showWeddings = ($weddingsSection['enabled'] ?? true)
-            && (string) Setting::get('home_show_weddings', '1') === '1';
-        $weddingsCategorySlug = $weddingsSection['category_slug'] ?? null;
-        $weddingTargetSlugs = $weddingsCategorySlug
-            ? [$weddingsCategorySlug]
-            : ['weddings', 'celebrations'];
+        $context = [
+            'cities' => $cities,
+            'homeCitySections' => $homeCitySections,
+        ];
 
-        $weddingArticles = $showWeddings
-            ? Article::with(['category', 'city'])
-                ->published()
-                ->whereHas('category', fn ($q) => $q->whereIn('slug', $weddingTargetSlugs))
-                ->latest()
-                ->take(4)
-                ->get()
-            : collect();
+        $homepageSections = $dbSections->map(function (PageSection $sec) use ($context): array {
+            return [
+                'section' => $sec,
+                'data' => $sec->resolveData($context),
+            ];
+        })->values();
 
-        return view('home', compact(
-            'cities',
-            'landingSections',
-            'coverArticle',
-            'newsStrip',
-            'homeCitySections',
-            'weddingArticles'
-        ));
+        return view('home', compact('cities', 'homepageSections', 'homeCitySections'));
     }
 }

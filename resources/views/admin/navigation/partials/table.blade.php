@@ -70,6 +70,16 @@
               </form>
             </td>
             <td style="text-align:right; white-space:nowrap;">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-edit-nav='@json($item)'
+                data-update-url="{{ route('admin.navigation.update', $item->id) }}"
+                onclick="openNavEditModal(this)"
+                title="Edit Link Details"
+              >
+                <i class="fa-solid fa-pen"></i> Edit
+              </button>
               <form action="{{ route('admin.navigation.destroy', $item->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Remove this navigation link?');">
                 @csrf
                 @method('DELETE')

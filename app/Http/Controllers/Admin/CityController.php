@@ -191,10 +191,8 @@ class CityController extends Controller
 
     private function clearCityCaches(): void
     {
-        Cache::forget('active_cities');
         Cache::forget('active_cities_nav');
         Cache::forget('nav_box_cities');
-        Cache::forget('all_categories');
         Cache::forget('site_navigation');
     }
 }

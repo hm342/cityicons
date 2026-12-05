@@ -14,6 +14,7 @@ class NavigationItem extends Model
     use HasFactory;
 
     public const GROUPS = [
+        'header' => 'Top Header Bar (National)',
         'main' => 'Fullscreen Main Navigation',
         'city_sections' => 'City Page — Single-Page Section Nav',
         'publication' => 'Fullscreen Left — Publication',

@@ -51,7 +51,7 @@ class ArticleFrontendController extends Controller
      */
     public function stories(Request $request)
     {
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::whereNull('city_id')->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
         $cities = City::where('is_active', true)->orderBy('name')->get();
 
         $query = Article::with(['category', 'city', 'tags'])
@@ -183,7 +183,7 @@ class ArticleFrontendController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $categories = Category::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $categories = Category::forCity($city?->id)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
 
         $query = Article::with(['category', 'city', 'tags'])
             ->published()

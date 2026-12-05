@@ -8,11 +8,11 @@ use App\Models\CustomPage;
 class PageFrontendController extends Controller
 {
     /**
-     * Render a National custom page (/p/{slug}).
+     * Render a National custom page (/p/{slug} or /page/{slug}).
      */
     public function show(string $slug)
     {
-        $page = CustomPage::with(['category', 'city'])
+        $page = CustomPage::with(['category', 'city', 'sections.category', 'sections.city', 'sections.article'])
             ->where('slug', strtolower($slug))
             ->where('is_active', true)
             ->firstOrFail();
@@ -21,14 +21,7 @@ class PageFrontendController extends Controller
             abort(404);
         }
 
-        $data = $page->fetchItems(null);
-
-        return view('pages.custom-page', [
-            'page' => $page,
-            'city' => null,
-            'articles' => $data['articles'],
-            'people' => $data['people'],
-        ]);
+        return $this->renderPage($page, null);
     }
 
     /**
@@ -40,7 +33,7 @@ class PageFrontendController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $page = CustomPage::with(['category', 'city'])
+        $page = CustomPage::with(['category', 'city', 'sections.category', 'sections.city', 'sections.article'])
             ->where('slug', strtolower($slug))
             ->where('is_active', true)
             ->firstOrFail();
@@ -49,13 +42,34 @@ class PageFrontendController extends Controller
             abort(404);
         }
 
+        return $this->renderPage($page, $city);
+    }
+
+    /**
+     * Shared renderer for dynamic custom pages (supports page-level feed + stacked dynamic PageSections).
+     */
+    public function renderPage(CustomPage $page, ?City $city = null)
+    {
         $data = $page->fetchItems($city);
+        $sections = $page->sections()
+            ->with(['category', 'city', 'article'])
+            ->active()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(function ($sec): array {
+                return [
+                    'section' => $sec,
+                    'data' => $sec->resolveData(),
+                ];
+            });
 
         return view('pages.custom-page', [
             'page' => $page,
             'city' => $city,
             'articles' => $data['articles'],
             'people' => $data['people'],
+            'pageSections' => $sections,
         ]);
     }
 }

@@ -58,9 +58,13 @@
       @if($canAllCities && $currentUser && $currentUser->hasAnyPermission(['settings.manage', 'navigation.manage', 'pages.manage']))
         <span class="nav-label">Landing Portal (National)</span>
         @if($currentUser->hasPermission('settings.manage'))
+          <a href="{{ route('admin.homepage.index') }}" class="nav-item {{ request()->routeIs('admin.homepage.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-table-cells-large"></i>
+            <span>Homepage Builder</span>
+          </a>
           <a href="{{ route('admin.settings.index') }}" class="nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
             <i class="fa-solid fa-sliders"></i>
-            <span>Landing &amp; Site Settings</span>
+            <span>Header, Footer &amp; Site</span>
           </a>
         @endif
         @if($currentUser->hasPermission('navigation.manage'))

@@ -6,6 +6,7 @@ use App\Support\HtmlSanitizer;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 class CustomPage extends Model
@@ -39,6 +40,10 @@ class CustomPage extends Model
         'hero_image',
         'body',
         'items_limit',
+        'layout',
+        'sort_by',
+        'meta_title',
+        'meta_description',
         'is_active',
     ];
 
@@ -62,6 +67,13 @@ class CustomPage extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function sections(): HasMany
+    {
+        return $this->hasMany(PageSection::class, 'page_id')
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 
     public function getSafeBodyAttribute(): string
@@ -94,11 +106,10 @@ class CustomPage extends Model
         $people = collect();
 
         $forcedCityId = $currentCity?->id ?? $this->city_id;
+        $sortBy = $this->sort_by ?: 'latest';
 
         if (in_array($this->content_type, ['articles_category', 'articles_city', 'mixed_blocks'], true)) {
-            $query = Article::with(['category', 'city', 'tags'])
-                ->published()
-                ->latest();
+            $query = Article::with(['category', 'city', 'tags'])->published();
 
             if ($forcedCityId) {
                 $query->where('city_id', $forcedCityId);
@@ -110,14 +121,18 @@ class CustomPage extends Model
                 $query->where('category_id', $this->category_id);
             }
 
+            match ($sortBy) {
+                'oldest' => $query->orderBy('published_at', 'asc')->orderBy('id', 'asc'),
+                'featured' => $query->orderByDesc('is_featured')->orderByDesc('is_cover')->orderByDesc('published_at')->orderByDesc('id'),
+                'alphabetical' => $query->orderBy('title', 'asc'),
+                default => $query->orderByDesc('published_at')->orderByDesc('id'),
+            };
+
             $articles = $query->take($limit)->get();
         }
 
         if ($this->content_type === 'people_directory') {
-            $query = Person::with(['category', 'city', 'tags'])
-                ->published()
-                ->orderBy('sort_order')
-                ->latest();
+            $query = Person::with(['category', 'city', 'tags'])->published();
 
             if ($forcedCityId) {
                 $query->where('city_id', $forcedCityId);
@@ -132,6 +147,14 @@ class CustomPage extends Model
             if (in_array($this->person_type, ['icon', 'rising', 'voice'], true)) {
                 $query->where('type', $this->person_type);
             }
+
+            match ($sortBy) {
+                'oldest' => $query->orderBy('id', 'asc'),
+                'featured' => $query->orderByDesc('is_featured')->orderBy('sort_order')->latest(),
+                'alphabetical' => $query->orderBy('name', 'asc'),
+                'latest' => $query->latest(),
+                default => $query->orderBy('sort_order')->latest(),
+            };
 
             $people = $query->take($limit)->get();
         }

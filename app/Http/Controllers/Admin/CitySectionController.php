@@ -63,8 +63,8 @@ class CitySectionController extends Controller
 
         $city->update(['page_sections' => $payload]);
 
-        Cache::forget('active_cities');
         Cache::forget('active_cities_nav');
+        Cache::forget('nav_box_cities');
 
         return redirect()->route('admin.city-sections.index', ['city_id' => $city->id])
             ->with('success', "{$city->name} page sections & section navigation updated cleanly.");

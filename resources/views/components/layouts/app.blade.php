@@ -22,7 +22,7 @@
   <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
   <link rel="apple-touch-icon" href="{{ asset('images/logo-cityicons-square.png') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=20261206i">
+  <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=20261206j">
 
   <meta property="og:title" content="{{ $title ?? "CITYICONS — India's City Magazine" }}">
   <meta property="og:description" content="{{ $description ?? "Curating the best stories in Fashion, Living Culture, Food, and Heritage across India's cities." }}">

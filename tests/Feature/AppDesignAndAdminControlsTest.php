@@ -1121,9 +1121,12 @@ class AppDesignAndAdminControlsTest extends TestCase
         $this->assertSame(8, $edition->page_count);
         $this->assertNotNull($edition->cover_image);
 
-        // City page #sec-magazine renders closed 3D book + Explore More CTA, zero toolbar or eyebrows
+        // City page #sec-magazine renders single-rack 3D bookshelf + Explore More CTA, zero toolbar or eyebrows
         $this->get('/bhavnagar')
             ->assertStatus(200)
+            ->assertSee('Explore Our Collection')
+            ->assertSee('ci-shelf-rack', false)
+            ->assertSee('ci-shelf-slot__ledge', false)
             ->assertSee('ci-book-3d', false)
             ->assertSee('data-open-book', false)
             ->assertSee('ciBookReaderModal', false)
@@ -1132,12 +1135,15 @@ class AppDesignAndAdminControlsTest extends TestCase
             ->assertSee('Explore More Magazines')
             ->assertSee($edition->pdf_path, false);
 
-        // Explore More page renders closed 3D book cards in a shelf grid + fullscreen modal, never open inline spreads
+        // Explore More page renders multi-rack 3D digital bookshelf + fullscreen modal + PDF downloads
         $this->get('/bhavnagar/magazine')
             ->assertStatus(200)
-            ->assertSee('ci-bookshelf-grid', false)
+            ->assertSee('Explore Our Collection')
+            ->assertSee('ci-bookshelf-racks', false)
+            ->assertSee('ci-shelf-rack', false)
             ->assertSee('ci-book-3d', false)
             ->assertSee('ciBookReaderModal', false)
+            ->assertSee('Open Magazine')
             ->assertDontSee('ci-flipbook-toolbar', false)
             ->assertDontSee('ci-mag-book-row', false)
             ->assertSee('Issue 03 — The Monsoon Archive')

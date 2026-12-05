@@ -3588,25 +3588,28 @@ section[id^="sec-"] {
   width: 100%;
   aspect-ratio: 3 / 4;
   transform-style: preserve-3d;
-  transform: rotateY(-18deg) rotateX(3deg);
-  transition: transform 0.42s var(--ease-editorial);
+  transform: rotateY(-10deg) rotateX(1deg);
+  transition: transform 0.38s var(--ease-editorial);
 }
 
 .ci-book-3d:hover .ci-book-3d__volume,
 .ci-book-3d:focus-visible .ci-book-3d__volume {
-  transform: rotateY(-6deg) rotateX(0deg) translateY(-8px) scale(1.025);
+  transform: rotateY(0deg) rotateX(0deg) translateY(-10px) scale(1.03);
 }
 
 .ci-book-3d__cover {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 2px 6px 6px 2px;
+  border-radius: 2px 4px 4px 2px;
   overflow: hidden;
   background: #141418;
-  transform: translateZ(12px);
-  box-shadow: 2px 5px 18px rgba(0, 0, 0, 0.34);
+  transform: translateZ(10px);
+  box-shadow:
+    12px 10px 26px rgba(0, 0, 0, 0.72),
+    3px 4px 10px rgba(0, 0, 0, 0.48);
   backface-visibility: hidden;
 }
 
@@ -3756,16 +3759,17 @@ section[id^="sec-"] {
   opacity: 0.7;
 }
 
-/* 3D Digital Magazine Bookshelf (Dark Charcoal Gallery Wall + Physical Shelf Ledges) */
+/* 3D Digital Magazine Bookshelf (Dark Charcoal Wall + Continuous Physical Shelf Planks) */
 .ci-bookshelf-showcase {
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.055) 0%, transparent 56%),
-    linear-gradient(180deg, #1b1b20 0%, #141418 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: clamp(28px, 4.5vw, 52px) clamp(18px, 4vw, 44px) clamp(32px, 4.5vw, 50px);
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.04) 0%, transparent 58%),
+    #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  padding: clamp(28px, 4vw, 48px) 0 clamp(36px, 4.5vw, 52px);
   color: #f4f4f5;
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.36);
+  overflow: hidden;
 }
 
 .ci-bookshelf-showcase__head {
@@ -3774,14 +3778,14 @@ section[id^="sec-"] {
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
-  padding-bottom: 24px;
-  margin-bottom: 26px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0 clamp(20px, 4vw, 44px) 22px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .ci-bookshelf-showcase__title {
   font-family: var(--font-didot);
-  font-size: clamp(1.75rem, 3vw, 2.45rem);
+  font-size: clamp(1.7rem, 2.9vw, 2.35rem);
   font-weight: 500;
   line-height: 1.15;
   color: #ffffff;
@@ -3791,31 +3795,31 @@ section[id^="sec-"] {
 
 .ci-bookshelf-showcase__sub {
   font-family: var(--font-sans);
-  font-size: 0.94rem;
-  line-height: 1.55;
-  color: #a1a1aa;
-  margin: 8px 0 0;
-  max-width: 580px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #9ca3af;
+  margin: 6px 0 0;
+  max-width: 560px;
 }
 
 .ci-bookshelf-showcase__count {
   font-family: var(--font-sans);
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: #a1a1aa;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #9ca3af;
   white-space: nowrap;
 }
 
 .ci-bookshelf-showcase__more {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 11px 22px;
+  gap: 8px;
+  padding: 10px 20px;
   border-radius: 9999px;
   background: var(--vogue-red);
   color: #ffffff;
   font-family: var(--font-sans);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -3831,7 +3835,7 @@ section[id^="sec-"] {
 .ci-bookshelf-racks {
   display: flex;
   flex-direction: column;
-  gap: 44px;
+  gap: 36px;
 }
 
 .ci-shelf-rack {
@@ -3841,7 +3845,7 @@ section[id^="sec-"] {
 
 .ci-shelf-rack__track {
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   justify-content: center;
   width: 100%;
   overflow-x: auto;
@@ -3856,47 +3860,53 @@ section[id^="sec-"] {
 
 .ci-shelf-slot {
   flex: 1 1 0;
-  min-width: 240px;
-  max-width: 340px;
+  min-width: 220px;
+  max-width: none;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
+/* Uniform stage height locks every slot's ledge into one seamless horizontal shelf plank */
 .ci-shelf-slot__stage {
   width: 100%;
+  height: clamp(238px, 24vw, 286px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 24px 18px 0;
-  background: radial-gradient(ellipse at 50% 88%, rgba(255, 255, 255, 0.06) 0%, transparent 66%);
+  padding: 20px 18px 0;
 }
 
 .ci-shelf-slot__stage .ci-book-3d {
-  width: clamp(168px, 16.5vw, 208px);
-  padding: 4px 14px 14px 8px;
+  width: clamp(154px, 15.5vw, 192px);
+  padding: 0 12px 3px 6px;
 }
 
 .ci-shelf-slot__stage .ci-book-3d__shadow {
-  bottom: 2px;
-  height: 16px;
+  bottom: 0;
+  left: 6%;
+  right: 6%;
+  height: 10px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 82%);
+  filter: blur(3px);
 }
 
-/* Continuous Horizontal Minimalist Shelf Ledge */
+/* Continuous Matte Black Architectural Shelf Plank */
 .ci-shelf-slot__ledge {
   position: relative;
   width: 100%;
   height: 16px;
+  flex-shrink: 0;
   background: linear-gradient(
     180deg,
-    #35353d 0%,
-    #26262c 42%,
-    #19191e 85%,
-    #111115 100%
+    #2e2e34 0%,
+    #212126 32%,
+    #141418 76%,
+    #0d0d10 100%
   );
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.65);
-  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.68);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid #09090b;
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.78);
 }
 
 .ci-shelf-slot__ledge::after {
@@ -3905,36 +3915,36 @@ section[id^="sec-"] {
   left: 0;
   right: 0;
   top: 16px;
-  height: 18px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, transparent 100%);
+  height: 22px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.18) 55%, transparent 100%);
   pointer-events: none;
 }
 
 .ci-shelf-slot__info {
   width: 100%;
-  padding: 20px 18px 8px;
+  padding: 16px 14px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 6px;
+  gap: 3px;
 }
 
 .ci-shelf-slot__title {
   font-family: var(--font-sans);
-  font-size: 0.98rem;
-  font-weight: 700;
-  line-height: 1.32;
-  color: #f4f4f5;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #e4e4e7;
   margin: 0;
-  max-width: 260px;
+  max-width: 240px;
 }
 
 .ci-shelf-slot__issue {
   font-family: var(--font-sans);
-  font-size: 0.78rem;
+  font-size: 0.73rem;
   font-weight: 500;
-  color: #a1a1aa;
+  color: #8e8e96;
   margin: 0;
 }
 
@@ -3942,57 +3952,58 @@ section[id^="sec-"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-top: 6px;
+  gap: 12px;
+  margin-top: 5px;
 }
 
 .ci-shelf-action-open {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 0;
+  gap: 5px;
+  padding: 3px 0;
   font-family: var(--font-sans);
-  font-size: 0.78rem;
+  font-size: 0.73rem;
   font-weight: 600;
-  color: #f4f4f5;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  color: #d4d4d8;
+  border-bottom: 1px solid transparent;
   transition: color 0.18s ease, border-color 0.18s ease, gap 0.18s ease;
 }
 
 .ci-shelf-action-open:hover {
   color: #ffffff;
   border-color: var(--vogue-red);
-  gap: 9px;
+  gap: 8px;
 }
 
 .ci-shelf-action-pdf {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #d4d4d8;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #a1a1aa;
   font-family: var(--font-sans);
-  font-size: 0.73rem;
+  font-size: 0.68rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .ci-shelf-action-pdf:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.13);
   color: #ffffff;
 }
 
 @media (max-width: 1024px) {
   .ci-shelf-slot {
-    min-width: 210px;
+    min-width: 196px;
+  }
+  .ci-shelf-slot__stage {
+    height: 228px;
   }
   .ci-shelf-slot__stage .ci-book-3d {
-    width: clamp(154px, 21vw, 188px);
+    width: clamp(146px, 20vw, 174px);
   }
 }
 

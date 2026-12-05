@@ -1,0 +1,1146 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\NewStoryPublishedMail;
+use App\Models\Article;
+use App\Models\Category;
+use App\Models\City;
+use App\Models\NavigationItem;
+use App\Models\Person;
+use App\Models\Subscriber;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class AppDesignAndAdminControlsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
+
+    public function test_homepage_removes_horizontal_navbars_and_uses_fullscreen_drawer_and_single_footer(): void
+    {
+        $city = City::create([
+            'name' => 'Surat',
+            'slug' => 'surat',
+            'state' => 'Gujarat',
+            'is_active' => true,
+            'show_in_nav' => true,
+            'show_on_home' => true,
+            'home_layout' => 'grid',
+            'sort_order' => 1,
+        ]);
+
+        $category = Category::create([
+            'name' => 'Fashion',
+            'slug' => 'fashion',
+            'type' => 'article',
+            'is_active' => true,
+        ]);
+
+        Article::create([
+            'title' => 'Silk Looms of Surat',
+            'slug' => 'silk-looms-of-surat',
+            'excerpt' => 'Craftsmanship documented.',
+            'body' => '<p>Story body.</p>',
+            'city_id' => $city->id,
+            'category_id' => $category->id,
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+            'is_cover' => true,
+        ]);
+
+        NavigationItem::create([
+            'label' => 'Fashion',
+            'group' => 'main',
+            'type' => 'category',
+            'target' => 'fashion',
+            'category_id' => $category->id,
+            'scope' => 'all',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        NavigationItem::create([
+            'label' => 'About',
+            'group' => 'publication',
+            'type' => 'route',
+            'target' => 'about',
+            'scope' => 'all',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        NavigationItem::create([
+            'label' => 'Editorial Policy',
+            'group' => 'policies',
+            'type' => 'route',
+            'target' => 'policies/editorial',
+            'scope' => 'all',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        NavigationItem::create([
+            'label' => 'Stories',
+            'group' => 'footer_explore',
+            'type' => 'route',
+            'target' => 'stories',
+            'scope' => 'all',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        NavigationItem::create([
+            'label' => 'Privacy Policy',
+            'group' => 'footer_policies',
+            'type' => 'route',
+            'target' => 'policies/privacy',
+            'scope' => 'all',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $response = $this->get('/');
+
+        $response->assertStatus(200);
+        // Horizontal navbars removed
+        $response->assertDontSee('class="city-navbar"', false);
+        $response->assertDontSee('class="rm-subnav"', false);
+        // Header & footer use Subscribe instead of Nominate a Story
+        $response->assertDontSee('Nominate a Story');
+        $response->assertSee('data-open-subscribe', false);
+        // Fullscreen nav & single-part footer structure
+        $response->assertSee('id="vogue-drawer"', false);
+        $response->assertSee('ci-fs-nav', false);
+        $response->assertSee('/category/fashion', false);
+        $response->assertSee('Explore Cities');
+        $response->assertSee('Surat');
+        // Single-part footer with Explore, Policies, Contact, Subscribe, Advertise with Us, and NO Information column
+        $response->assertSee('ci-footer-single', false);
+        $response->assertSee('Advertise with Us');
+        $response->assertDontSee('>Information<', false);
+        // Dynamic homepage city section rendered without hardcoded city names
+        $response->assertSee('Silk Looms of Surat');
+    }
+
+    public function test_city_edition_page_removes_subnav_and_renders_subscribe_cta(): void
+    {
+        $city = City::create([
+            'name' => 'Jaipur',
+            'slug' => 'jaipur',
+            'state' => 'Rajasthan',
+            'is_active' => true,
+            'show_in_nav' => true,
+            'is_flagship' => true,
+        ]);
+
+        $response = $this->get('/jaipur');
+
+        $response->assertStatus(200);
+        $response->assertDontSee('class="rm-subnav"', false);
+        $response->assertDontSee('Nominate a Story');
+        $response->assertSee('data-open-subscribe', false);
+        $response->assertSee('Flagship Edition');
+    }
+
+    public function test_category_wise_pages_render_matching_articles(): void
+    {
+        $fashion = Category::create([
+            'name' => 'Fashion',
+            'slug' => 'fashion',
+            'type' => 'article',
+            'description' => 'Style and craftsmanship.',
+            'is_active' => true,
+        ]);
+
+        $beauty = Category::create([
+            'name' => 'Beauty',
+            'slug' => 'beauty',
+            'type' => 'article',
+            'is_active' => true,
+        ]);
+
+        Article::create([
+            'title' => 'Handloom Couture Feature',
+            'slug' => 'handloom-couture-feature',
+            'category_id' => $fashion->id,
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        Article::create([
+            'title' => 'Botanical Skincare Rituals',
+            'slug' => 'botanical-skincare-rituals',
+            'category_id' => $beauty->id,
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->get('/category/fashion');
+
+        $response->assertStatus(200);
+        $response->assertSee('Handloom Couture Feature');
+        $response->assertDontSee('Botanical Skincare Rituals');
+    }
+
+    public function test_subscribe_endpoint_stores_subscriber_and_unsubscribe_works(): void
+    {
+        $city = City::create([
+            'name' => 'Mumbai',
+            'slug' => 'mumbai',
+            'state' => 'Maharashtra',
+            'is_active' => true,
+        ]);
+
+        $response = $this->postJson('/newsletter', [
+            'email' => 'reader@example.com',
+            'city_id' => $city->id,
+            'source' => 'header',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $subscriber = Subscriber::where('email', 'reader@example.com')->first();
+        $this->assertNotNull($subscriber);
+        $this->assertTrue($subscriber->is_active);
+        $this->assertSame($city->id, $subscriber->city_id);
+        $this->assertNotEmpty($subscriber->unsubscribe_token);
+
+        $unsubResponse = $this->get('/unsubscribe/' . $subscriber->unsubscribe_token);
+        $unsubResponse->assertRedirect('/');
+        $this->assertFalse($subscriber->fresh()->is_active);
+    }
+
+    public function test_publishing_new_article_notifies_matching_subscribers_once(): void
+    {
+        Mail::fake();
+
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $cityA = City::create(['name' => 'City A', 'slug' => 'city-a', 'state' => 'State', 'is_active' => true]);
+        $cityB = City::create(['name' => 'City B', 'slug' => 'city-b', 'state' => 'State', 'is_active' => true]);
+
+        Subscriber::create([
+            'email' => 'national@example.com',
+            'city_id' => null,
+            'source' => 'footer',
+            'is_active' => true,
+            'subscribed_at' => now(),
+        ]);
+
+        Subscriber::create([
+            'email' => 'citya@example.com',
+            'city_id' => $cityA->id,
+            'source' => 'footer',
+            'is_active' => true,
+            'subscribed_at' => now(),
+        ]);
+
+        Subscriber::create([
+            'email' => 'cityb@example.com',
+            'city_id' => $cityB->id,
+            'source' => 'footer',
+            'is_active' => true,
+            'subscribed_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin)->post('/admin/articles', [
+            'title' => 'New City A Dispatch',
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'published',
+            'city_id' => $cityA->id,
+            'notify_subscribers' => '1',
+        ]);
+
+        $response->assertRedirect(route('admin.articles.index'));
+
+        Mail::assertSent(NewStoryPublishedMail::class, 2);
+        Mail::assertSent(NewStoryPublishedMail::class, fn (NewStoryPublishedMail $mail) => $mail->hasTo('national@example.com'));
+        Mail::assertSent(NewStoryPublishedMail::class, fn (NewStoryPublishedMail $mail) => $mail->hasTo('citya@example.com'));
+        Mail::assertNotSent(NewStoryPublishedMail::class, fn (NewStoryPublishedMail $mail) => $mail->hasTo('cityb@example.com'));
+
+        $article = Article::where('title', 'New City A Dispatch')->firstOrFail();
+        $this->assertNotNull($article->notified_at);
+
+        // Updating the already-notified article does not send duplicate emails
+        Mail::fake();
+        $this->actingAs($admin)->put('/admin/articles/' . $article->id, [
+            'title' => 'New City A Dispatch Updated',
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'published',
+            'city_id' => $cityA->id,
+        ]);
+        Mail::assertNothingSent();
+    }
+
+    public function test_admin_navigation_manager_and_cities_box_controls(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $category = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'article', 'is_active' => true]);
+        $city1 = City::create(['name' => 'Pune', 'slug' => 'pune', 'state' => 'Maharashtra', 'is_active' => true, 'show_in_nav' => true]);
+        $city2 = City::create(['name' => 'Goa', 'slug' => 'goa', 'state' => 'Goa', 'is_active' => true, 'show_in_nav' => true]);
+
+        $this->actingAs($admin)->post('/admin/navigation', [
+            'label' => 'Beauty',
+            'group' => 'main',
+            'type' => 'category',
+            'category_id' => $category->id,
+            'scope' => 'all',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('navigation_items', [
+            'label' => 'Beauty',
+            'group' => 'main',
+            'type' => 'category',
+            'target' => 'beauty',
+        ]);
+
+        // Hide Goa from bottom Cities Box while keeping Pune visible
+        $this->actingAs($admin)->post('/admin/navigation/cities-box', [
+            'nav_show_cities_box' => '1',
+            'nav_cities_box_title' => 'Choose Your City',
+            'city_nav_ids' => [$city1->id],
+            'city_orders' => [$city1->id => 1, $city2->id => 2],
+        ])->assertRedirect();
+
+        $this->assertTrue($city1->fresh()->show_in_nav);
+        $this->assertFalse($city2->fresh()->show_in_nav);
+
+        $home = $this->get('/');
+        $home->assertSee('Choose Your City');
+        $home->assertSee('Pune');
+        $home->assertDontSee('href="' . url('/goa') . '"', false);
+    }
+
+    public function test_rbac_restricts_contributor_and_allows_super_admin_controls(): void
+    {
+        $contributor = User::factory()->create(['role' => 'contributor']);
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+
+        $this->actingAs($contributor)->get('/admin')->assertStatus(200);
+        $this->actingAs($contributor)->get('/admin/articles')->assertStatus(200);
+
+        $this->actingAs($contributor)->get('/admin/settings')->assertStatus(403);
+        $this->actingAs($contributor)->get('/admin/navigation')->assertStatus(403);
+        $this->actingAs($contributor)->get('/admin/users')->assertStatus(403);
+        $this->actingAs($contributor)->get('/admin/cities')->assertStatus(403);
+        $this->actingAs($contributor)->get('/admin/categories')->assertStatus(403);
+
+        $this->actingAs($superAdmin)->get('/admin/settings')->assertStatus(200);
+        $this->actingAs($superAdmin)->get('/admin/navigation')->assertStatus(200);
+        $this->actingAs($superAdmin)->get('/admin/users')->assertStatus(200);
+    }
+
+    public function test_bulk_actions_and_soft_delete_restore_for_articles_and_people(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $article = Article::create(['title' => 'Draft Feature', 'slug' => 'draft-feature', 'status' => 'draft']);
+        $person = Person::create(['name' => 'Aarav Shah', 'slug' => 'aarav-shah', 'type' => 'icon', 'status' => 'draft']);
+
+        $this->actingAs($editor)->post('/admin/articles/bulk', [
+            'action' => 'delete',
+            'ids' => [$article->id],
+        ])->assertRedirect();
+
+        $this->assertSoftDeleted('articles', ['id' => $article->id]);
+
+        $this->actingAs($editor)->post('/admin/articles/' . $article->id . '/restore')
+            ->assertRedirect();
+        $this->assertDatabaseHas('articles', ['id' => $article->id, 'deleted_at' => null]);
+
+        $this->actingAs($editor)->post('/admin/people/bulk', [
+            'action' => 'publish',
+            'ids' => [$person->id],
+        ])->assertRedirect();
+
+        $this->assertSame('published', $person->fresh()->status);
+    }
+
+    public function test_admin_settings_and_team_user_management_controls(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $city = City::create([
+            'name' => 'Baroda',
+            'slug' => 'baroda',
+            'state' => 'Gujarat',
+            'is_active' => true,
+            'show_on_home' => false,
+        ]);
+
+        Article::create([
+            'title' => 'Baroda Heritage Walk',
+            'slug' => 'baroda-heritage-walk',
+            'city_id' => $city->id,
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        // Update site & design settings + enable Baroda on homepage with cinema layout
+        $this->actingAs($superAdmin)->post('/admin/settings', [
+            'site_name' => 'CITYICONS',
+            'tagline' => 'India Edition',
+            'header_subscribe_label' => 'Join Updates',
+            'nav_theme_tone' => 'gray',
+            'nav_accent_color' => '#B51622',
+            'nav_cities_box_title' => 'Cities',
+            'footer_subscribe_label' => 'Subscribe Now',
+            'footer_advertise_label' => 'Partner With Us',
+            'footer_advertise_url' => '/contact',
+            'home_cities_submitted' => '1',
+            'home_city_ids' => [$city->id],
+            'city_home_layouts' => [$city->id => 'cinema'],
+        ])->assertRedirect();
+
+        $this->assertTrue($city->fresh()->show_on_home);
+        $this->assertSame('cinema', $city->fresh()->home_layout);
+
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertSee('Join Updates');
+        $home->assertSee('ci-fs-nav--gray', false);
+        $home->assertSee('Subscribe Now');
+        $home->assertSee('Partner With Us');
+        $home->assertSee('Baroda Heritage Walk');
+
+        // Team user CRUD
+        $this->actingAs($superAdmin)->post('/admin/users', [
+            'name' => 'Meera Editor',
+            'email' => 'meera@cityicons.in',
+            'role' => 'editor',
+            'password' => 'SecretPass123!',
+            'password_confirmation' => 'SecretPass123!',
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'meera@cityicons.in',
+            'role' => 'editor',
+        ]);
+    }
+
+    public function test_security_hardening_article_body_xss_like_escaping_and_headers(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $category = Category::create(['name' => 'Culture', 'slug' => 'culture', 'type' => 'article', 'is_active' => true]);
+
+        // 1. Article body renders cleanly and strips script/event handlers (XSS defense)
+        $article = Article::create([
+            'title' => 'Safe Rich Story',
+            'slug' => 'safe-rich-story',
+            'body' => '<p onclick="alert(1)">Hello <strong>world</strong></p><script>alert("xss")</script><a href="javascript:alert(2)">bad</a>',
+            'category_id' => $category->id,
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        $res = $this->get('/article/' . $article->id);
+        $res->assertStatus(200);
+        $res->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $res->assertHeader('X-Content-Type-Options', 'nosniff');
+        $res->assertSee('<strong>world</strong>', false);
+        $res->assertDontSee('<script>alert("xss")</script>', false);
+        $res->assertDontSee('onclick=', false);
+        $res->assertDontSee('javascript:alert', false);
+
+        // 2. Nomination rejects javascript: URLs in profile_link
+        $nomRes = $this->post('/nominate', [
+            'nominee_name' => 'Test Nominee',
+            'profession' => 'Architect',
+            'city_connection' => 'Surat',
+            'category' => 'Culture',
+            'about_nominee' => 'Bio',
+            'achievements' => 'Awards',
+            'why_documented' => 'Impact',
+            'profile_link' => 'javascript:alert(1)',
+            'nominator_name' => 'Nominator',
+            'email' => 'nom@example.com',
+            'phone' => '9999999999',
+            'confirm_accurate' => '1',
+            'confirm_permission' => '1',
+            'confirm_editorial' => '1',
+            'confirm_privacy' => '1',
+        ]);
+        $nomRes->assertSessionHasErrors('profile_link');
+
+        // 3. LIKE wildcard % in search does not match arbitrary records
+        $searchRes = $this->get('/search?q=%25');
+        $searchRes->assertStatus(200);
+        $searchRes->assertDontSee('Safe Rich Story');
+
+        // 4. Duplicate Category/Brand/Tag names generate unique slugs without 500 error
+        $this->actingAs($admin)->post('/admin/categories', [
+            'name' => 'Culture',
+            'type' => 'article',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('categories', ['slug' => 'culture-1']);
+
+        // 5. Navigation URL rejects javascript: scheme
+        $this->actingAs($admin)->post('/admin/navigation', [
+            'label' => 'Evil',
+            'group' => 'main',
+            'type' => 'url',
+            'target' => 'javascript:alert(1)',
+            'scope' => 'all',
+        ])->assertSessionHasErrors('target');
+    }
+
+    public function test_custom_role_with_granular_permissions_and_city_wise_isolation(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
+        $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+
+        $bhavnagarArticle = Article::create([
+            'title' => 'Bhavnagar Heritage Story',
+            'slug' => 'bhavnagar-heritage-story',
+            'city_id' => $bhavnagar->id,
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        // Super Admin creates custom Mumbai Manager role
+        $this->actingAs($superAdmin)->post('/admin/roles', [
+            'name' => 'Mumbai City Manager',
+            'description' => 'Controls all Mumbai content only.',
+            'all_cities' => '0',
+            'city_ids' => [$mumbai->id],
+            'permissions' => [
+                'dashboard.view',
+                'articles.view',
+                'articles.create',
+                'articles.edit',
+                'articles.publish',
+                'articles.delete',
+                'people.view',
+                'people.create',
+                'people.edit',
+            ],
+        ])->assertRedirect(route('admin.roles.index'));
+
+        $mumbaiRole = \App\Models\Role::where('slug', 'mumbai-city-manager')->firstOrFail();
+
+        $mumbaiManager = User::factory()->create([
+            'role' => $mumbaiRole->slug,
+            'role_id' => $mumbaiRole->id,
+            'city_scope' => 'inherit',
+        ]);
+
+        // Spoofed city_id for another city must be rejected with 403
+        $this->actingAs($mumbaiManager)->post('/admin/articles', [
+            'title' => 'Unauthorized Bhavnagar Post',
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'published',
+            'city_id' => $bhavnagar->id,
+        ])->assertStatus(403);
+
+        // Authorized submission creates article strictly inside Mumbai
+        $this->actingAs($mumbaiManager)->post('/admin/articles', [
+            'title' => 'Mumbai Marine Drive Essay',
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'published',
+            'city_id' => $mumbai->id,
+        ])->assertRedirect(route('admin.articles.index'));
+
+        $this->assertDatabaseHas('articles', [
+            'title' => 'Mumbai Marine Drive Essay',
+            'city_id' => $mumbai->id,
+        ]);
+
+        // Cannot view/edit/delete Bhavnagar's article
+        $this->actingAs($mumbaiManager)->get('/admin/articles/' . $bhavnagarArticle->id . '/edit')->assertStatus(403);
+        $this->actingAs($mumbaiManager)->delete('/admin/articles/' . $bhavnagarArticle->id)->assertStatus(403);
+
+        // Cannot switch out of Mumbai or access unauthorized admin modules
+        $this->actingAs($mumbaiManager)->get('/admin/switch-city/all')->assertStatus(403);
+        $this->actingAs($mumbaiManager)->get('/admin/switch-city/' . $bhavnagar->id)->assertStatus(403);
+        $this->actingAs($mumbaiManager)->get('/admin/cities')->assertStatus(403);
+        $this->actingAs($mumbaiManager)->get('/admin/roles')->assertStatus(403);
+        $this->actingAs($mumbaiManager)->get('/admin/subscribers')->assertStatus(403);
+    }
+
+    public function test_super_admin_can_add_clean_isolated_city_and_delete_city(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $bhavnagar = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+            'is_flagship' => true,
+        ]);
+
+        Article::create([
+            'title' => 'Bhavnagar Only Story',
+            'slug' => 'bhavnagar-only-story',
+            'city_id' => $bhavnagar->id,
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        \App\Models\Brand::create([
+            'name' => 'National Partner Co',
+            'slug' => 'national-partner-co',
+            'city_id' => null,
+            'is_active' => true,
+        ]);
+
+        // Create clean Mumbai edition
+        $this->actingAs($superAdmin)->post('/admin/cities', [
+            'name' => 'Mumbai',
+            'state' => 'Maharashtra',
+            'tagline' => 'Maximum City',
+            'is_active' => '1',
+            'show_in_nav' => '1',
+        ])->assertRedirect(route('admin.cities.index'));
+
+        $mumbai = City::where('slug', 'mumbai')->firstOrFail();
+
+        // Mumbai page must be completely clean and contain zero Bhavnagar stories
+        $mumbaiPage = $this->get('/mumbai');
+        $mumbaiPage->assertStatus(200);
+        $mumbaiPage->assertDontSee('Bhavnagar Only Story');
+        $mumbaiPage->assertSee('The Permanent Mumbai Record');
+
+        // Mumbai brands must NOT pull National/global brands
+        $mumbaiBrands = $this->get('/mumbai/featured-brands');
+        $mumbaiBrands->assertStatus(200);
+        $mumbaiBrands->assertDontSee('National Partner Co');
+
+        // Delete city cleanly
+        $this->actingAs($superAdmin)->delete('/admin/cities/' . $mumbai->id)
+            ->assertRedirect(route('admin.cities.index'));
+        $this->assertDatabaseMissing('cities', ['id' => $mumbai->id]);
+    }
+
+    public function test_city_about_page_is_removed_and_city_navigation_uses_section_links(): void
+    {
+        $bhavnagar = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+            'show_in_nav' => true,
+        ]);
+
+        // City-wise about page no longer exists
+        $this->get('/bhavnagar/about')->assertStatus(404);
+
+        // National About page still works
+        $this->get('/about')->assertStatus(200)->assertSee('About CityIcons');
+
+        // City page drawer navigation contains section links instead of subpage links
+        $cityResponse = $this->get('/bhavnagar');
+        $cityResponse->assertStatus(200);
+        $cityResponse->assertSee('#sec-featured-icons', false);
+        $cityResponse->assertSee('#sec-stories', false);
+        $cityResponse->assertSee('#sec-in-city', false);
+        $cityResponse->assertDontSee('/bhavnagar/about', false);
+    }
+
+    public function test_city_locked_role_blocked_from_national_settings_and_can_manage_own_city_sections(): void
+    {
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
+        $surat = City::create(['name' => 'Surat', 'slug' => 'surat', 'state' => 'Gujarat', 'is_active' => true]);
+
+        $mumbaiRole = \App\Models\Role::create([
+            'name' => 'Mumbai Exclusive Admin',
+            'slug' => 'mumbai-exclusive-admin',
+            'is_system' => false,
+            'is_super_admin' => false,
+            'all_cities' => false,
+            'permissions' => ['dashboard.view', 'city_sections.manage', 'navigation.manage', 'settings.manage'],
+        ]);
+        $mumbaiRole->cities()->sync([$mumbai->id]);
+
+        $user = User::factory()->create([
+            'role' => $mumbaiRole->slug,
+            'role_id' => $mumbaiRole->id,
+            'city_scope' => 'inherit',
+        ]);
+
+        // Blocked from National Settings & National Navigation even if permissions are checked
+        $this->actingAs($user)->get('/admin/settings')->assertStatus(403);
+        $this->actingAs($user)->get('/admin/navigation')->assertStatus(403);
+
+        // Blocked from editing Surat's sections
+        $this->actingAs($user)->get('/admin/city-sections?city_id=' . $surat->id)->assertStatus(403);
+
+        // Allowed to manage Mumbai's own sections & customize section nav
+        $this->actingAs($user)->post('/admin/city-sections/' . $mumbai->id, [
+            'sections' => [
+                'hero' => ['nav_label' => 'Cover', 'title' => 'Mumbai Cover', 'subtitle' => 'Main', 'order' => 1, 'enabled' => '1', 'show_in_nav' => '1'],
+                'manifesto' => ['nav_label' => 'Manifesto', 'title' => 'Manifesto', 'subtitle' => 'Sub', 'order' => 2, 'enabled' => '1', 'show_in_nav' => '1'],
+                'featured_icons' => ['nav_label' => 'Mumbai Icons', 'title' => 'Mumbai Icons Heading', 'subtitle' => 'Sub', 'order' => 3, 'enabled' => '1', 'show_in_nav' => '1'],
+                'rising' => ['nav_label' => 'Rising Talent', 'title' => 'Rising', 'subtitle' => 'Sub', 'order' => 4, 'show_in_nav' => '0', 'show_in_nav' => '1'],
+                'stories' => ['nav_label' => 'Mumbai Stories', 'title' => 'Mumbai Deep Reads', 'subtitle' => 'Sub', 'order' => 5, 'enabled' => '1', 'show_in_nav' => '1'],
+                'the_list' => ['nav_label' => 'The List', 'title' => 'The List', 'subtitle' => 'Sub', 'order' => 6, 'enabled' => '1', 'show_in_nav' => '1'],
+                'magazine' => ['nav_label' => 'Magazine', 'title' => 'Magazine', 'subtitle' => 'Sub', 'order' => 7, 'enabled' => '1', 'show_in_nav' => '1'],
+                'in_city' => ['nav_label' => 'In Mumbai', 'title' => 'In Mumbai', 'subtitle' => 'Sub', 'order' => 8, 'enabled' => '1', 'show_in_nav' => '1'],
+                'closing' => ['nav_label' => 'Closing', 'title' => 'Closing', 'subtitle' => 'Note', 'order' => 9, 'enabled' => '1'],
+            ],
+        ])->assertRedirect();
+
+        $mumbaiRes = $this->get('/mumbai');
+        $mumbaiRes->assertStatus(200);
+        $mumbaiRes->assertSee('Mumbai Icons Heading');
+        $mumbaiRes->assertSee('Mumbai Deep Reads');
+        $mumbaiRes->assertDontSee('id="sec-rising"', false);
+        $mumbaiRes->assertDontSee('#sec-rising', false);
+    }
+
+    public function test_custom_menu_page_builder_and_local_only_image_forms(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $category = Category::create(['name' => 'Architecture', 'slug' => 'architecture', 'type' => 'article', 'is_active' => true]);
+
+        Article::create([
+            'title' => 'Art Deco Bombay',
+            'slug' => 'art-deco-bombay',
+            'category_id' => $category->id,
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        // Ensure data-entry forms no longer show external URL image link inputs
+        $this->actingAs($superAdmin)->get('/admin/articles/create')
+            ->assertStatus(200)
+            ->assertDontSee('cover_image_url')
+            ->assertSee('data-local-upload', false);
+
+        // Create a Custom Page with category feed + auto bind to navigation drawer
+        $this->actingAs($superAdmin)->post('/admin/pages', [
+            'title' => 'Architecture Showcase',
+            'subtitle' => 'Exploring historic facades.',
+            'scope' => 'national',
+            'content_type' => 'articles_category',
+            'category_id' => $category->id,
+            'items_limit' => 8,
+            'is_active' => '1',
+            'add_to_main_nav' => '1',
+        ])->assertRedirect(route('admin.pages.index'));
+
+        $this->get('/p/architecture-showcase')
+            ->assertStatus(200)
+            ->assertSee('Architecture Showcase')
+            ->assertSee('Art Deco Bombay');
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('/p/architecture-showcase', false);
+    }
+
+    public function test_about_contact_and_all_policy_pages_are_permanent_in_left_slidenav_and_footer(): void
+    {
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+
+        // Zero navigation_items exist in DB — permanent links must still render
+        $this->assertSame(0, NavigationItem::count());
+
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertSee(url('/about'), false);
+        $home->assertSee(url('/contact'), false);
+        foreach (array_keys(\App\Support\EditorialLinks::policies()) as $policySlug) {
+            $home->assertSee(url('/policies/' . $policySlug), false);
+            $this->get('/policies/' . $policySlug)->assertStatus(200);
+        }
+
+        // City edition left slidenav shows permanent global /about, city /contact, and city policy pages
+        $cityRes = $this->get('/bhavnagar');
+        $cityRes->assertStatus(200);
+        $cityRes->assertSee(url('/about'), false);
+        $cityRes->assertSee(url('/bhavnagar/contact'), false);
+        $cityRes->assertDontSee('/bhavnagar/about', false);
+        foreach (array_keys(\App\Support\EditorialLinks::policies()) as $policySlug) {
+            $cityRes->assertSee(url('/bhavnagar/policies/' . $policySlug), false);
+            $this->get('/bhavnagar/policies/' . $policySlug)->assertStatus(200);
+        }
+    }
+
+    public function test_landing_page_has_permanent_home_link_and_clean_city_home_design(): void
+    {
+        // Clean empty database: 0 cities, 0 articles, 0 navigation items
+        $emptyHome = $this->get('/');
+        $emptyHome->assertStatus(200);
+        $emptyHome->assertSee('hero-big-banner--fallback', false);
+        $emptyHome->assertSee('ci-landing-editions-empty', false);
+        // Permanent Home link rendered inside Primary Editorial Navigation & footer even with 0 nav rows
+        $emptyHome->assertSee('<span>Home</span>', false);
+        $emptyHome->assertSee('<a href="' . url('/') . '">Home</a>', false);
+
+        // Add a brand-new clean city without articles, people, or magazine issues
+        $city = City::create([
+            'name' => 'Mumbai',
+            'slug' => 'mumbai',
+            'state' => 'Maharashtra',
+            'tagline' => 'Maximum City, Documented.',
+            'accent_color' => '#C81620',
+            'is_active' => true,
+            'show_in_nav' => true,
+            'show_on_home' => true,
+        ]);
+        Cache::flush();
+
+        $homeWithCity = $this->get('/');
+        $homeWithCity->assertStatus(200);
+        $homeWithCity->assertSee('ci-city-showcase-empty', false);
+        $homeWithCity->assertSee('Mumbai Icons');
+        $homeWithCity->assertSee(url('/mumbai'), false);
+
+        $cityPage = $this->get('/mumbai');
+        $cityPage->assertStatus(200);
+        $cityPage->assertSee('rm-hero-slide--fallback', false);
+        $cityPage->assertSee('--city-accent: #C81620', false);
+        $cityPage->assertSee('Maximum City, Documented.');
+        $cityPage->assertSee('ci-city-empty-card', false);
+        $cityPage->assertSee('Mumbai Icons Selection Underway');
+    }
+
+    public function test_admin_full_crud_cycle_and_article_publishing(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+
+        // 1. City CRUD
+        $this->actingAs($superAdmin)->post('/admin/cities', [
+            'name' => 'Ahmedabad',
+            'state' => 'Gujarat',
+            'tagline' => 'Heritage & Modernism',
+            'accent_color' => '#B51622',
+            'is_active' => '1',
+            'show_in_nav' => '1',
+            'show_on_home' => '1',
+        ])->assertRedirect(route('admin.cities.index'));
+
+        $city = City::where('slug', 'ahmedabad')->firstOrFail();
+
+        $this->actingAs($superAdmin)->put('/admin/cities/' . $city->id, [
+            'name' => 'Ahmedabad',
+            'state' => 'Gujarat',
+            'tagline' => 'Design, Looms & Pol Architecture',
+            'accent_color' => '#C81620',
+            'is_active' => '1',
+            'show_in_nav' => '1',
+            'show_on_home' => '1',
+        ])->assertRedirect(route('admin.cities.index'));
+
+        $this->assertSame('Design, Looms & Pol Architecture', $city->fresh()->tagline);
+
+        // 2. Category & Tag CRUD
+        $this->actingAs($superAdmin)->post('/admin/categories', [
+            'name' => 'Architecture',
+            'type' => 'article',
+            'color' => '#B51622',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $category = Category::where('slug', 'architecture')->firstOrFail();
+
+        $this->actingAs($superAdmin)->put('/admin/categories/' . $category->id, [
+            'name' => 'Heritage & Architecture',
+            'type' => 'article',
+            'color' => '#111111',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->assertSame('Heritage & Architecture', $category->fresh()->name);
+
+        $this->actingAs($superAdmin)->post('/admin/tags', [
+            'name' => 'Pol Houses',
+        ])->assertRedirect();
+
+        $tag = \App\Models\Tag::where('slug', 'pol-houses')->firstOrFail();
+
+        // 3. Article Create (Publish), Read, Update, Soft Delete, Restore, Force Delete
+        $this->actingAs($superAdmin)->post('/admin/articles', [
+            'title' => 'Timber Pol Courtyards of Old Ahmedabad',
+            'excerpt' => 'How carved wooden facades shaped resilient civic communities.',
+            'body' => '<p>Detailed architectural documentation across centuries.</p>',
+            'author_name' => 'Editorial Desk',
+            'category_id' => $category->id,
+            'city_id' => $city->id,
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'published',
+            'is_cover' => '1',
+            'is_featured' => '1',
+            'read_time' => '6 min read',
+            'tags' => [$tag->id],
+        ])->assertRedirect(route('admin.articles.index'));
+
+        $article = Article::where('title', 'Timber Pol Courtyards of Old Ahmedabad')->firstOrFail();
+        $this->assertSame('published', $article->status);
+        $this->assertTrue($article->is_cover);
+
+        // Verify live frontend rendering
+        $this->actingAs($superAdmin)->get('/admin/articles')->assertStatus(200)->assertSee('Timber Pol Courtyards of Old Ahmedabad');
+        $this->get('/')->assertStatus(200)->assertSee('Timber Pol Courtyards of Old Ahmedabad');
+        $this->get('/ahmedabad')->assertStatus(200)->assertSee('Timber Pol Courtyards of Old Ahmedabad');
+        $this->get('/article/' . $article->id)->assertStatus(200)->assertSee('Detailed architectural documentation across centuries.');
+
+        // Update article
+        $this->actingAs($superAdmin)->put('/admin/articles/' . $article->id, [
+            'title' => 'Timber Pol Courtyards of Historic Ahmedabad',
+            'excerpt' => 'Updated standfirst.',
+            'body' => '<p>Updated body content.</p>',
+            'category_id' => $category->id,
+            'city_id' => $city->id,
+            'type' => 'story',
+            'section' => 'general',
+            'status' => 'published',
+            'is_cover' => '1',
+            'is_featured' => '1',
+        ])->assertRedirect(route('admin.articles.index'));
+
+        $this->assertSame('Timber Pol Courtyards of Historic Ahmedabad', $article->fresh()->title);
+
+        // Soft Delete -> Trash -> Restore -> Force Delete
+        $this->actingAs($superAdmin)->delete('/admin/articles/' . $article->id)->assertRedirect(route('admin.articles.index'));
+        $this->assertSoftDeleted('articles', ['id' => $article->id]);
+
+        $this->actingAs($superAdmin)->post('/admin/articles/' . $article->id . '/restore')
+            ->assertRedirect(route('admin.articles.index', ['trashed' => 1]));
+        $this->assertDatabaseHas('articles', ['id' => $article->id, 'deleted_at' => null]);
+
+        $this->actingAs($superAdmin)->delete('/admin/articles/' . $article->id)->assertRedirect();
+        $this->actingAs($superAdmin)->delete('/admin/articles/' . $article->id . '/force')
+            ->assertRedirect(route('admin.articles.index', ['trashed' => 1]));
+        $this->assertDatabaseMissing('articles', ['id' => $article->id]);
+
+        // 4. Category & Tag Delete cleanup
+        $this->actingAs($superAdmin)->delete('/admin/tags/' . $tag->id)->assertRedirect();
+        $this->assertSoftDeleted('tags', ['id' => $tag->id]);
+
+        $this->actingAs($superAdmin)->delete('/admin/categories/' . $category->id)->assertRedirect();
+        $this->assertSoftDeleted('categories', ['id' => $category->id]);
+    }
+
+    public function test_nominations_subscribers_categories_and_tags_support_full_admin_crud_workflow(): void
+    {
+        \App\Models\Role::ensureDefaults();
+        $superRoleId = \App\Models\Role::where('slug', 'super_admin')->value('id');
+        $superAdmin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'admin@cityicons.com',
+            'password' => bcrypt('password123'),
+            'role' => 'super_admin',
+            'role_id' => $superRoleId,
+        ]);
+
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+
+        $cat = Category::create([
+            'name' => 'Culture',
+            'slug' => 'culture',
+            'type' => 'article',
+            'city_id' => $city->id,
+            'is_active' => true,
+        ]);
+
+        $tag = \App\Models\Tag::create([
+            'name' => 'Old Tag',
+            'slug' => 'old-tag',
+            'city_id' => $city->id,
+        ]);
+
+        // Categories & Tags Edit UI + Global Toggle Update
+        $this->actingAs($superAdmin)->get('/admin/categories')->assertStatus(200)->assertSee('openCategoryEditModal');
+        $this->actingAs($superAdmin)->put('/admin/categories/' . $cat->id, [
+            'name' => 'Culture & Arts',
+            'type' => 'person',
+            'color' => '#2a7d6e',
+            'description' => 'Updated category description.',
+            'sort_order' => 2,
+            'is_active' => '1',
+            'is_global' => '1',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('categories', ['id' => $cat->id, 'name' => 'Culture & Arts', 'city_id' => null]);
+
+        $this->actingAs($superAdmin)->get('/admin/tags')->assertStatus(200)->assertSee('openTagEditModal');
+        $this->actingAs($superAdmin)->put('/admin/tags/' . $tag->id, [
+            'name' => 'Renamed Tag',
+            'is_global' => '1',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('tags', ['id' => $tag->id, 'name' => 'Renamed Tag', 'city_id' => null]);
+
+        // Nominations Full CRUD: Create -> Store -> Show -> Edit -> Update -> Delete
+        $this->actingAs($superAdmin)->get('/admin/nominations/create')->assertStatus(200)->assertSee('Create New Nomination');
+        $this->actingAs($superAdmin)->post('/admin/nominations', [
+            'nominee_name' => 'Kiran Vyas',
+            'nominee_city' => 'Bhavnagar',
+            'nominee_profession' => 'Architect',
+            'nominee_category_id' => $cat->id,
+            'nominee_description' => 'Restored historic public facades.',
+            'nominator_name' => 'Desk Lead',
+            'nominator_email' => 'desk@cityicons.com',
+            'nominator_phone' => '+91 99999 11111',
+            'relationship_to_nominee' => 'Editorial Desk',
+            'status' => 'reviewed',
+            'admin_notes' => 'Initial verification started.',
+        ])->assertRedirect();
+
+        $nomination = \App\Models\Nomination::where('nominee_name', 'Kiran Vyas')->firstOrFail();
+        $this->actingAs($superAdmin)->get('/admin/nominations/' . $nomination->id . '/edit')->assertStatus(200)->assertSee('Kiran Vyas');
+
+        $this->actingAs($superAdmin)->put('/admin/nominations/' . $nomination->id, [
+            'nominee_name' => 'Kiran Vyas Updated',
+            'nominee_city' => 'Bhavnagar',
+            'nominee_profession' => 'Master Architect',
+            'nominee_category_id' => $cat->id,
+            'nominee_description' => 'Updated narrative.',
+            'nominator_name' => 'Desk Lead',
+            'nominator_email' => 'desk@cityicons.com',
+            'status' => 'approved',
+            'admin_notes' => 'Approved by editorial board.',
+        ])->assertRedirect(route('admin.nominations.show', $nomination->id));
+        $this->assertDatabaseHas('nominations', ['id' => $nomination->id, 'nominee_name' => 'Kiran Vyas Updated', 'status' => 'approved']);
+
+        $this->actingAs($superAdmin)->delete('/admin/nominations/' . $nomination->id)->assertRedirect(route('admin.nominations.index'));
+        $this->assertSoftDeleted('nominations', ['id' => $nomination->id]);
+
+        // Subscribers Full CRUD: Create -> Store -> Edit -> Update -> Toggle -> Delete
+        $this->actingAs($superAdmin)->get('/admin/subscribers/create')->assertStatus(200)->assertSee('Add Subscriber');
+        $this->actingAs($superAdmin)->post('/admin/subscribers', [
+            'email' => 'testreader@example.com',
+            'name' => 'Test Reader',
+            'city_id' => $city->id,
+            'source' => 'other',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.subscribers.index'));
+
+        $sub = Subscriber::where('email', 'testreader@example.com')->firstOrFail();
+        $this->actingAs($superAdmin)->get('/admin/subscribers/' . $sub->id . '/edit')->assertStatus(200)->assertSee('testreader@example.com');
+
+        $this->actingAs($superAdmin)->put('/admin/subscribers/' . $sub->id, [
+            'email' => 'updatedreader@example.com',
+            'name' => 'Updated Reader',
+            'city_id' => $city->id,
+            'source' => 'homepage',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.subscribers.index'));
+        $this->assertDatabaseHas('subscribers', ['id' => $sub->id, 'email' => 'updatedreader@example.com', 'name' => 'Updated Reader']);
+
+        $this->actingAs($superAdmin)->post('/admin/subscribers/' . $sub->id . '/toggle')->assertRedirect();
+        $this->assertFalse((bool) $sub->fresh()->is_active);
+
+        $this->actingAs($superAdmin)->delete('/admin/subscribers/' . $sub->id)->assertRedirect();
+        $this->assertDatabaseMissing('subscribers', ['id' => $sub->id]);
+    }
+
+    public function test_database_seeder_populates_admin_cityicons_com_and_multi_field_data_across_all_tables(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+        $admin = User::where('email', 'admin@cityicons.com')->first();
+        $this->assertNotNull($admin);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('password123', $admin->password));
+        $this->assertTrue($admin->canAccessAdmin());
+
+        $this->assertGreaterThanOrEqual(10, City::count());
+        $this->assertGreaterThanOrEqual(14, Category::count());
+        $this->assertGreaterThanOrEqual(40, \App\Models\Tag::count());
+        $this->assertGreaterThanOrEqual(25, Article::count());
+        $this->assertGreaterThanOrEqual(15, Person::count());
+        $this->assertGreaterThanOrEqual(5, \App\Models\Brand::count());
+        $this->assertGreaterThanOrEqual(6, \App\Models\MagazineEdition::count());
+        $this->assertGreaterThanOrEqual(5, \App\Models\Nomination::count());
+        $this->assertGreaterThanOrEqual(7, Subscriber::count());
+        $this->assertGreaterThanOrEqual(3, \App\Models\CustomPage::count());
+
+        // Verify seeded frontend pages & admin login/dashboard load cleanly
+        $this->get('/')->assertStatus(200)->assertSee('Velvet, Patola');
+        $this->get('/bhavnagar')->assertStatus(200)->assertSee('Bhavnagar');
+        $this->get('/surat')->assertStatus(200)->assertSee('Textile Futures of Surat');
+        $this->get('/jaipur')->assertStatus(200)->assertSee('Block Prints of Bagru');
+        $this->get('/bhavnagar/magazine')->assertStatus(200)->assertSee('Bhavnagar Issue 02');
+        $this->get('/bhavnagar/featured-brands')->assertStatus(200)->assertSee('Nilambag Heritage Crafts');
+        $this->actingAs($admin)->get('/admin')->assertStatus(200);
+        $this->actingAs($admin)->get('/admin/nominations')->assertStatus(200)->assertSee('Dr. Rajeshwari Kulkarni');
+        $this->actingAs($admin)->get('/admin/subscribers')->assertStatus(200)->assertSee('reader.india@example.com');
+    }
+
+    public function test_magazine_pdf_upload_renders_cover_book_and_explore_more_open_rows(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \App\Models\Role::ensureDefaults();
+        $superRoleId = \App\Models\Role::where('slug', 'super_admin')->value('id');
+        $admin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'admin@cityicons.com',
+            'password' => bcrypt('password123'),
+            'role' => 'super_admin',
+            'role_id' => $superRoleId,
+        ]);
+
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+
+        // Fake minimal valid PDF + 1x1 JPEG data URL generated cover
+        $pdf = \Illuminate\Http\UploadedFile::fake()->create('issue03.pdf', 120, 'application/pdf');
+        $fakePngDataUrl = 'data:image/png;base64,' . base64_encode('fake-image-bytes');
+
+        $this->actingAs($admin)->post('/admin/magazine-editions', [
+            'city_id' => $city->id,
+            'issue_number' => 3,
+            'title' => 'Issue 03 — The Monsoon Archive',
+            'description' => 'Full interactive PDF magazine showcase.',
+            'published_date' => '2026-12-05',
+            'is_active' => '1',
+            'pdf_file' => $pdf,
+            'detected_page_count' => 8,
+            'generated_cover_data' => $fakePngDataUrl,
+        ])->assertRedirect(route('admin.magazine-editions.index'));
+
+        $edition = \App\Models\MagazineEdition::where('issue_number', 3)->firstOrFail();
+        $this->assertNotNull($edition->pdf_path);
+        $this->assertSame(8, $edition->page_count);
+        $this->assertNotNull($edition->cover_image);
+
+        // City page #sec-magazine renders closed 3D book + Explore More CTA, zero toolbar or eyebrows
+        $this->get('/bhavnagar')
+            ->assertStatus(200)
+            ->assertSee('ci-book-3d', false)
+            ->assertSee('data-open-book', false)
+            ->assertSee('ciBookReaderModal', false)
+            ->assertDontSee('ci-flipbook-toolbar', false)
+            ->assertDontSee('Interactive Flipbook')
+            ->assertSee('Explore More Magazines')
+            ->assertSee($edition->pdf_path, false);
+
+        // Explore More page renders closed 3D book cards in a shelf grid + fullscreen modal, never open inline spreads
+        $this->get('/bhavnagar/magazine')
+            ->assertStatus(200)
+            ->assertSee('ci-bookshelf-grid', false)
+            ->assertSee('ci-book-3d', false)
+            ->assertSee('ciBookReaderModal', false)
+            ->assertDontSee('ci-flipbook-toolbar', false)
+            ->assertDontSee('ci-mag-book-row', false)
+            ->assertSee('Issue 03 — The Monsoon Archive')
+            ->assertSee('8 Pages');
+    }
+}

@@ -33,9 +33,7 @@ class BrandFrontendController extends Controller
     {
         $brands = Brand::with('city')
             ->where('is_active', true)
-            ->when($city, fn($q) => $q->where(function ($sub) use ($city) {
-                $sub->where('city_id', $city->id)->orWhereNull('city_id');
-            }))
+            ->when($city, fn ($q) => $q->where('city_id', $city->id))
             ->orderBy('sort_order')
             ->get();
 

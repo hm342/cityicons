@@ -2,29 +2,40 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\Subscriber;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SubscriberController extends Controller
 {
+    use ScopesToAllowedCities;
+
+    public const SOURCES = [
+        'homepage' => 'Homepage / Header',
+        'footer' => 'Footer Signup',
+        'article' => 'Article Reader',
+        'nominate' => 'Nomination Opt-in',
+        'other' => 'Manual / Other',
+    ];
+
     public function index(Request $request)
     {
         $query = Subscriber::with('city')->latest('subscribed_at');
+        $this->applyCityReadScope($query);
 
         if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
+            $s = addcslashes((string) $request->search, '%_');
+            $query->where(function ($q) use ($s): void {
                 $q->where('email', 'like', "%{$s}%")
-                  ->orWhere('name', 'like', "%{$s}%");
+                    ->orWhere('name', 'like', "%{$s}%");
             });
         }
 
-        $activeCityId = session('admin_city_id');
-        if ($activeCityId) {
-            $query->where('city_id', $activeCityId);
-        }
+        $activeCityId = $this->effectiveAdminCityId();
 
         if ($request->filled('source')) {
             $query->where('source', $request->source);
@@ -38,22 +49,29 @@ class SubscriberController extends Controller
     public function export(): StreamedResponse
     {
         $headers = [
-            'Content-Type'        => 'text/csv',
+            'Content-Type' => 'text/csv',
             'Content-Disposition' => 'attachment; filename="cityicons_subscribers_' . date('Y-m-d') . '.csv"',
         ];
 
-        $activeCityId = session('admin_city_id');
+        $activeCityId = $this->effectiveAdminCityId();
+        $allowedCityIds = $this->allowedCityIds();
 
-        $callback = function () use ($activeCityId) {
+        $callback = function () use ($activeCityId, $allowedCityIds): void {
             $file = fopen('php://output', 'w');
             fputcsv($file, ['ID', 'Email', 'Name', 'City', 'Source', 'Is Active', 'Subscribed At']);
 
             $query = Subscriber::with('city');
-            if ($activeCityId) {
+            if ($allowedCityIds !== null) {
+                if ($activeCityId && in_array($activeCityId, $allowedCityIds, true)) {
+                    $query->where('city_id', $activeCityId);
+                } else {
+                    $query->whereIn('city_id', $allowedCityIds);
+                }
+            } elseif ($activeCityId) {
                 $query->where('city_id', $activeCityId);
             }
 
-            $query->chunk(200, function ($subscribers) use ($file) {
+            $query->chunk(200, function ($subscribers) use ($file): void {
                 foreach ($subscribers as $s) {
                     fputcsv($file, [
                         $s->id,
@@ -73,9 +91,100 @@ class SubscriberController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
+    public function create()
+    {
+        $cities = $this->accessibleCities(false);
+        $selectedCityId = $this->effectiveAdminCityId();
+        $sources = self::SOURCES;
+
+        return view('admin.subscribers.create', compact('cities', 'selectedCityId', 'sources'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255', 'unique:subscribers,email'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'city_id' => ['nullable', 'exists:cities,id'],
+            'source' => ['required', Rule::in(array_keys(self::SOURCES))],
+            'is_active' => ['boolean'],
+        ]);
+
+        $isActive = $request->boolean('is_active', true);
+
+        Subscriber::create([
+            'email' => strtolower(trim($validated['email'])),
+            'name' => $validated['name'] ?? null,
+            'city_id' => $this->resolveSubmittedCityId($validated['city_id'] ?? null),
+            'source' => $validated['source'],
+            'is_active' => $isActive,
+            'unsubscribe_token' => Str::random(48),
+            'subscribed_at' => now(),
+            'unsubscribed_at' => $isActive ? null : now(),
+        ]);
+
+        return redirect()->route('admin.subscribers.index')->with('success', 'Subscriber added successfully.');
+    }
+
+    public function edit($id)
+    {
+        $subscriber = Subscriber::findOrFail($id);
+        $this->authorizeCityAccess($subscriber->city_id ? (int) $subscriber->city_id : null);
+
+        $cities = $this->accessibleCities(false);
+        $sources = self::SOURCES;
+
+        return view('admin.subscribers.edit', compact('subscriber', 'cities', 'sources'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $subscriber = Subscriber::findOrFail($id);
+        $this->authorizeCityAccess($subscriber->city_id ? (int) $subscriber->city_id : null);
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255', Rule::unique('subscribers', 'email')->ignore($subscriber->id)],
+            'name' => ['nullable', 'string', 'max:255'],
+            'city_id' => ['nullable', 'exists:cities,id'],
+            'source' => ['required', Rule::in(array_keys(self::SOURCES))],
+            'is_active' => ['boolean'],
+        ]);
+
+        $isActive = $request->boolean('is_active');
+        $resolvedCityId = $this->resolveSubmittedCityId($validated['city_id'] ?? $subscriber->city_id);
+
+        $subscriber->update([
+            'email' => strtolower(trim($validated['email'])),
+            'name' => $validated['name'] ?? null,
+            'city_id' => $resolvedCityId,
+            'source' => $validated['source'],
+            'is_active' => $isActive,
+            'unsubscribe_token' => $subscriber->unsubscribe_token ?: Str::random(48),
+            'subscribed_at' => $subscriber->subscribed_at ?: now(),
+            'unsubscribed_at' => $isActive ? null : ($subscriber->unsubscribed_at ?: now()),
+        ]);
+
+        return redirect()->route('admin.subscribers.index')->with('success', 'Subscriber updated successfully.');
+    }
+
+    public function toggle($id)
+    {
+        $subscriber = Subscriber::findOrFail($id);
+        $this->authorizeCityAccess($subscriber->city_id ? (int) $subscriber->city_id : null);
+
+        $nextActive = !$subscriber->is_active;
+        $subscriber->update([
+            'is_active' => $nextActive,
+            'unsubscribed_at' => $nextActive ? null : now(),
+        ]);
+
+        return back()->with('success', $nextActive ? 'Subscriber reactivated.' : 'Subscriber unsubscribed.');
+    }
+
     public function destroy($id)
     {
         $sub = Subscriber::findOrFail($id);
+        $this->authorizeCityAccess($sub->city_id ? (int) $sub->city_id : null);
         $sub->delete();
 
         return back()->with('success', 'Subscriber removed.');

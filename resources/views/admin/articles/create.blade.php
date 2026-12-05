@@ -20,40 +20,61 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="slug">Custom URL Slug (Optional)</label>
-            <input type="text" id="slug" name="slug" value="{{ old('slug') }}" class="form-control" placeholder="auto-generated-from-title">
-            <div class="form-text">Leave blank to automatically generate from headline.</div>
-          </div>
-
-          <div class="form-group">
             <label class="form-label" for="excerpt">Excerpt / Standfirst *</label>
             <textarea id="excerpt" name="excerpt" rows="3" class="form-control" placeholder="A compelling 1-2 sentence introduction that appears on cards and previews...">{{ old('excerpt') }}</textarea>
           </div>
 
           <div class="form-group">
             <label class="form-label">Full Story Body</label>
-            <div id="quill-editor" data-placeholder="Write the complete editorial article here..." style="height:320px; background:#fff; font-size:15px;">{!! old('body') !!}</div>
+            <div id="quill-editor" data-placeholder="Write the complete editorial article here..." style="height:320px; background:#fff; font-size:15px;">{!! \App\Support\HtmlSanitizer::clean(old('body')) !!}</div>
             <input type="hidden" name="body" id="body-input">
           </div>
         </div>
 
-        <!-- Author Information -->
+        <!-- Author & Advanced Metadata (Collapsible) -->
         <div class="card">
-          <h2 class="card-title" style="margin-bottom:20px;">Byline &amp; Attribution</h2>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-            <div class="form-group">
-              <label class="form-label" for="author_name">Author Name</label>
-              <input type="text" id="author_name" name="author_name" value="{{ old('author_name', 'CityIcons Staff') }}" class="form-control">
+          <details>
+            <summary style="cursor:pointer; font-weight:800; font-size:14px; color:var(--text-dark); list-style:none; display:flex; justify-content:space-between; align-items:center;">
+              <span><i class="fa-solid fa-pen-nib" style="color:var(--primary); margin-right:8px;"></i> Byline, Slug &amp; Reading Metadata</span>
+              <span style="font-size:11px; color:var(--text-muted); font-weight:600;">Optional &middot; Click to expand</span>
+            </summary>
+            <div style="margin-top:18px;">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <div class="form-group">
+                  <label class="form-label" for="author_name">Author Name</label>
+                  <input type="text" id="author_name" name="author_name" value="{{ old('author_name', Auth::user()->name ?? 'CityIcons Staff') }}" class="form-control">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="read_time">Estimated Read Time</label>
+                  <input type="text" id="read_time" name="read_time" value="{{ old('read_time', '5 min read') }}" class="form-control" placeholder="e.g. 6 min read">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="slug">Custom URL Slug</label>
+                <input type="text" id="slug" name="slug" value="{{ old('slug') }}" class="form-control" placeholder="auto-generated-from-title">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="author_bio">Author Bio</label>
+                <input type="text" id="author_bio" name="author_bio" value="{{ old('author_bio') }}" class="form-control" placeholder="e.g. Contributing Cultural Editor">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="meta_title">SEO Meta Title</label>
+                <input type="text" id="meta_title" name="meta_title" value="{{ old('meta_title') }}" class="form-control" placeholder="Optional SEO title">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="meta_description">SEO Meta Description</label>
+                <textarea id="meta_description" name="meta_description" rows="2" class="form-control" placeholder="Concise summary for search engines...">{{ old('meta_description') }}</textarea>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <x-admin.image-upload name="author_avatar_file" label="Author Avatar" previewShape="circle" helper="Optional author headshot" />
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="gallery_images_files">Story Gallery Images</label>
+                  <input type="file" id="gallery_images_files" name="gallery_images_files[]" accept="image/*" multiple class="form-control">
+                  <div class="form-text">Optional multi-image gallery from your device.</div>
+                </div>
+              </div>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="read_time">Estimated Read Time</label>
-              <input type="text" id="read_time" name="read_time" value="{{ old('read_time', '5 min read') }}" class="form-control" placeholder="e.g. 6 min read">
-            </div>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" for="author_bio">Author Bio (Optional)</label>
-            <input type="text" id="author_bio" name="author_bio" value="{{ old('author_bio') }}" class="form-control" placeholder="e.g. Contributing Cultural Editor based in Bhavnagar">
-          </div>
+          </details>
         </div>
       </div>
 
@@ -99,11 +120,19 @@
               </div>
             </label>
 
-            <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+            <label style="display:flex; align-items:center; gap:10px; margin-bottom:12px; cursor:pointer;">
               <input type="checkbox" name="is_featured" value="1" {{ old('is_featured', true) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
               <div>
                 <strong style="font-size:13px;">Featured Story</strong>
                 <div class="form-text" style="margin:0;">Pin in high-visibility homepage grids</div>
+              </div>
+            </label>
+
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+              <input type="checkbox" name="notify_subscribers" value="1" {{ old('notify_subscribers', true) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
+              <div>
+                <strong style="font-size:13px;">Notify Subscribers</strong>
+                <div class="form-text" style="margin:0;">Email active subscribers when published</div>
               </div>
             </label>
           </div>
@@ -142,7 +171,9 @@
                   </div>
                 </div>
                 <input type="hidden" name="city_id" value="{{ $activeAdminCity->id }}">
-                <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+                @if($userHasAllCities ?? true)
+                  <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+                @endif
               </div>
             @else
               <select id="city_id" name="city_id" class="form-control">
@@ -159,32 +190,26 @@
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label">Editorial Tags</label>
             <div style="max-height:160px; overflow-y:auto; border:1px solid var(--border-color); border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:6px;">
-              @foreach($tags as $tag)
+              @forelse($tags as $tag)
                 <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;">
                   <input type="checkbox" name="tags[]" value="{{ $tag->id }}" {{ is_array(old('tags')) && in_array($tag->id, old('tags')) ? 'checked' : '' }}>
                   <span>#{{ $tag->name }}</span>
                 </label>
-              @endforeach
+              @empty
+                <span style="font-size:12px; color:var(--text-muted);">No tags created yet.</span>
+              @endforelse
             </div>
           </div>
         </div>
 
-        <!-- Cover Image -->
+        <!-- Cover Image (Local Upload Only) -->
         <div class="card">
-          <h2 class="card-title" style="margin-bottom:16px;">Imagery</h2>
-
-          <div class="form-group">
-            <label class="form-label" for="cover_image_file">Upload Cover Photo</label>
-            <input type="file" id="cover_image_file" name="cover_image_file" accept="image/*" class="form-control">
-            <div class="form-text">Recommended: 1800x1200 high-resolution photograph.</div>
-          </div>
-
-          <div style="text-align:center; font-size:11px; font-weight:700; color:var(--text-muted); margin:10px 0;">— OR IMAGE URL —</div>
-
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" for="cover_image_url">Direct Image Link (Unsplash, CDN)</label>
-            <input type="url" id="cover_image_url" name="cover_image_url" value="{{ old('cover_image_url') }}" class="form-control" placeholder="https://images.unsplash.com/...">
-          </div>
+          <h2 class="card-title" style="margin-bottom:16px;">Cover Photo</h2>
+          <x-admin.image-upload
+            name="cover_image_file"
+            label="Upload Cover Image"
+            helper="Recommended: 1800×1200px high-resolution photo from your computer."
+          />
         </div>
 
       </div>

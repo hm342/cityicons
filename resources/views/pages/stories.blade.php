@@ -19,7 +19,6 @@
 
       @if($isCity)
         <div class="rm-page-header">
-          <span class="section-head-title">{{ strtoupper($cName) }} · LONG-FORM PROFILES &amp; FEATURES</span>
           <h1 class="rm-page-header-title">{{ $cName }} Stories</h1>
           <p class="rm-page-header-sub">The complete story beyond the headline.</p>
           <p class="rm-page-header-desc">
@@ -28,8 +27,7 @@
         </div>
       @else
         <div class="editorial-page-header">
-          <div class="editorial-page-header__top">
-            <span class="vogue-rubric vogue-rubric--red">CITYICONS · ALL-INDIA EDITORIAL FEED</span>
+          <div class="editorial-page-header__top" style="justify-content:flex-end;">
             <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
               &larr; Back to All-India Home
             </a>

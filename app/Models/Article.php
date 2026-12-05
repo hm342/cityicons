@@ -21,7 +21,7 @@ class Article extends Model
         'type', 'section', 'status',
         'is_cover', 'is_featured',
         'read_time', 'meta_title', 'meta_description',
-        'published_at',
+        'published_at', 'notified_at',
     ];
 
     protected $casts = [
@@ -29,6 +29,7 @@ class Article extends Model
         'is_cover'       => 'boolean',
         'is_featured'    => 'boolean',
         'published_at'   => 'datetime',
+        'notified_at'    => 'datetime',
         'deleted_at'     => 'datetime',
     ];
 

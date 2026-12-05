@@ -20,11 +20,6 @@
             <input type="text" id="name" name="name" value="{{ old('name', $person->name) }}" required class="form-control" style="font-size:16px; font-weight:700;">
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="slug">Custom URL Slug</label>
-            <input type="text" id="slug" name="slug" value="{{ old('slug', $person->slug) }}" class="form-control">
-          </div>
-
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
             <div class="form-group">
               <label class="form-label" for="profession">Profession / Title *</label>
@@ -43,28 +38,39 @@
 
           <div class="form-group">
             <label class="form-label">Editorial Biography &amp; Body of Work</label>
-            <div id="quill-editor" data-placeholder="Write comprehensive profile bio, heritage context, and achievements..." style="height:320px; background:#fff; font-size:15px;">{!! old('bio', $person->bio) !!}</div>
+            <div id="quill-editor" data-placeholder="Write comprehensive profile bio, heritage context, and achievements..." style="height:320px; background:#fff; font-size:15px;">{!! \App\Support\HtmlSanitizer::clean(old('bio', $person->bio)) !!}</div>
             <input type="hidden" name="bio" id="bio-input">
           </div>
         </div>
 
-        <!-- Social & Online Presence -->
+        <!-- Social & Slug (Collapsible) -->
         <div class="card">
-          <h2 class="card-title" style="margin-bottom:20px;">Social &amp; Supporting Links</h2>
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
-            <div class="form-group">
-              <label class="form-label" for="social_instagram">Instagram Profile</label>
-              <input type="text" id="social_instagram" name="social_instagram" value="{{ old('social_instagram', $person->social_instagram) }}" class="form-control" placeholder="@username">
+          <details>
+            <summary style="cursor:pointer; font-weight:800; font-size:14px; color:var(--text-dark); list-style:none; display:flex; justify-content:space-between; align-items:center;">
+              <span><i class="fa-solid fa-link" style="color:var(--primary); margin-right:8px;"></i> Social Links &amp; Custom Slug</span>
+              <span style="font-size:11px; color:var(--text-muted); font-weight:600;">Optional &middot; Click to expand</span>
+            </summary>
+            <div style="margin-top:18px;">
+              <div class="form-group">
+                <label class="form-label" for="slug">Custom URL Slug</label>
+                <input type="text" id="slug" name="slug" value="{{ old('slug', $person->slug) }}" class="form-control">
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="social_instagram">Instagram Profile</label>
+                  <input type="text" id="social_instagram" name="social_instagram" value="{{ old('social_instagram', $person->social_instagram) }}" class="form-control" placeholder="@username">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="social_linkedin">LinkedIn Profile</label>
+                  <input type="text" id="social_linkedin" name="social_linkedin" value="{{ old('social_linkedin', $person->social_linkedin) }}" class="form-control">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="website">Official Website</label>
+                  <input type="url" id="website" name="website" value="{{ old('website', $person->website) }}" class="form-control">
+                </div>
+              </div>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="social_linkedin">LinkedIn Profile</label>
-              <input type="text" id="social_linkedin" name="social_linkedin" value="{{ old('social_linkedin', $person->social_linkedin) }}" class="form-control">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="website">Official Website</label>
-              <input type="url" id="website" name="website" value="{{ old('website', $person->website) }}" class="form-control">
-            </div>
-          </div>
+          </details>
         </div>
       </div>
 
@@ -111,7 +117,7 @@
         <!-- The List Assignment -->
         <div class="card">
           <h2 class="card-title" style="margin-bottom:16px;">The List Assignment</h2>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;">
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label" for="year">Year</label>
               <input type="number" id="year" name="year" value="{{ old('year', $person->year ?? date('Y')) }}" min="2020" max="2050" class="form-control">
@@ -125,6 +131,10 @@
                   </option>
                 @endfor
               </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="edition_number">Edition #</label>
+              <input type="number" id="edition_number" name="edition_number" value="{{ old('edition_number', $person->edition_number) }}" min="1" class="form-control" placeholder="e.g. 1">
             </div>
           </div>
         </div>
@@ -144,7 +154,9 @@
                   </div>
                 </div>
                 <input type="hidden" name="city_id" value="{{ $activeAdminCity->id }}">
-                <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+                @if($userHasAllCities ?? true)
+                  <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+                @endif
               </div>
             @else
               <select id="city_id" name="city_id" class="form-control">
@@ -183,28 +195,16 @@
           </div>
         </div>
 
-        <!-- Imagery -->
+        <!-- Portrait Photography (Local Upload Only) -->
         <div class="card">
           <h2 class="card-title" style="margin-bottom:16px;">Portrait Photography</h2>
-
-          @if($person->portrait_image)
-            <div style="margin-bottom:14px; text-align:center;">
-              <img src="{{ $person->portrait_image }}" alt="" style="width:100px; height:100px; border-radius:50%; object-fit:cover; border:2px solid var(--border-color);">
-              <div class="form-text">Current Portrait</div>
-            </div>
-          @endif
-
-          <div class="form-group">
-            <label class="form-label" for="portrait_image_file">Replace with File</label>
-            <input type="file" id="portrait_image_file" name="portrait_image_file" accept="image/*" class="form-control">
-          </div>
-
-          <div style="text-align:center; font-size:11px; font-weight:700; color:var(--text-muted); margin:10px 0;">— OR REPLACE URL —</div>
-
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" for="portrait_image_url">Image Link</label>
-            <input type="url" id="portrait_image_url" name="portrait_image_url" value="{{ old('portrait_image_url', $person->portrait_image) }}" class="form-control">
-          </div>
+          <x-admin.image-upload
+            name="portrait_image_file"
+            label="Replace Portrait Photo"
+            :currentImage="$person->portrait_image"
+            previewShape="circle"
+            helper="Upload a square or portrait photo from your computer (max 5 MB)."
+          />
         </div>
 
       </div>

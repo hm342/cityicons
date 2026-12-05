@@ -2,26 +2,35 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
-use App\Models\Person;
 use App\Models\Category;
-use App\Models\City;
+use App\Models\Person;
 use App\Models\Tag;
+use App\Support\HtmlSanitizer;
+use App\Support\SlugGenerator;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
 
 class PersonController extends Controller
 {
+    use ScopesToAllowedCities;
+
     public function index(Request $request)
     {
-        $query = Person::with(['city', 'category', 'tags'])->latest();
+        $showTrashed = $request->boolean('trashed') && Auth::user()->hasPermission('people.delete');
+        $query = ($showTrashed ? Person::onlyTrashed() : Person::query())
+            ->with(['city', 'category', 'tags'])
+            ->latest();
+
+        $this->applyCityReadScope($query);
 
         if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
+            $s = addcslashes((string) $request->search, '%_');
+            $query->where(function ($q) use ($s): void {
                 $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('profession', 'like', "%{$s}%")
-                  ->orWhere('organization', 'like', "%{$s}%");
+                    ->orWhere('profession', 'like', "%{$s}%")
+                    ->orWhere('organization', 'like', "%{$s}%");
             });
         }
 
@@ -29,11 +38,13 @@ class PersonController extends Controller
             $query->where('type', $request->type);
         }
 
-        $activeCityId = session('admin_city_id');
-        if ($activeCityId) {
-            $query->where('city_id', $activeCityId);
-        } elseif ($request->filled('city_id')) {
-            $query->where('city_id', $request->city_id);
+        $activeCityId = $this->effectiveAdminCityId();
+        $allowedCityIds = $this->allowedCityIds();
+        if (!$activeCityId && $request->filled('city_id')) {
+            $requestedCity = (int) $request->city_id;
+            if ($allowedCityIds === null || in_array($requestedCity, $allowedCityIds, true)) {
+                $query->where('city_id', $requestedCity);
+            }
         }
 
         if ($request->filled('status')) {
@@ -41,16 +52,17 @@ class PersonController extends Controller
         }
 
         $people = $query->paginate(15)->withQueryString();
-        $cities = City::where('is_active', true)->orderBy('name')->get();
+        $cities = $this->accessibleCities();
+        $trashedCount = $this->applyCityReadScope(Person::onlyTrashed())->count();
 
-        return view('admin.people.index', compact('people', 'cities', 'activeCityId'));
+        return view('admin.people.index', compact('people', 'cities', 'activeCityId', 'showTrashed', 'trashedCount'));
     }
 
     public function create()
     {
-        $selectedCityId = session('admin_city_id');
+        $selectedCityId = $this->effectiveAdminCityId();
         $categories = Category::forCity($selectedCityId)->orderBy('name')->get();
-        $cities = City::where('is_active', true)->orderBy('name')->get();
+        $cities = $this->accessibleCities();
         $tags = Tag::forCity($selectedCityId)->orderBy('name')->get();
 
         return view('admin.people.create', compact('categories', 'cities', 'tags', 'selectedCityId'));
@@ -59,52 +71,62 @@ class PersonController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'                => ['required', 'string', 'max:255'],
-            'slug'                => ['nullable', 'string', 'max:255', 'unique:people,slug'],
-            'type'                => ['required', 'in:icon,rising,voice'],
-            'tagline'             => ['nullable', 'string', 'max:255'],
-            'bio'                 => ['nullable', 'string'],
-            'profession'          => ['nullable', 'string', 'max:255'],
-            'organization'        => ['nullable', 'string', 'max:255'],
-            'city_id'             => ['nullable', 'exists:cities,id'],
-            'category_id'         => ['nullable', 'exists:categories,id'],
-            'year'                => ['nullable', 'integer', 'min:2020', 'max:2050'],
-            'month'               => ['nullable', 'integer', 'min:1', 'max:12'],
-            'social_instagram'    => ['nullable', 'string', 'max:255'],
-            'social_linkedin'     => ['nullable', 'string', 'max:255'],
-            'website'             => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:people,slug'],
+            'type' => ['required', 'in:icon,rising,voice'],
+            'tagline' => ['nullable', 'string', 'max:255'],
+            'bio' => ['nullable', 'string'],
+            'profession' => ['nullable', 'string', 'max:255'],
+            'organization' => ['nullable', 'string', 'max:255'],
+            'city_id' => ['nullable', 'exists:cities,id'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'year' => ['nullable', 'integer', 'min:2020', 'max:2050'],
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'edition_number' => ['nullable', 'integer', 'min:1'],
+            'social_instagram' => ['nullable', 'string', 'max:255'],
+            'social_linkedin' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'string', 'max:255'],
             'portrait_image_file' => ['nullable', 'image', 'max:5120'],
-            'portrait_image_url'  => ['nullable', 'url'],
-            'is_featured'         => ['boolean'],
-            'status'              => ['required', 'in:draft,published'],
-            'sort_order'          => ['nullable', 'integer'],
-            'tags'                => ['nullable', 'array'],
-            'tags.*'              => ['exists:tags,id'],
+            'gallery_images_files' => ['nullable', 'array'],
+            'gallery_images_files.*' => ['image', 'max:5120'],
+            'is_featured' => ['boolean'],
+            'status' => ['required', 'in:draft,published'],
+            'sort_order' => ['nullable', 'integer'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['exists:tags,id'],
         ]);
 
-        if (session('admin_city_id')) {
-            $validated['city_id'] = session('admin_city_id');
+        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null);
+
+        if (!Auth::user()->hasPermission('people.publish') && $validated['status'] === 'published') {
+            $validated['status'] = 'draft';
         }
 
-        $validated['slug'] = $validated['slug'] ? Str::slug($validated['slug']) : Str::slug($validated['name']);
-        $origSlug = $validated['slug'];
-        $count = 1;
-        while (Person::where('slug', $validated['slug'])->exists()) {
-            $validated['slug'] = $origSlug . '-' . $count++;
+        $validated['slug'] = SlugGenerator::unique(
+            Person::class,
+            !empty($validated['slug']) ? $validated['slug'] : $validated['name']
+        );
+        if (isset($validated['bio'])) {
+            $validated['bio'] = HtmlSanitizer::clean($validated['bio']);
         }
-
+        $validated['website'] = HtmlSanitizer::safeUrl($validated['website'] ?? null);
+        $validated['social_linkedin'] = HtmlSanitizer::safeUrl($validated['social_linkedin'] ?? null);
         $validated['is_featured'] = $request->boolean('is_featured');
 
         if ($request->hasFile('portrait_image_file')) {
             $path = $request->file('portrait_image_file')->store('people', 'public');
             $validated['portrait_image'] = '/storage/' . $path;
             $validated['cover_image'] = '/storage/' . $path;
-        } elseif ($request->filled('portrait_image_url')) {
-            $validated['portrait_image'] = $request->portrait_image_url;
-            $validated['cover_image'] = $request->portrait_image_url;
+        }
+        if ($request->hasFile('gallery_images_files')) {
+            $gallery = [];
+            foreach ($request->file('gallery_images_files') as $gFile) {
+                $gallery[] = '/storage/' . $gFile->store('people/gallery', 'public');
+            }
+            $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['portrait_image_url'], $validated['tags']);
+        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags']);
 
         $person = Person::create($validated);
 
@@ -123,9 +145,11 @@ class PersonController extends Controller
     public function edit($id)
     {
         $person = Person::with('tags')->findOrFail($id);
-        $selectedCityId = session('admin_city_id') ?: $person->city_id;
+        $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
+
+        $selectedCityId = $this->effectiveAdminCityId() ?: $person->city_id;
         $categories = Category::forCity($selectedCityId)->orderBy('name')->get();
-        $cities = City::where('is_active', true)->orderBy('name')->get();
+        $cities = $this->accessibleCities();
         $tags = Tag::forCity($selectedCityId)->orderBy('name')->get();
 
         return view('admin.people.edit', compact('person', 'categories', 'cities', 'tags', 'selectedCityId'));
@@ -134,48 +158,69 @@ class PersonController extends Controller
     public function update(Request $request, $id)
     {
         $person = Person::findOrFail($id);
+        $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
 
         $validated = $request->validate([
-            'name'                => ['required', 'string', 'max:255'],
-            'slug'                => ['nullable', 'string', 'max:255', 'unique:people,slug,' . $person->id],
-            'type'                => ['required', 'in:icon,rising,voice'],
-            'tagline'             => ['nullable', 'string', 'max:255'],
-            'bio'                 => ['nullable', 'string'],
-            'profession'          => ['nullable', 'string', 'max:255'],
-            'organization'        => ['nullable', 'string', 'max:255'],
-            'city_id'             => ['nullable', 'exists:cities,id'],
-            'category_id'         => ['nullable', 'exists:categories,id'],
-            'year'                => ['nullable', 'integer', 'min:2020', 'max:2050'],
-            'month'               => ['nullable', 'integer', 'min:1', 'max:12'],
-            'social_instagram'    => ['nullable', 'string', 'max:255'],
-            'social_linkedin'     => ['nullable', 'string', 'max:255'],
-            'website'             => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:people,slug,' . $person->id],
+            'type' => ['required', 'in:icon,rising,voice'],
+            'tagline' => ['nullable', 'string', 'max:255'],
+            'bio' => ['nullable', 'string'],
+            'profession' => ['nullable', 'string', 'max:255'],
+            'organization' => ['nullable', 'string', 'max:255'],
+            'city_id' => ['nullable', 'exists:cities,id'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'year' => ['nullable', 'integer', 'min:2020', 'max:2050'],
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'edition_number' => ['nullable', 'integer', 'min:1'],
+            'social_instagram' => ['nullable', 'string', 'max:255'],
+            'social_linkedin' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'string', 'max:255'],
             'portrait_image_file' => ['nullable', 'image', 'max:5120'],
-            'portrait_image_url'  => ['nullable', 'url'],
-            'is_featured'         => ['boolean'],
-            'status'              => ['required', 'in:draft,published'],
-            'sort_order'          => ['nullable', 'integer'],
-            'tags'                => ['nullable', 'array'],
-            'tags.*'              => ['exists:tags,id'],
+            'gallery_images_files' => ['nullable', 'array'],
+            'gallery_images_files.*' => ['image', 'max:5120'],
+            'is_featured' => ['boolean'],
+            'status' => ['required', 'in:draft,published'],
+            'sort_order' => ['nullable', 'integer'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['exists:tags,id'],
         ]);
 
-        if (session('admin_city_id')) {
-            $validated['city_id'] = session('admin_city_id');
+        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $person->city_id);
+
+        if (!Auth::user()->hasPermission('people.publish') && $validated['status'] === 'published' && $person->status !== 'published') {
+            $validated['status'] = $person->status ?: 'draft';
         }
 
-        $validated['slug'] = $validated['slug'] ? Str::slug($validated['slug']) : Str::slug($validated['name']);
+        $validated['slug'] = SlugGenerator::unique(
+            Person::class,
+            !empty($validated['slug']) ? $validated['slug'] : $validated['name'],
+            $person->id
+        );
+        if (isset($validated['bio'])) {
+            $validated['bio'] = HtmlSanitizer::clean($validated['bio']);
+        }
+        $validated['website'] = HtmlSanitizer::safeUrl($validated['website'] ?? null);
+        $validated['social_linkedin'] = HtmlSanitizer::safeUrl($validated['social_linkedin'] ?? null);
         $validated['is_featured'] = $request->boolean('is_featured');
 
         if ($request->hasFile('portrait_image_file')) {
             $path = $request->file('portrait_image_file')->store('people', 'public');
             $validated['portrait_image'] = '/storage/' . $path;
             $validated['cover_image'] = '/storage/' . $path;
-        } elseif ($request->filled('portrait_image_url')) {
-            $validated['portrait_image'] = $request->portrait_image_url;
-            $validated['cover_image'] = $request->portrait_image_url;
+        } elseif ($request->boolean('remove_portrait_image_file')) {
+            $validated['portrait_image'] = null;
+            $validated['cover_image'] = null;
+        }
+        if ($request->hasFile('gallery_images_files')) {
+            $gallery = is_array($person->gallery_images) ? $person->gallery_images : [];
+            foreach ($request->file('gallery_images_files') as $gFile) {
+                $gallery[] = '/storage/' . $gFile->store('people/gallery', 'public');
+            }
+            $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['portrait_image_url'], $validated['tags']);
+        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags']);
 
         $person->update($validated);
 
@@ -189,9 +234,85 @@ class PersonController extends Controller
     public function destroy($id)
     {
         $person = Person::findOrFail($id);
-        $person->tags()->detach();
+        $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
         $person->delete();
 
-        return redirect()->route('admin.people.index')->with('success', 'Profile deleted.');
+        return redirect()->route('admin.people.index')->with('success', 'Profile moved to trash.');
+    }
+
+    public function restore($id)
+    {
+        $person = Person::onlyTrashed()->findOrFail($id);
+        $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
+        $person->restore();
+
+        return redirect()->route('admin.people.index', ['trashed' => 1])->with('success', 'Profile restored.');
+    }
+
+    public function forceDestroy($id)
+    {
+        $person = Person::onlyTrashed()->findOrFail($id);
+        $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
+        $person->tags()->detach();
+        $person->forceDelete();
+
+        return redirect()->route('admin.people.index', ['trashed' => 1])->with('success', 'Profile permanently deleted.');
+    }
+
+    public function bulkAction(Request $request)
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'in:publish,draft,delete,restore,force_delete'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $action = $validated['action'];
+        $user = Auth::user();
+
+        if (in_array($action, ['delete', 'restore', 'force_delete'], true) && !$user->hasPermission('people.delete')) {
+            abort(403, 'You do not have permission to delete or restore profiles.');
+        }
+
+        if (in_array($action, ['publish', 'draft'], true) && !$user->hasPermission('people.publish')) {
+            abort(403, 'You do not have permission to publish or change status in bulk.');
+        }
+
+        $ids = $validated['ids'];
+        $allowed = $this->allowedCityIds();
+        $count = 0;
+
+        if ($action === 'restore') {
+            $query = Person::onlyTrashed()->whereIn('id', $ids);
+            if ($allowed !== null) {
+                $query->whereIn('city_id', $allowed);
+            }
+            $count = $query->restore();
+        } elseif ($action === 'force_delete') {
+            $query = Person::onlyTrashed()->whereIn('id', $ids);
+            if ($allowed !== null) {
+                $query->whereIn('city_id', $allowed);
+            }
+            foreach ($query->get() as $item) {
+                $item->tags()->detach();
+                $item->forceDelete();
+                $count++;
+            }
+        } elseif ($action === 'delete') {
+            $query = Person::whereIn('id', $ids);
+            if ($allowed !== null) {
+                $query->whereIn('city_id', $allowed);
+            }
+            $count = $query->delete();
+        } else {
+            $newStatus = $action === 'publish' ? 'published' : 'draft';
+            $query = Person::whereIn('id', $ids);
+            if ($allowed !== null) {
+                $query->whereIn('city_id', $allowed);
+            }
+            $count = $query->update(['status' => $newStatus]);
+        }
+
+        return back()->with('success', "Bulk action applied to {$count} profile(s).");
     }
 }

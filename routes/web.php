@@ -1,31 +1,33 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-// Frontend Controllers
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\DirectoryController;
+use App\Http\Controllers\Admin\ArticleController;
+use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CityController;
+use App\Http\Controllers\Admin\CitySectionController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MagazineEditionController;
+use App\Http\Controllers\Admin\NavigationController;
+use App\Http\Controllers\Admin\NominationController;
+use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\PersonController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\SubscriberController;
+use App\Http\Controllers\Admin\TagController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ArticleFrontendController;
-use App\Http\Controllers\MagazineFrontendController;
 use App\Http\Controllers\BrandFrontendController;
 use App\Http\Controllers\CityFrontendController;
-use App\Http\Controllers\SearchFrontendController;
-use App\Http\Controllers\PublicNominationController;
+use App\Http\Controllers\DirectoryController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MagazineFrontendController;
+use App\Http\Controllers\PageFrontendController;
 use App\Http\Controllers\PublicNewsletterController;
-
-// Admin Controllers
-use App\Http\Controllers\Admin\AuthController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\ArticleController;
-use App\Http\Controllers\Admin\PersonController;
-use App\Http\Controllers\Admin\NominationController;
-use App\Http\Controllers\Admin\CategoryController;
-use App\Http\Controllers\Admin\TagController;
-use App\Http\Controllers\Admin\CityController;
-use App\Http\Controllers\Admin\BrandController;
-use App\Http\Controllers\Admin\MagazineEditionController;
-use App\Http\Controllers\Admin\SubscriberController;
-use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\PublicNominationController;
+use App\Http\Controllers\SearchFrontendController;
+use Illuminate\Support\Facades\Route;
 
 // ── 1. MAIN HOMEPAGE: ALL-INDIA CITYICONS PORTAL ────────────────
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -48,15 +50,18 @@ Route::get('/policies/{slug?}', function ($slug = 'editorial') {
 // National Editorial Archives & Portals
 Route::get('/nominate', [PublicNominationController::class, 'cityNominate'])->name('nominate');
 Route::get('/stories', [ArticleFrontendController::class, 'stories'])->name('stories');
+Route::get('/category/{slug}', [ArticleFrontendController::class, 'category'])->name('category.show');
 Route::get('/icons', [DirectoryController::class, 'icons'])->name('icons');
 Route::get('/rising', [DirectoryController::class, 'rising'])->name('rising');
 Route::get('/the-list', [DirectoryController::class, 'theList'])->name('the-list');
 Route::get('/magazine', [MagazineFrontendController::class, 'index'])->name('magazine');
 Route::get('/featured-brands', [BrandFrontendController::class, 'index'])->name('brands');
+Route::get('/p/{slug}', [PageFrontendController::class, 'show'])->name('custom-page.show');
 
 Route::post('/nominate', [PublicNominationController::class, 'store'])->name('nominate.submit')->middleware('throttle:5,1');
 Route::post('/newsletter', [PublicNewsletterController::class, 'store'])->name('newsletter.submit')->middleware('throttle:10,1');
 Route::post('/subscribe', [PublicNewsletterController::class, 'store'])->name('subscribe.submit')->middleware('throttle:10,1');
+Route::get('/unsubscribe/{token}', [PublicNewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
 
 // ── 3. UNIVERSAL READERS (PERSON PROFILES & ARTICLES) ───────────
 Route::get('/person/{slug}', [DirectoryController::class, 'showPerson'])->name('person.show');
@@ -65,64 +70,158 @@ Route::get('/article', [ArticleFrontendController::class, 'show'])->name('articl
 Route::get('/article/{id}', [ArticleFrontendController::class, 'show'])->name('article.show');
 
 // ── 4. ADMIN PANEL ROUTES (Registered before dynamic /{city} wildcard) ──
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix('admin')->name('admin.')->group(function (): void {
     // Guest Auth
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.submit')->middleware('throttle:10,1');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Protected Admin Routes
-    Route::middleware(['admin'])->group(function () {
+    Route::middleware(['admin'])->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-        // City Switcher Workspace (Supports GET navigation links & POST forms/AJAX)
+        // City Switcher Workspace (Restricted internally to user's allowed cities)
         Route::match(['get', 'post'], '/switch-city/{id?}', [CityController::class, 'switchCity'])->name('switch-city');
 
-        // Articles & Stories
-        Route::resource('articles', ArticleController::class);
+        // Articles & Stories (Granular permission checks per operation)
+        Route::middleware(['permission:articles.view'])->get('/articles', [ArticleController::class, 'index'])->name('articles.index');
+        Route::middleware(['permission:articles.create'])->group(function (): void {
+            Route::get('/articles/create', [ArticleController::class, 'create'])->name('articles.create');
+            Route::post('/articles', [ArticleController::class, 'store'])->name('articles.store');
+        });
+        Route::middleware(['permission:articles.edit'])->group(function (): void {
+            Route::get('/articles/{article}', [ArticleController::class, 'show'])->name('articles.show');
+            Route::get('/articles/{article}/edit', [ArticleController::class, 'edit'])->name('articles.edit');
+            Route::put('/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
+            Route::patch('/articles/{article}', [ArticleController::class, 'update']);
+        });
+        Route::middleware(['permission:articles.delete'])->group(function (): void {
+            Route::post('/articles/{id}/restore', [ArticleController::class, 'restore'])->name('articles.restore');
+            Route::delete('/articles/{id}/force', [ArticleController::class, 'forceDestroy'])->name('articles.force-destroy');
+            Route::delete('/articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
+        });
+        Route::middleware(['permission:articles.publish,articles.delete'])->post('/articles/bulk', [ArticleController::class, 'bulkAction'])->name('articles.bulk');
 
-        // People Directory (Icons, Rising Stars)
-        Route::resource('people', PersonController::class);
+        // People Directory (Granular permission checks per operation)
+        Route::middleware(['permission:people.view'])->get('/people', [PersonController::class, 'index'])->name('people.index');
+        Route::middleware(['permission:people.create'])->group(function (): void {
+            Route::get('/people/create', [PersonController::class, 'create'])->name('people.create');
+            Route::post('/people', [PersonController::class, 'store'])->name('people.store');
+        });
+        Route::middleware(['permission:people.edit'])->group(function (): void {
+            Route::get('/people/{person}', [PersonController::class, 'show'])->name('people.show');
+            Route::get('/people/{person}/edit', [PersonController::class, 'edit'])->name('people.edit');
+            Route::put('/people/{person}', [PersonController::class, 'update'])->name('people.update');
+            Route::patch('/people/{person}', [PersonController::class, 'update']);
+        });
+        Route::middleware(['permission:people.delete'])->group(function (): void {
+            Route::post('/people/{id}/restore', [PersonController::class, 'restore'])->name('people.restore');
+            Route::delete('/people/{id}/force', [PersonController::class, 'forceDestroy'])->name('people.force-destroy');
+            Route::delete('/people/{person}', [PersonController::class, 'destroy'])->name('people.destroy');
+        });
+        Route::middleware(['permission:people.publish,people.delete'])->post('/people/bulk', [PersonController::class, 'bulkAction'])->name('people.bulk');
 
-        // Nominations
-        Route::get('/nominations', [NominationController::class, 'index'])->name('nominations.index');
-        Route::get('/nominations/{id}', [NominationController::class, 'show'])->name('nominations.show');
-        Route::post('/nominations/{id}/status', [NominationController::class, 'updateStatus'])->name('nominations.status');
-        Route::post('/nominations/{id}/convert', [NominationController::class, 'convertToPerson'])->name('nominations.convert');
-        Route::delete('/nominations/{id}', [NominationController::class, 'destroy'])->name('nominations.destroy');
+        // Nominations (Full CRUD + Editorial Workflow)
+        Route::middleware(['permission:nominations.manage'])->group(function (): void {
+            Route::get('/nominations/create', [NominationController::class, 'create'])->name('nominations.create');
+            Route::post('/nominations', [NominationController::class, 'store'])->name('nominations.store');
+            Route::get('/nominations/{id}/edit', [NominationController::class, 'edit'])->whereNumber('id')->name('nominations.edit');
+            Route::put('/nominations/{id}', [NominationController::class, 'update'])->whereNumber('id')->name('nominations.update');
+            Route::patch('/nominations/{id}', [NominationController::class, 'update'])->whereNumber('id');
+            Route::post('/nominations/{id}/status', [NominationController::class, 'updateStatus'])->whereNumber('id')->name('nominations.status');
+            Route::post('/nominations/{id}/convert', [NominationController::class, 'convertToPerson'])->whereNumber('id')->name('nominations.convert');
+            Route::delete('/nominations/{id}', [NominationController::class, 'destroy'])->whereNumber('id')->name('nominations.destroy');
+        });
+        Route::middleware(['permission:nominations.view'])->group(function (): void {
+            Route::get('/nominations', [NominationController::class, 'index'])->name('nominations.index');
+            Route::get('/nominations/{id}', [NominationController::class, 'show'])->whereNumber('id')->name('nominations.show');
+        });
 
         // Categories & Tags
-        Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
-        Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
-        Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
-        Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+        Route::middleware(['permission:categories.view'])->get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::middleware(['permission:categories.manage'])->group(function (): void {
+            Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+            Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
+            Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+        });
 
-        Route::get('/tags', [TagController::class, 'index'])->name('tags.index');
-        Route::post('/tags', [TagController::class, 'store'])->name('tags.store');
-        Route::delete('/tags/{id}', [TagController::class, 'destroy'])->name('tags.destroy');
-
-        // Cities (Full Edition Management)
-        Route::get('/cities', [CityController::class, 'index'])->name('cities.index');
-        Route::get('/cities/create', [CityController::class, 'create'])->name('cities.create');
-        Route::post('/cities', [CityController::class, 'store'])->name('cities.store');
-        Route::get('/cities/{id}/edit', [CityController::class, 'edit'])->name('cities.edit');
-        Route::put('/cities/{id}', [CityController::class, 'update'])->name('cities.update');
-        Route::delete('/cities/{id}', [CityController::class, 'destroy'])->name('cities.destroy');
+        Route::middleware(['permission:tags.view'])->get('/tags', [TagController::class, 'index'])->name('tags.index');
+        Route::middleware(['permission:tags.manage'])->group(function (): void {
+            Route::post('/tags', [TagController::class, 'store'])->name('tags.store');
+            Route::put('/tags/{id}', [TagController::class, 'update'])->name('tags.update');
+            Route::delete('/tags/{id}', [TagController::class, 'destroy'])->name('tags.destroy');
+        });
 
         // Brands (Featured Partners)
-        Route::resource('brands', BrandController::class);
+        Route::middleware(['permission:brands.view'])->get('/brands', [BrandController::class, 'index'])->name('brands.index');
+        Route::middleware(['permission:brands.manage'])->group(function (): void {
+            Route::resource('brands', BrandController::class)->except(['index']);
+        });
 
         // Magazine Editions
-        Route::resource('magazine-editions', MagazineEditionController::class);
+        Route::middleware(['permission:magazine.view'])->get('/magazine-editions', [MagazineEditionController::class, 'index'])->name('magazine-editions.index');
+        Route::middleware(['permission:magazine.manage'])->group(function (): void {
+            Route::resource('magazine-editions', MagazineEditionController::class)->except(['index']);
+        });
 
-        // Subscribers
-        Route::get('/subscribers', [SubscriberController::class, 'index'])->name('subscribers.index');
-        Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export');
-        Route::delete('/subscribers/{id}', [SubscriberController::class, 'destroy'])->name('subscribers.destroy');
+        // Subscribers (Full CRUD + Export + Toggle)
+        Route::middleware(['permission:subscribers.view'])->group(function (): void {
+            Route::get('/subscribers', [SubscriberController::class, 'index'])->name('subscribers.index');
+            Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export');
+        });
+        Route::middleware(['permission:subscribers.manage'])->group(function (): void {
+            Route::get('/subscribers/create', [SubscriberController::class, 'create'])->name('subscribers.create');
+            Route::post('/subscribers', [SubscriberController::class, 'store'])->name('subscribers.store');
+            Route::get('/subscribers/{id}/edit', [SubscriberController::class, 'edit'])->whereNumber('id')->name('subscribers.edit');
+            Route::put('/subscribers/{id}', [SubscriberController::class, 'update'])->whereNumber('id')->name('subscribers.update');
+            Route::patch('/subscribers/{id}', [SubscriberController::class, 'update'])->whereNumber('id');
+            Route::post('/subscribers/{id}/toggle', [SubscriberController::class, 'toggle'])->whereNumber('id')->name('subscribers.toggle');
+            Route::delete('/subscribers/{id}', [SubscriberController::class, 'destroy'])->whereNumber('id')->name('subscribers.destroy');
+        });
 
-        // Site Settings
-        Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
-        Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
+        // Cities Management (Add, Edit & Delete Cities)
+        Route::middleware(['permission:cities.manage'])->group(function (): void {
+            Route::get('/cities', [CityController::class, 'index'])->name('cities.index');
+            Route::get('/cities/create', [CityController::class, 'create'])->name('cities.create');
+            Route::post('/cities', [CityController::class, 'store'])->name('cities.store');
+            Route::get('/cities/{id}/edit', [CityController::class, 'edit'])->name('cities.edit');
+            Route::put('/cities/{id}', [CityController::class, 'update'])->name('cities.update');
+            Route::delete('/cities/{id}', [CityController::class, 'destroy'])->name('cities.destroy');
+        });
+
+        // Navigation & Menus
+        Route::middleware(['permission:navigation.manage'])->group(function (): void {
+            Route::get('/navigation', [NavigationController::class, 'index'])->name('navigation.index');
+            Route::post('/navigation', [NavigationController::class, 'store'])->name('navigation.store');
+            Route::put('/navigation/{id}', [NavigationController::class, 'update'])->name('navigation.update');
+            Route::post('/navigation/{id}/toggle', [NavigationController::class, 'toggle'])->name('navigation.toggle');
+            Route::post('/navigation/{id}/move', [NavigationController::class, 'move'])->name('navigation.move');
+            Route::delete('/navigation/{id}', [NavigationController::class, 'destroy'])->name('navigation.destroy');
+            Route::post('/navigation/cities-box', [NavigationController::class, 'updateCitiesBox'])->name('navigation.cities-box');
+        });
+
+        // Custom Pages & City Page Sections Builders
+        Route::middleware(['permission:pages.manage'])->group(function (): void {
+            Route::resource('pages', PageController::class)->except(['show']);
+        });
+        Route::middleware(['permission:city_sections.manage'])->group(function (): void {
+            Route::get('/city-sections', [CitySectionController::class, 'index'])->name('city-sections.index');
+            Route::post('/city-sections/{cityId}', [CitySectionController::class, 'update'])->name('city-sections.update');
+        });
+
+        // Roles & Team Access Controls
+        Route::middleware(['permission:roles.manage'])->group(function (): void {
+            Route::resource('roles', RoleController::class)->except(['show']);
+        });
+        Route::middleware(['permission:users.manage'])->group(function (): void {
+            Route::resource('users', UserController::class)->except(['show']);
+        });
+
+        // Site & Design Settings
+        Route::middleware(['permission:settings.manage'])->group(function (): void {
+            Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+            Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
+        });
     });
 });
 
@@ -132,20 +231,20 @@ Route::pattern('city', '[a-zA-Z0-9\-]+');
 Route::get('/{city}/icons', [DirectoryController::class, 'cityIcons'])->name('city.icons');
 Route::get('/{city}/rising', [DirectoryController::class, 'cityRising'])->name('city.rising');
 Route::get('/{city}/stories', [ArticleFrontendController::class, 'cityStories'])->name('city.stories');
+Route::get('/{city}/category/{slug}', [ArticleFrontendController::class, 'cityCategory'])->name('city.category.show');
 Route::get('/{city}/the-list', [DirectoryController::class, 'cityTheList'])->name('city.the-list');
 Route::get('/{city}/magazine', [MagazineFrontendController::class, 'cityMagazine'])->name('city.magazine');
 Route::get('/{city}/nominate', [PublicNominationController::class, 'cityNominate'])->name('city.nominate');
 Route::get('/{city}/featured-brands', [BrandFrontendController::class, 'cityBrands'])->name('city.brands');
-Route::get('/{city}/about', function ($city) {
-    $c = \App\Models\City::where('slug', strtolower($city))->where('is_active', true)->firstOrFail();
-    return view('pages.about', ['city' => $c, 'active' => 'about']);
-})->name('city.about');
+Route::get('/{city}/p/{slug}', [PageFrontendController::class, 'cityShow'])->name('city.custom-page.show');
 Route::get('/{city}/contact', function ($city) {
     $c = \App\Models\City::where('slug', strtolower($city))->where('is_active', true)->firstOrFail();
+
     return view('pages.contact', ['city' => $c, 'active' => 'contact']);
 })->name('city.contact');
 Route::get('/{city}/policies/{slug?}', function ($city, $slug = 'editorial') {
     $c = \App\Models\City::where('slug', strtolower($city))->where('is_active', true)->firstOrFail();
+
     return view('pages.policy', ['city' => $c, 'slug' => strtolower($slug)]);
 })->name('city.policy.show');
 Route::get('/{city}/dispatch', [ArticleFrontendController::class, 'cityInCity'])->name('city.dispatch');

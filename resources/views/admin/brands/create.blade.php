@@ -32,7 +32,9 @@
                 </div>
               </div>
               <input type="hidden" name="city_id" value="{{ $activeAdminCity->id }}">
-              <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+              @if($userHasAllCities ?? true)
+                <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+              @endif
             </div>
           @else
             <select id="city_id" name="city_id" class="form-control">
@@ -56,22 +58,23 @@
           <textarea id="description" name="description" rows="3" class="form-control" placeholder="Brief description of the brand partnership...">{{ old('description') }}</textarea>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="disclosure_text">Editorial Disclosure Notice *</label>
-          <input type="text" id="disclosure_text" name="disclosure_text" value="{{ old('disclosure_text', 'Official Heritage Partner') }}" required class="form-control" placeholder="e.g. Official Heritage Partner or Paid Collaboration">
-          <div class="form-text">Mandatory per CityIcons Editorial Policy (Page 20).</div>
+        <div style="display:grid; grid-template-columns:2fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label class="form-label" for="disclosure_text">Editorial Disclosure Notice *</label>
+            <input type="text" id="disclosure_text" name="disclosure_text" value="{{ old('disclosure_text', 'Official Heritage Partner') }}" required class="form-control" placeholder="e.g. Official Heritage Partner or Paid Collaboration">
+            <div class="form-text">Mandatory per CityIcons Editorial Policy (Page 20).</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="sort_order">Display Sort Order</label>
+            <input type="number" id="sort_order" name="sort_order" value="{{ old('sort_order', 0) }}" min="0" class="form-control">
+          </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-          <div class="form-group">
-            <label class="form-label" for="logo_image_file">Upload Logo</label>
-            <input type="file" id="logo_image_file" name="logo_image_file" accept="image/*" class="form-control">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="logo_image_url">Or Logo URL</label>
-            <input type="url" id="logo_image_url" name="logo_image_url" value="{{ old('logo_image_url') }}" class="form-control" placeholder="https://...">
-          </div>
-        </div>
+        <x-admin.image-upload
+          name="logo_image_file"
+          label="Upload Brand Logo"
+          helper="Upload a crisp transparent PNG, WebP, or JPG logo (max 2 MB)."
+        />
 
         <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:16px; display:flex; gap:24px;">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">

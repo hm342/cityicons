@@ -2,71 +2,65 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\MagazineEdition;
-use App\Models\City;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class MagazineEditionController extends Controller
 {
+    use ScopesToAllowedCities;
+
     public function index()
     {
-        $activeCityId = session('admin_city_id');
+        $activeCityId = $this->effectiveAdminCityId();
         $query = MagazineEdition::with('city')->orderBy('issue_number', 'desc');
-
-        if ($activeCityId) {
-            $query->where('city_id', $activeCityId);
-        }
-
+        $this->applyCityReadScope($query);
         $editions = $query->get();
+
         return view('admin.magazine-editions.index', compact('editions', 'activeCityId'));
     }
 
     public function create()
     {
-        $cities = City::where('is_active', true)->orderBy('name')->get();
-        $selectedCityId = session('admin_city_id');
+        $cities = $this->accessibleCities();
+        $selectedCityId = $this->effectiveAdminCityId();
+
         return view('admin.magazine-editions.create', compact('cities', 'selectedCityId'));
     }
 
     public function store(Request $request)
     {
-        $activeCityId = session('admin_city_id');
-        $cityId = $activeCityId ?: $request->input('city_id');
+        $cityId = $this->resolveSubmittedCityId($request->input('city_id'));
 
         $validated = $request->validate([
-            'city_id'          => [$activeCityId ? 'nullable' : 'required', 'exists:cities,id'],
-            'issue_number'     => [
+            'city_id' => [$cityId ? 'nullable' : 'required', 'exists:cities,id'],
+            'issue_number' => [
                 'required',
                 'integer',
-                Rule::unique('magazine_editions', 'issue_number')->where(function ($query) use ($cityId) {
-                    return $query->where('city_id', $cityId);
-                }),
+                Rule::unique('magazine_editions', 'issue_number')->where(fn ($query) => $query->where('city_id', $cityId)),
             ],
-            'title'            => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255'],
             'cover_image_file' => ['nullable', 'image', 'max:5120'],
-            'cover_image_url'  => ['nullable', 'url'],
-            'description'      => ['nullable', 'string'],
-            'published_date'   => ['nullable', 'date'],
-            'is_active'        => ['boolean'],
+            'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
+            'detected_page_count' => ['nullable', 'integer', 'min:1', 'max:2000'],
+            'generated_cover_data' => ['nullable', 'string'],
+            'description' => ['nullable', 'string'],
+            'published_date' => ['nullable', 'date'],
+            'is_active' => ['boolean'],
         ]);
 
         $validated['city_id'] = $cityId;
         $validated['is_active'] = $request->boolean('is_active');
 
-        if ($request->hasFile('cover_image_file')) {
-            $path = $request->file('cover_image_file')->store('magazine', 'public');
-            $validated['cover_image'] = '/storage/' . $path;
-        } elseif ($request->filled('cover_image_url')) {
-            $validated['cover_image'] = $request->cover_image_url;
-        }
-
-        unset($validated['cover_image_file'], $validated['cover_image_url']);
+        $this->processMedia($request, $validated);
 
         MagazineEdition::create($validated);
 
-        return redirect()->route('admin.magazine-editions.index')->with('success', 'Magazine edition published.');
+        return redirect()->route('admin.magazine-editions.index')->with('success', 'Magazine edition published and ready as interactive book.');
     }
 
     public function show($id)
@@ -77,32 +71,36 @@ class MagazineEditionController extends Controller
     public function edit($id)
     {
         $edition = MagazineEdition::with('city')->findOrFail($id);
-        $cities = City::where('is_active', true)->orderBy('name')->get();
+        $this->authorizeCityAccess($edition->city_id ? (int) $edition->city_id : null);
+
+        $cities = $this->accessibleCities();
         $selectedCityId = $edition->city_id;
+
         return view('admin.magazine-editions.edit', compact('edition', 'cities', 'selectedCityId'));
     }
 
     public function update(Request $request, $id)
     {
         $edition = MagazineEdition::findOrFail($id);
-        $activeCityId = session('admin_city_id');
-        $cityId = $activeCityId ?: ($request->input('city_id') ?: $edition->city_id);
+        $this->authorizeCityAccess($edition->city_id ? (int) $edition->city_id : null);
+
+        $cityId = $this->resolveSubmittedCityId($request->input('city_id') ?: $edition->city_id);
 
         $validated = $request->validate([
-            'city_id'          => ['nullable', 'exists:cities,id'],
-            'issue_number'     => [
+            'city_id' => ['nullable', 'exists:cities,id'],
+            'issue_number' => [
                 'required',
                 'integer',
-                Rule::unique('magazine_editions', 'issue_number')->where(function ($query) use ($cityId) {
-                    return $query->where('city_id', $cityId);
-                })->ignore($edition->id),
+                Rule::unique('magazine_editions', 'issue_number')->where(fn ($query) => $query->where('city_id', $cityId))->ignore($edition->id),
             ],
-            'title'            => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255'],
             'cover_image_file' => ['nullable', 'image', 'max:5120'],
-            'cover_image_url'  => ['nullable', 'url'],
-            'description'      => ['nullable', 'string'],
-            'published_date'   => ['nullable', 'date'],
-            'is_active'        => ['boolean'],
+            'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
+            'detected_page_count' => ['nullable', 'integer', 'min:1', 'max:2000'],
+            'generated_cover_data' => ['nullable', 'string'],
+            'description' => ['nullable', 'string'],
+            'published_date' => ['nullable', 'date'],
+            'is_active' => ['boolean'],
         ]);
 
         if ($cityId) {
@@ -111,14 +109,7 @@ class MagazineEditionController extends Controller
 
         $validated['is_active'] = $request->boolean('is_active');
 
-        if ($request->hasFile('cover_image_file')) {
-            $path = $request->file('cover_image_file')->store('magazine', 'public');
-            $validated['cover_image'] = '/storage/' . $path;
-        } elseif ($request->filled('cover_image_url')) {
-            $validated['cover_image'] = $request->cover_image_url;
-        }
-
-        unset($validated['cover_image_file'], $validated['cover_image_url']);
+        $this->processMedia($request, $validated, $edition);
 
         $edition->update($validated);
 
@@ -128,8 +119,91 @@ class MagazineEditionController extends Controller
     public function destroy($id)
     {
         $edition = MagazineEdition::findOrFail($id);
+        $this->authorizeCityAccess($edition->city_id ? (int) $edition->city_id : null);
         $edition->delete();
 
         return redirect()->route('admin.magazine-editions.index')->with('success', 'Magazine edition deleted.');
+    }
+
+    /**
+     * Handle cover artwork, PDF upload, automatic cover extraction, and page-count detection.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function processMedia(Request $request, array &$validated, ?MagazineEdition $existing = null): void
+    {
+        // 1. Cover artwork upload or removal
+        if ($request->hasFile('cover_image_file')) {
+            $path = $request->file('cover_image_file')->store('magazine', 'public');
+            $validated['cover_image'] = '/storage/' . $path;
+        } elseif ($request->boolean('remove_cover_image_file')) {
+            $validated['cover_image'] = null;
+        }
+
+        // 2. Magazine PDF upload -> direct flipbook source
+        if ($request->hasFile('pdf_file')) {
+            $pdfPath = $request->file('pdf_file')->store('magazine/pdfs', 'public');
+            $validated['pdf_path'] = '/storage/' . $pdfPath;
+
+            $detectedCount = (int) ($validated['detected_page_count'] ?? 0);
+            if ($detectedCount < 1) {
+                $detectedCount = $this->countPdfPages(Storage::disk('public')->path($pdfPath));
+            }
+            $validated['page_count'] = $detectedCount > 0 ? $detectedCount : null;
+
+            // Auto-assign cover artwork from Page 1 of the uploaded PDF when no explicit cover file was chosen
+            $hasCoverAlready = !empty($validated['cover_image']) || ($existing && !$request->boolean('remove_cover_image_file') && !empty($existing->cover_image));
+            if (!$hasCoverAlready && !empty($validated['generated_cover_data'])) {
+                $storedCover = $this->storeGeneratedCoverDataUrl((string) $validated['generated_cover_data']);
+                if ($storedCover) {
+                    $validated['cover_image'] = $storedCover;
+                }
+            }
+        } elseif ($request->boolean('remove_pdf_file')) {
+            $validated['pdf_path'] = null;
+            $validated['page_count'] = null;
+        } elseif (!empty($validated['detected_page_count'])) {
+            $validated['page_count'] = (int) $validated['detected_page_count'];
+        }
+
+        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['detected_page_count'], $validated['generated_cover_data']);
+    }
+
+    private function storeGeneratedCoverDataUrl(string $dataUrl): ?string
+    {
+        if (!preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/s', $dataUrl, $matches)) {
+            return null;
+        }
+
+        $binary = base64_decode($matches[2], true);
+        if ($binary === false || strlen($binary) > 5242880) {
+            return null;
+        }
+
+        $ext = $matches[1] === 'jpeg' ? 'jpg' : $matches[1];
+        $filename = 'magazine/cover_' . Str::random(24) . '.' . $ext;
+        Storage::disk('public')->put($filename, $binary);
+
+        return '/storage/' . $filename;
+    }
+
+    private function countPdfPages(string $absolutePath): int
+    {
+        if (!is_file($absolutePath) || !is_readable($absolutePath)) {
+            return 0;
+        }
+
+        $content = @file_get_contents($absolutePath);
+        if ($content === false) {
+            return 0;
+        }
+
+        if (preg_match_all('/\/Count\s+(\d+)/', $content, $counts) && !empty($counts[1])) {
+            return max(array_map('intval', $counts[1]));
+        }
+
+        $matches = preg_match_all('/\/Type\s*\/Page\b/', $content);
+
+        return is_int($matches) ? $matches : 0;
     }
 }

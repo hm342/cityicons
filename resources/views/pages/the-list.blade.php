@@ -19,7 +19,6 @@
 
       @if($isCity)
         <div class="rm-page-header">
-          <span class="section-head-title">{{ strtoupper($cName) }} · MONTHLY EDITORIAL ARCHIVE</span>
           <h1 class="rm-page-header-title">The List · {{ $cName }}</h1>
           <p class="rm-page-header-sub">A month in people and stories.</p>
           <p class="rm-page-header-desc">
@@ -28,8 +27,7 @@
         </div>
       @else
         <div class="editorial-page-header">
-          <div class="editorial-page-header__top">
-            <span class="vogue-rubric vogue-rubric--red">CITYICONS · MONTHLY EDITORIAL ARCHIVE</span>
+          <div class="editorial-page-header__top" style="justify-content:flex-end;">
             <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
               &larr; Back to All-India Home
             </a>
@@ -108,12 +106,6 @@
                     </div>
 
                     <div>
-                      <div class="post-share-inline">
-                        <span class="share-txt">Share &rarr;</span>
-                        <a href="https://api.whatsapp.com/send?text={{ urlencode($person->name . ' — ' . url('/person/' . ($person->slug ?: $person->id))) }}" target="_blank" rel="noopener" aria-label="Share on WhatsApp"><i class="fab fa-whatsapp"></i></a>
-                        <a href="https://facebook.com/sharer/sharer.php?u={{ urlencode(url('/person/' . ($person->slug ?: $person->id))) }}" target="_blank" rel="noopener" aria-label="Share on Facebook"><i class="fab fa-facebook-f"></i></a>
-                        <a href="https://twitter.com/intent/tweet?url={{ urlencode(url('/person/' . ($person->slug ?: $person->id))) }}" target="_blank" rel="noopener" aria-label="Share on X"><i class="fab fa-x-twitter"></i></a>
-                      </div>
                       <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="btn-pill">
                         View Profile
                       </a>

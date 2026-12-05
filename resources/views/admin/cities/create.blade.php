@@ -53,27 +53,56 @@
           </div>
         </div>
 
-        <!-- Hero Image -->
+        <!-- Hero Image (Local Upload Only) -->
         <div style="border-top:1px solid var(--border-color); padding-top:20px; margin-top:10px;">
           <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Hero Header Image</h3>
-
-          <div class="form-group">
-            <label class="form-label" for="hero_image_file">Upload Hero Image</label>
-            <input type="file" id="hero_image_file" name="hero_image_file" accept="image/*" class="form-control">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="hero_image_url">Or Direct Image Link</label>
-            <input type="url" id="hero_image_url" name="hero_image_url" value="{{ old('hero_image_url') }}" class="form-control" placeholder="https://images.unsplash.com/...">
-          </div>
+          <x-admin.image-upload
+            name="hero_image_file"
+            label="Upload City Hero Banner"
+            helper="Recommended 1600×900px JPG, PNG, or WebP from your computer."
+          />
         </div>
 
-        <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px;">
+        <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px; display:flex; flex-direction:column; gap:12px;">
           <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
             <input type="checkbox" name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
             <div>
               <strong style="font-size:13px;">Active City Edition</strong>
-              <div class="form-text" style="margin:0;">Make this edition accessible via navigation, subsite routes and city switcher</div>
+              <div class="form-text" style="margin:0;">Make this edition accessible via city routes and city switcher</div>
+            </div>
+          </label>
+
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+            <input type="checkbox" name="show_in_nav" value="1" {{ old('show_in_nav', true) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
+            <div>
+              <strong style="font-size:13px;">Show in Nav Cities Box</strong>
+              <div class="form-text" style="margin:0;">Include this city inside the bottom Cities Box of the full-screen navigation</div>
+            </div>
+          </label>
+
+          <div class="admin-grid-2" style="padding-top:8px;">
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+              <input type="checkbox" name="show_on_home" value="1" {{ old('show_on_home', false) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
+              <div>
+                <strong style="font-size:13px;">Feature Section on Homepage</strong>
+                <div class="form-text" style="margin:0;">Display this city's story section on the All-India homepage</div>
+              </div>
+            </label>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="home_layout">Homepage Section Layout</label>
+              <select id="home_layout" name="home_layout" class="form-control">
+                <option value="grid" {{ old('home_layout', 'grid') === 'grid' ? 'selected' : '' }}>Sticky Lead + 6-Story Grid</option>
+                <option value="cinema" {{ old('home_layout') === 'cinema' ? 'selected' : '' }}>Cinema Banner + Carousel</option>
+              </select>
+            </div>
+          </div>
+
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+            <input type="checkbox" name="is_flagship" value="1" {{ old('is_flagship', false) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
+            <div>
+              <strong style="font-size:13px;">Flagship City Edition</strong>
+              <div class="form-text" style="margin:0;">Mark as flagship edition across headers and footers</div>
             </div>
           </label>
         </div>

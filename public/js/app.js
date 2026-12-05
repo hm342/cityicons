@@ -19,13 +19,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchInput = document.getElementById('vogue-search-input');
   const searchResults = document.getElementById('vogue-search-results');
 
+  const subscribeModal = document.getElementById('ci-subscribe-modal');
+  const btnCloseSubscribe = document.getElementById('btn-close-subscribe');
+  const subscribeForm = document.getElementById('ci-subscribe-form');
+  const subscribeEmail = document.getElementById('ci-subscribe-email');
+  const subscribeSource = document.getElementById('ci-subscribe-source');
+  const subscribeFeedback = document.getElementById('ci-subscribe-feedback');
+  const btnToggleNavCities = document.getElementById('btn-toggle-nav-cities');
+  const navCitiesPanel = document.getElementById('ci-fs-cities-panel');
+
   function syncBodyScrollLock() {
     const drawerOpen = drawer?.classList.contains('open');
     const searchOpen = searchModal?.classList.contains('open');
-    document.body.style.overflow = (drawerOpen || searchOpen) ? 'hidden' : '';
+    const subscribeOpen = subscribeModal?.classList.contains('open');
+    document.body.style.overflow = (drawerOpen || searchOpen || subscribeOpen) ? 'hidden' : '';
   }
 
-  // ── 1. OFFCANVAS SLIDEOUT DRAWER ──────────────────────────────
+  // ── 1. FULL-SCREEN NAVIGATION SLIDEBAR & CITIES BOX ───────────
   function openDrawer() {
     if (!drawer || !overlay) return;
     drawer.classList.add('open');
@@ -51,7 +61,105 @@ document.addEventListener('DOMContentLoaded', () => {
   overlay?.addEventListener('click', () => closeDrawer(true));
 
   drawer?.querySelectorAll('a[href]').forEach((link) => {
-    link.addEventListener('click', () => closeDrawer(false));
+    link.addEventListener('click', (e) => {
+      const href = link.getAttribute('href') || '';
+      const hashIndex = href.indexOf('#');
+      if (hashIndex !== -1) {
+        try {
+          const parsed = new URL(link.href, window.location.href);
+          if (parsed.pathname.replace(/\/+$/, '') === window.location.pathname.replace(/\/+$/, '') && parsed.hash) {
+            const target = document.getElementById(parsed.hash.slice(1));
+            if (target) {
+              e.preventDefault();
+              closeDrawer(false);
+              setTimeout(() => {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                history.replaceState(null, '', parsed.hash);
+              }, 160);
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+      closeDrawer(false);
+    });
+  });
+
+  btnToggleNavCities?.addEventListener('click', () => {
+    if (!navCitiesPanel) return;
+    const isExpanded = btnToggleNavCities.getAttribute('aria-expanded') === 'true';
+    btnToggleNavCities.setAttribute('aria-expanded', isExpanded ? 'false' : 'true');
+    navCitiesPanel.classList.toggle('is-open', !isExpanded);
+  });
+
+  // ── 1B. SIMPLE SUBSCRIBE BOX MODAL ────────────────────────────
+  function openSubscribeModal(source = 'footer') {
+    if (!subscribeModal) return;
+    if (drawer?.classList.contains('open')) closeDrawer(false);
+    if (searchModal?.classList.contains('open')) closeSearch(false);
+    if (subscribeSource) subscribeSource.value = source;
+    if (subscribeFeedback) {
+      subscribeFeedback.textContent = '';
+      subscribeFeedback.className = 'ci-subscribe-feedback';
+    }
+    subscribeModal.classList.add('open');
+    subscribeModal.setAttribute('aria-hidden', 'false');
+    syncBodyScrollLock();
+    setTimeout(() => subscribeEmail?.focus(), 100);
+  }
+
+  function closeSubscribeModal() {
+    if (!subscribeModal || !subscribeModal.classList.contains('open')) return;
+    subscribeModal.classList.remove('open');
+    subscribeModal.setAttribute('aria-hidden', 'true');
+    syncBodyScrollLock();
+  }
+
+  document.querySelectorAll('[data-open-subscribe]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSubscribeModal(btn.getAttribute('data-subscribe-source') || 'footer');
+    });
+  });
+
+  btnCloseSubscribe?.addEventListener('click', closeSubscribeModal);
+  subscribeModal?.addEventListener('click', (e) => {
+    if (e.target === subscribeModal) closeSubscribeModal();
+  });
+
+  subscribeForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!subscribeEmail || !subscribeFeedback) return;
+    const submitBtn = document.getElementById('ci-subscribe-submit');
+    if (submitBtn) submitBtn.disabled = true;
+    subscribeFeedback.textContent = 'Subscribing...';
+    subscribeFeedback.className = 'ci-subscribe-feedback';
+
+    try {
+      const formData = new FormData(subscribeForm);
+      const res = await fetch(subscribeForm.action, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        subscribeFeedback.textContent = data.message || 'Subscribed! You will receive notifications when new stories are published.';
+        subscribeFeedback.className = 'ci-subscribe-feedback is-success';
+        subscribeForm.reset();
+      } else {
+        const errMsg = data?.errors?.email?.[0] || data?.message || 'Please enter a valid email address.';
+        subscribeFeedback.textContent = errMsg;
+        subscribeFeedback.className = 'ci-subscribe-feedback is-error';
+      }
+    } catch (_) {
+      subscribeForm.submit();
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   // ── 2. SEARCH MODAL & LIVE INSTANT SEARCH ─────────────────────
@@ -141,6 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── 3. GLOBAL KEYBOARD SHORTCUTS ──────────────────────────────
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (subscribeModal?.classList.contains('open')) closeSubscribeModal();
       if (searchModal?.classList.contains('open')) closeSearch(true);
       if (drawer?.classList.contains('open')) closeDrawer(true);
     }
@@ -159,6 +268,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   bindTrack('city-news-track', 'btn-strip-prev', 'btn-strip-next');
   bindTrack('ahmedabad-cinema-track', 'btn-ahmd-prev', 'btn-ahmd-next');
+  document.querySelectorAll('[data-track-prev]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.getAttribute('data-track-prev'))?.scrollBy({ left: -320, behavior: 'smooth' });
+    });
+  });
+  document.querySelectorAll('[data-track-next]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.getAttribute('data-track-next'))?.scrollBy({ left: 320, behavior: 'smooth' });
+    });
+  });
 
   // ── 5. CITY EDITION HERO SLIDER ───────────────────────────────
   const rmHero = document.getElementById('rm-hero-wrap') || document.querySelector('.rm-hero-wrap');

@@ -1,0 +1,488 @@
+(function () {
+  'use strict';
+
+  const PDFJS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const PAGEFLIP_SRC = 'https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js';
+
+  let libsPromise = null;
+  let activePageFlip = null;
+  let activePdfDoc = null;
+  let openToken = 0;
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === '1') return resolve();
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error('Failed to load ' + src)), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = () => {
+        script.dataset.loaded = '1';
+        resolve();
+      };
+      script.onerror = () => reject(new Error('Failed to load ' + src));
+      document.head.appendChild(script);
+    });
+  }
+
+  function ensureFlipbookLibs() {
+    if (libsPromise) return libsPromise;
+
+    libsPromise = Promise.all([
+      window.St && window.St.PageFlip ? Promise.resolve() : loadScript(PAGEFLIP_SRC),
+      window.pdfjsLib ? Promise.resolve() : loadScript(PDFJS_SRC),
+    ]).then(() => {
+      if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+      }
+    });
+
+    return libsPromise;
+  }
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function createHardCoverPage(meta) {
+    const page = document.createElement('div');
+    page.className = 'ci-book-page ci-book-page--hard ci-book-page--cover';
+    page.setAttribute('data-density', 'hard');
+
+    const inner = document.createElement('div');
+    inner.className = 'ci-book-cover-inner';
+
+    if (meta.coverUrl) {
+      const img = document.createElement('img');
+      img.src = meta.coverUrl;
+      img.alt = meta.title || 'Magazine Cover';
+      img.className = 'ci-book-cover-img';
+      img.draggable = false;
+      inner.appendChild(img);
+    } else {
+      const fallback = document.createElement('div');
+      fallback.className = 'ci-book-cover-fallback';
+      fallback.innerHTML =
+        `<span class="ci-book-cover-sub">${escapeHtml(meta.city || 'CITYICONS')}</span>` +
+        `<h3 class="ci-book-cover-heading">${escapeHtml(meta.title || 'CityIcons Edition')}</h3>` +
+        `<span class="ci-book-cover-sub">${escapeHtml(meta.date || '')}</span>`;
+      inner.appendChild(fallback);
+    }
+
+    const spineSheen = document.createElement('div');
+    spineSheen.className = 'ci-book-cover-spine';
+    inner.appendChild(spineSheen);
+
+    page.appendChild(inner);
+    return page;
+  }
+
+  function createBackCoverPage(meta) {
+    const page = document.createElement('div');
+    page.className = 'ci-book-page ci-book-page--hard ci-book-page--back';
+    page.setAttribute('data-density', 'hard');
+
+    page.innerHTML = `
+      <div class="ci-book-back-inner">
+        <div class="ci-book-back-brand">CITYICONS</div>
+        <h4 class="ci-book-back-title">${escapeHtml(meta.title || 'Curated Print & Digital Edition')}</h4>
+        <p class="ci-book-back-copy">Selected with purpose. Documented with responsibility.</p>
+        <div class="ci-book-back-foot">${escapeHtml(meta.city || '')}${meta.date ? ' · ' + escapeHtml(meta.date) : ''}</div>
+      </div>
+    `;
+    return page;
+  }
+
+  function createFallbackSpreadPages(meta) {
+    return [
+      {
+        head: `${meta.city || 'CityIcons'} · ${meta.date || ''}`,
+        title: "Editor's Foreword",
+        body:
+          meta.description ||
+          'Each volume documents people, craft legacies, and civic landmarks selected solely for demonstrable achievement.',
+        foot: '02',
+      },
+      {
+        head: 'Inside This Volume',
+        title: meta.title || 'Permanent City Archive',
+        body:
+          'Turn through curated features, verified profiles, heritage photography, and field interviews recorded across the edition.',
+        foot: '03',
+      },
+      {
+        head: 'Editorial Independence',
+        title: 'Selected With Purpose',
+        body:
+          'Editorial recognition on CityIcons cannot be purchased. Commercial features are clearly separated from independent selections.',
+        foot: '04',
+      },
+      {
+        head: meta.date || 'Archival Edition',
+        title: 'Archival Print Volume',
+        body:
+          'Upload a full PDF in the Admin Magazine manager to convert every magazine layout page directly into this interactive book.',
+        foot: '05',
+      },
+    ].map((item) => {
+      const page = document.createElement('div');
+      page.className = 'ci-book-page ci-book-page--editorial';
+      page.setAttribute('data-density', 'soft');
+      page.innerHTML = `
+        <div class="ci-book-sheet">
+          <div class="ci-book-sheet-top">
+            <span>${escapeHtml(item.head)}</span>
+            <span>CITYICONS</span>
+          </div>
+          <div class="ci-book-sheet-body">
+            <h3>${escapeHtml(item.title)}</h3>
+            <p>${escapeHtml(item.body)}</p>
+          </div>
+          <div class="ci-book-sheet-foot">
+            <span>${escapeHtml(meta.city || 'All-India')}</span>
+            <span>${escapeHtml(item.foot)}</span>
+          </div>
+        </div>
+      `;
+      return page;
+    });
+  }
+
+  function createPdfPageSlot(pageNumber) {
+    const page = document.createElement('div');
+    page.className = 'ci-book-page ci-book-page--pdf';
+    page.setAttribute('data-density', 'soft');
+    page.dataset.pdfPage = String(pageNumber);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'ci-book-pdf-wrap';
+    wrap.innerHTML = `
+      <div class="ci-book-pdf-loading">
+        <span>Page ${pageNumber}</span>
+      </div>
+      <canvas class="ci-book-pdf-canvas"></canvas>
+    `;
+    page.appendChild(wrap);
+    return page;
+  }
+
+  function cleanupActiveBook(modal) {
+    if (activePageFlip) {
+      try {
+        activePageFlip.destroy();
+      } catch (e) {}
+      activePageFlip = null;
+    }
+    if (activePdfDoc) {
+      try {
+        activePdfDoc.destroy();
+      } catch (e) {}
+      activePdfDoc = null;
+    }
+    const spineWrap = modal ? modal.querySelector('[data-modal-spine-wrap]') : null;
+    if (spineWrap) {
+      spineWrap.innerHTML =
+        '<div class="ci-flipbook-edges-left" aria-hidden="true"></div>' +
+        '<div class="ci-flipbook-book" data-modal-book-target></div>' +
+        '<div class="ci-flipbook-edges-right" aria-hidden="true"></div>' +
+        '<div class="ci-flipbook-center-gutter" aria-hidden="true"></div>';
+    }
+  }
+
+  function closeModal() {
+    const modal = document.getElementById('ciBookReaderModal');
+    if (!modal || modal.hidden) return;
+    openToken++;
+    modal.hidden = true;
+    modal.classList.remove('is-open');
+    document.body.style.overflow = '';
+    cleanupActiveBook(modal);
+  }
+
+  async function openBookInModal(triggerEl) {
+    const modal = document.getElementById('ciBookReaderModal');
+    if (!modal || !triggerEl) return;
+
+    if (modal.parentNode !== document.body) {
+      document.body.appendChild(modal);
+    }
+
+    const myToken = ++openToken;
+    cleanupActiveBook(modal);
+
+    const meta = {
+      pdfUrl: triggerEl.dataset.pdfUrl || '',
+      coverUrl: triggerEl.dataset.coverUrl || '',
+      title: triggerEl.dataset.title || 'CityIcons Magazine',
+      city: triggerEl.dataset.city || 'CityIcons',
+      issue: triggerEl.dataset.issue || '01',
+      date: triggerEl.dataset.date || '',
+      description: triggerEl.dataset.description || '',
+    };
+
+    const titleEl = modal.querySelector('[data-modal-title]');
+    const statusEl = modal.querySelector('[data-modal-status]');
+    const downloadEl = modal.querySelector('[data-modal-download]');
+    const stageEl = modal.querySelector('[data-modal-stage]');
+    const loaderEl = modal.querySelector('[data-modal-loader]');
+    const prevBtn = modal.querySelector('[data-modal-prev]');
+    const nextBtn = modal.querySelector('[data-modal-next]');
+
+    if (titleEl) titleEl.textContent = meta.title;
+    if (statusEl) statusEl.textContent = '';
+    if (downloadEl) {
+      if (meta.pdfUrl) {
+        downloadEl.href = meta.pdfUrl;
+        downloadEl.hidden = false;
+      } else {
+        downloadEl.hidden = true;
+      }
+    }
+    if (loaderEl) loaderEl.style.display = 'flex';
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = true;
+
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+
+    try {
+      await ensureFlipbookLibs();
+    } catch (err) {
+      if (loaderEl && myToken === openToken) {
+        loaderEl.innerHTML = '<span>Interactive reader unavailable offline.</span>';
+      }
+      return;
+    }
+
+    if (myToken !== openToken) return;
+
+    let pdfDoc = null;
+    const renderedPdfPages = new Set();
+    const renderingPdfPages = new Set();
+    const pages = [createHardCoverPage(meta)];
+
+    if (meta.pdfUrl && window.pdfjsLib) {
+      try {
+        pdfDoc = await window.pdfjsLib.getDocument(meta.pdfUrl).promise;
+        if (myToken !== openToken) {
+          pdfDoc.destroy();
+          return;
+        }
+        activePdfDoc = pdfDoc;
+        const totalPdfPages = pdfDoc.numPages;
+        const startPdfPage = totalPdfPages >= 4 ? 2 : 1;
+
+        for (let p = startPdfPage; p <= totalPdfPages; p++) {
+          pages.push(createPdfPageSlot(p));
+        }
+
+        if (pages.length % 2 === 1) {
+          pages.push(createBackCoverPage(meta));
+        }
+      } catch (e) {
+        pdfDoc = null;
+      }
+    }
+
+    if (myToken !== openToken) return;
+
+    if (!pdfDoc) {
+      createFallbackSpreadPages(meta).forEach((el) => pages.push(el));
+      pages.push(createBackCoverPage(meta));
+    }
+
+    const bookEl = modal.querySelector('[data-modal-book-target]');
+    if (!bookEl) return;
+    pages.forEach((p) => bookEl.appendChild(p));
+
+    const totalBookPages = pages.length;
+    const viewportW = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
+    const isNarrow = viewportW < 768 || (window.matchMedia && window.matchMedia('(max-width: 767px)').matches);
+    const startIdx = totalBookPages > 2 ? 1 : 0;
+
+    // Fit spread cleanly inside viewport height while maintaining ~3:4 editorial page proportion
+    const availH = Math.max(360, window.innerHeight - 140);
+    const pageH = Math.min(720, availH);
+    const pageW = Math.round(pageH * 0.745);
+
+    const pageFlip = new window.St.PageFlip(bookEl, {
+      width: Math.max(240, pageW),
+      height: Math.max(320, pageH),
+      size: 'stretch',
+      minWidth: 210,
+      maxWidth: 660,
+      minHeight: 280,
+      maxHeight: 880,
+      maxShadowOpacity: 0.5,
+      showCover: true,
+      usePortrait: isNarrow,
+      mobileScrollSupport: false,
+      drawShadow: true,
+      flippingTime: 680,
+      startPage: startIdx,
+    });
+
+    activePageFlip = pageFlip;
+    pageFlip.loadFromHTML(bookEl.querySelectorAll('.ci-book-page'));
+
+    async function renderPdfPageIndex(bookIdx) {
+      if (!pdfDoc || myToken !== openToken) return;
+      const slot = pages[bookIdx];
+      if (!slot || !slot.dataset.pdfPage) return;
+      const pdfPageNum = parseInt(slot.dataset.pdfPage, 10);
+      if (renderedPdfPages.has(pdfPageNum) || renderingPdfPages.has(pdfPageNum)) return;
+      renderingPdfPages.add(pdfPageNum);
+
+      try {
+        const pdfPage = await pdfDoc.getPage(pdfPageNum);
+        if (myToken !== openToken) return;
+        const viewport = pdfPage.getViewport({ scale: 1.75 });
+        const canvas = slot.querySelector('.ci-book-pdf-canvas');
+        const loadingBadge = slot.querySelector('.ci-book-pdf-loading');
+        if (!canvas) return;
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+        renderedPdfPages.add(pdfPageNum);
+        if (loadingBadge) loadingBadge.style.display = 'none';
+      } catch (err) {
+        // Ignore transient cancellation
+      } finally {
+        renderingPdfPages.delete(pdfPageNum);
+      }
+    }
+
+    function warmNearbyPages(centerIdx) {
+      if (!pdfDoc || myToken !== openToken) return;
+      [centerIdx, centerIdx + 1, centerIdx + 2, centerIdx + 3, centerIdx - 1, centerIdx - 2].forEach((idx) => {
+        if (idx >= 0 && idx < totalBookPages) renderPdfPageIndex(idx);
+      });
+
+      let cursor = 0;
+      const pump = () => {
+        if (myToken !== openToken || cursor >= totalBookPages) return;
+        renderPdfPageIndex(cursor++);
+        setTimeout(pump, 140);
+      };
+      setTimeout(pump, 260);
+    }
+
+    function syncModalUi(idx) {
+      if (myToken !== openToken) return;
+      const current = typeof idx === 'number' ? idx : pageFlip.getCurrentPageIndex();
+      const isCover = current === 0;
+      const isEnd = current >= totalBookPages - 1;
+
+      if (stageEl) {
+        stageEl.classList.toggle('is-closed-cover', isCover);
+        stageEl.classList.toggle('is-open-spread', !isCover);
+        const rightProgress = Math.max(0, Math.min(1, 1 - current / Math.max(1, totalBookPages - 1)));
+        const leftProgress = isCover ? 0 : Math.max(0.15, Math.min(1, current / Math.max(1, totalBookPages - 1)));
+        stageEl.style.setProperty('--ci-edge-right', Math.round(rightProgress * 12) + 'px');
+        stageEl.style.setProperty('--ci-edge-left', Math.round(leftProgress * 10) + 'px');
+      }
+
+      if (statusEl) {
+        if (isCover) {
+          statusEl.textContent = `Cover · 1 / ${totalBookPages}`;
+        } else if (window.innerWidth < 768 || isEnd) {
+          statusEl.textContent = `${current + 1} / ${totalBookPages}`;
+        } else {
+          const rightNum = Math.min(totalBookPages, current + 2);
+          statusEl.textContent = `${current + 1}–${rightNum} / ${totalBookPages}`;
+        }
+      }
+
+      if (prevBtn) prevBtn.disabled = isCover;
+      if (nextBtn) nextBtn.disabled = isEnd;
+      warmNearbyPages(current);
+    }
+
+    pageFlip.on('flip', (e) => syncModalUi(e.data));
+
+    if (prevBtn) prevBtn.onclick = () => pageFlip.flipPrev();
+    if (nextBtn) nextBtn.onclick = () => pageFlip.flipNext();
+
+    if (loaderEl) loaderEl.style.display = 'none';
+    syncModalUi(startIdx);
+  }
+
+  function bindGlobalReader() {
+    document.addEventListener('click', (e) => {
+      const bookBtn = e.target.closest('[data-open-book]');
+      if (bookBtn) {
+        e.preventDefault();
+        openBookInModal(bookBtn);
+        return;
+      }
+
+      const customTrigger = e.target.closest('[data-open-book-trigger]');
+      if (customTrigger) {
+        const target = document.querySelector(customTrigger.getAttribute('data-open-book-trigger'));
+        if (target) {
+          e.preventDefault();
+          openBookInModal(target);
+        }
+        return;
+      }
+
+      const siblingTrigger = e.target.closest('[data-open-book-sibling]');
+      if (siblingTrigger) {
+        const card = siblingTrigger.closest('[data-bookshelf-item]');
+        const target = card ? card.querySelector('[data-open-book]') : null;
+        if (target) {
+          e.preventDefault();
+          openBookInModal(target);
+        }
+        return;
+      }
+
+      if (e.target.closest('[data-book-modal-close]')) {
+        e.preventDefault();
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('ciBookReaderModal');
+      if (!modal || modal.hidden) return;
+      if (e.key === 'Escape') {
+        closeModal();
+      } else if (e.key === 'ArrowRight' && activePageFlip) {
+        activePageFlip.flipNext();
+      } else if (e.key === 'ArrowLeft' && activePageFlip) {
+        activePageFlip.flipPrev();
+      }
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (activePageFlip) {
+          try {
+            activePageFlip.update();
+          } catch (e) {}
+        }
+      }, 180);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindGlobalReader);
+  } else {
+    bindGlobalReader();
+  }
+})();

@@ -206,16 +206,12 @@
 
       @if($isCity)
         <div class="rm-page-header">
-          <span class="section-head-title">{{ strtoupper($cName) }} ICONS · POLICIES &amp; STANDARDS · SECTION {{ $current['num'] }}</span>
           <h1 class="rm-page-header-title">{{ $current['title'] }}</h1>
           <p class="rm-page-header-sub">Selected with purpose. Documented with responsibility.</p>
         </div>
       @else
         <div class="editorial-page-header">
-          <div class="editorial-page-header__top">
-            <span class="vogue-rubric vogue-rubric--red">
-              CITYICONS · POLICIES &amp; STANDARDS · SECTION {{ $current['num'] }}
-            </span>
+          <div class="editorial-page-header__top" style="justify-content:flex-end;">
             <a href="{{ $backUrl }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
               &larr; {{ $backLabel }}
             </a>

@@ -11,7 +11,7 @@ class Subscriber extends Model
 
     protected $fillable = [
         'city_id', 'email', 'name', 'source', 'is_active',
-        'subscribed_at', 'unsubscribed_at',
+        'unsubscribe_token', 'subscribed_at', 'unsubscribed_at',
     ];
 
     protected $casts = [

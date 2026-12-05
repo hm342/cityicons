@@ -2,82 +2,235 @@
 
 @php
   $hasCity = !empty($city);
-  $cSlug = $hasCity ? (is_object($city) ? $city->slug : (string)$city) : null;
+  $cSlug = $hasCity ? (is_object($city) ? $city->slug : (string) $city) : null;
   $cName = $hasCity ? (is_object($city) ? $city->name : ucfirst($cSlug)) : null;
-  $policyBase = $hasCity ? url('/' . $cSlug . '/policies') : url('/policies');
+
+  $navGroups = $siteNavigation ?? collect();
+  $filterScope = fn ($items) => collect($items)->filter(fn ($item) => $item->scope === 'all' || $item->scope === ($hasCity ? 'city' : 'national'));
+
+  $mainLinks = $hasCity
+      ? collect()
+      : \App\Support\EditorialLinks::permanentMainLinks($filterScope($navGroups->get('main', collect())));
+  $publicationLinks = \App\Support\EditorialLinks::permanentPublicationLinks(
+      $city,
+      $hasCity ? collect() : $filterScope($navGroups->get('publication', collect()))
+  );
+  $policyLinks = \App\Support\EditorialLinks::permanentPolicyLinks(
+      $city,
+      $filterScope($navGroups->get('policies', collect()))
+  );
+
+  // City editions use single-page section navigation driven by each city's active sections
+  $citySectionLinks = collect();
+  if ($hasCity) {
+      if (is_object($city)) {
+          $resolvedCitySections = \App\Support\PageSections::resolveCitySections($city);
+          $citySectionLinks = collect($resolvedCitySections)
+              ->filter(fn (array $s): bool => ($s['enabled'] ?? true) && ($s['show_in_nav'] ?? true))
+              ->map(fn (array $s): object => (object) [
+                  'label' => $s['nav_label'],
+                  'url' => url('/' . $cSlug) . $s['anchor'],
+                  'new_tab' => false,
+              ])->values();
+      }
+
+      if ($citySectionLinks->isEmpty()) {
+          $configuredSections = $navGroups->get('city_sections', collect());
+          if ($configuredSections->isNotEmpty()) {
+              $citySectionLinks = $configuredSections->map(function ($item) use ($cSlug, $cName) {
+                  $hash = ltrim((string) $item->target, '/');
+                  if (!str_starts_with($hash, '#')) {
+                      $hash = '#' . ltrim($hash, '#');
+                  }
+
+                  return (object) [
+                      'label' => str_ireplace(['{City}', '{city}'], $cName, (string) $item->label),
+                      'url' => url('/' . $cSlug) . $hash,
+                      'new_tab' => (bool) $item->open_in_new_tab,
+                  ];
+              });
+          } else {
+              $citySectionLinks = collect([
+                  (object) ['label' => 'Cover & Top Story', 'url' => url('/' . $cSlug) . '#sec-hero', 'new_tab' => false],
+                  (object) ['label' => 'Manifesto', 'url' => url('/' . $cSlug) . '#sec-manifesto', 'new_tab' => false],
+                  (object) ['label' => 'Featured Icons', 'url' => url('/' . $cSlug) . '#sec-featured-icons', 'new_tab' => false],
+                  (object) ['label' => 'Rising Talent', 'url' => url('/' . $cSlug) . '#sec-rising', 'new_tab' => false],
+                  (object) ['label' => 'Editorial Stories', 'url' => url('/' . $cSlug) . '#sec-stories', 'new_tab' => false],
+                  (object) ['label' => 'The List', 'url' => url('/' . $cSlug) . '#sec-the-list', 'new_tab' => false],
+                  (object) ['label' => 'Magazine', 'url' => url('/' . $cSlug) . '#sec-magazine', 'new_tab' => false],
+                  (object) ['label' => 'In ' . $cName, 'url' => url('/' . $cSlug) . '#sec-in-city', 'new_tab' => false],
+              ]);
+          }
+      }
+  }
+
+  $themeTone = $siteSettings['nav_theme_tone'] ?? 'black';
+  $accentColor = $siteSettings['nav_accent_color'] ?? '#B51622';
+  $showSearch = ($siteSettings['nav_show_search'] ?? '1') === '1';
+  $showCitiesBox = ($siteSettings['nav_show_cities_box'] ?? '1') === '1';
+  $citiesBoxTitle = $siteSettings['nav_cities_box_title'] ?? 'Explore Cities';
+  $followHandle = $siteSettings['nav_follow_handle'] ?? ($hasCity ? '/' . strtoupper($cSlug) . 'ICONS' : '@cityicons.in');
+  $contactEmail = $siteSettings['contact_email'] ?? 'editorial@cityicons.in';
+  $instagramUrl = $siteSettings['instagram_url'] ?? 'https://instagram.com/cityicons.in';
 @endphp
 
-<!-- ══ OFFCANVAS SLIDEOUT DRAWER (ADAPTIVE LIGHT / DARK) ══════════ -->
+<!-- ══ FULL-SCREEN NAVIGATION SLIDEBAR (BLACK / CHARCOAL THEME) ════ -->
 <div class="vogue-overlay" id="vogue-overlay"></div>
-<aside class="vogue-drawer" id="vogue-drawer" role="dialog" aria-modal="true" aria-label="Site Navigation" aria-hidden="true">
-  <button class="vogue-drawer__close" id="btn-close-drawer" aria-label="Close navigation menu">&times;</button>
+<aside
+  class="ci-fs-nav ci-fs-nav--{{ $themeTone === 'gray' ? 'gray' : 'black' }}"
+  id="vogue-drawer"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Site Navigation"
+  aria-hidden="true"
+  style="--ci-nav-accent: {{ $accentColor }};"
+>
+  <div class="ci-fs-nav__inner">
+    <!-- Top Header Strip -->
+    <div class="ci-fs-nav__topbar">
+      <div class="ci-fs-nav__brand">
+        @if($hasCity)
+          <x-city-logo :city="$city" theme="white" size="sm" />
+        @else
+          <a href="{{ url('/') }}" aria-label="{{ $siteSettings['site_name'] ?? 'CityIcons' }} Home" class="ci-fs-nav__logo-link">
+            <img src="{{ asset('images/logo-cityicons-white.png') }}" alt="{{ $siteSettings['site_name'] ?? 'CityIcons' }}" class="ci-fs-nav__logo-img">
+          </a>
+        @endif
+      </div>
 
-  <div style="margin-bottom:12px;">
-    @if($hasCity)
-      <x-city-logo :city="$city" theme="white" size="sm" />
-    @else
-      <a href="{{ url('/') }}" aria-label="CityIcons Home" style="display:inline-block;">
-        <img src="{{ asset('images/logo-cityicons.png') }}" alt="CityIcons" style="height:40px; width:auto; display:block; object-fit:contain;">
-      </a>
-    @endif
+      <button type="button" class="ci-fs-nav__close" id="btn-close-drawer" aria-label="Close navigation menu">
+        &times;
+      </button>
+    </div>
+
+    <!-- Main 2-Column Editorial Layout (Left fixed/scrollable, Right scrollable & animated) -->
+    <div class="ci-fs-nav__grid">
+
+      <!-- Left Column: Permanent Publication (About & Contact), All Permanent Policies, Follow -->
+      <div class="ci-fs-nav__left">
+        @if($hasCity)
+          <div class="ci-fs-nav__meta-block">
+            <div class="ci-fs-nav__meta-label">{{ strtoupper($cName) }} EDITION</div>
+            <ul class="ci-fs-nav__meta-list">
+              <li>
+                <a href="{{ url('/' . $cSlug) }}">{{ $cName }} Single Page</a>
+              </li>
+              <li>
+                <a href="{{ url('/') }}">All-India Portal</a>
+              </li>
+            </ul>
+          </div>
+        @endif
+
+        <div class="ci-fs-nav__meta-block">
+          <div class="ci-fs-nav__meta-label">PUBLICATION</div>
+          <ul class="ci-fs-nav__meta-list">
+            @foreach($publicationLinks as $item)
+              <li>
+                <a href="{{ $item->url }}" @if($item->new_tab) target="_blank" rel="noopener" @endif>
+                  {{ $item->label }}
+                </a>
+              </li>
+            @endforeach
+          </ul>
+        </div>
+
+        <div class="ci-fs-nav__meta-block">
+          <div class="ci-fs-nav__meta-label">POLICIES</div>
+          <ul class="ci-fs-nav__meta-list ci-fs-nav__meta-list--policies">
+            @foreach($policyLinks as $item)
+              <li>
+                <a href="{{ $item->url }}" @if($item->new_tab) target="_blank" rel="noopener" @endif>
+                  {{ $item->label }}
+                </a>
+              </li>
+            @endforeach
+          </ul>
+        </div>
+
+        <div class="ci-fs-nav__meta-block">
+          <div class="ci-fs-nav__meta-label">FOLLOW</div>
+          <ul class="ci-fs-nav__meta-list">
+            <li>
+              <a href="{{ $instagramUrl }}" target="_blank" rel="noopener">{{ $followHandle }}</a>
+            </li>
+            <li>
+              <a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right Column: Single-Page Section Nav (City) OR Main Display Links (National) -->
+      <div class="ci-fs-nav__right">
+        @if($hasCity)
+          <div style="font-size:0.72rem; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:rgba(255,255,255,0.48); margin-bottom:10px;">
+            {{ $cName }} Sections
+          </div>
+          <nav aria-label="{{ $cName }} Section Navigation">
+            <ul class="ci-fs-nav__main-list">
+              @foreach($citySectionLinks as $secItem)
+                <li class="ci-fs-nav__main-item" style="--item-index: {{ $loop->index }};">
+                  <a href="{{ $secItem->url }}" data-section-nav @if($secItem->new_tab) target="_blank" rel="noopener" @endif>
+                    <span>{{ $secItem->label }}</span>
+                    <span class="ci-fs-nav__item-arrow" aria-hidden="true">&rarr;</span>
+                  </a>
+                </li>
+              @endforeach
+            </ul>
+          </nav>
+        @else
+          <nav aria-label="Primary Editorial Navigation">
+            <ul class="ci-fs-nav__main-list">
+              @foreach($mainLinks as $item)
+                <li class="ci-fs-nav__main-item" style="--item-index: {{ $loop->index }};">
+                  <a href="{{ $item->url }}" @if($item->new_tab) target="_blank" rel="noopener" @endif>
+                    <span>{{ $item->label }}</span>
+                    <span class="ci-fs-nav__item-arrow" aria-hidden="true">&rarr;</span>
+                  </a>
+                </li>
+              @endforeach
+            </ul>
+          </nav>
+        @endif
+
+        @if($showSearch)
+          <form action="{{ url('/search') }}" method="GET" class="ci-fs-nav__search">
+            <input type="text" name="q" placeholder="Type here to search" aria-label="Search stories, categories, or cities" class="ci-fs-nav__search-input">
+            <button type="submit" class="ci-fs-nav__search-btn">SEARCH</button>
+          </form>
+        @endif
+
+        <!-- Bottom Admin-Controlled Cities Button & Box -->
+        @if($showCitiesBox && isset($navBoxCities) && $navBoxCities->isNotEmpty())
+          <div class="ci-fs-nav__cities-wrap" id="ci-fs-cities-wrap">
+            <button
+              type="button"
+              class="ci-fs-nav__cities-toggle"
+              id="btn-toggle-nav-cities"
+              aria-expanded="false"
+              aria-controls="ci-fs-cities-panel"
+            >
+              <span><i class="fas fa-location-dot" style="margin-right:8px;"></i>{{ $citiesBoxTitle }}</span>
+              <i class="fas fa-chevron-down ci-fs-nav__cities-chevron"></i>
+            </button>
+
+            <div class="ci-fs-nav__cities-box" id="ci-fs-cities-panel">
+              <div class="ci-fs-nav__cities-grid">
+                @foreach($navBoxCities as $cityItem)
+                  <a
+                    href="{{ url('/' . $cityItem->slug) }}"
+                    class="ci-fs-nav__city-btn {{ $cSlug === $cityItem->slug ? 'is-active' : '' }}"
+                  >
+                    {{ $cityItem->name }}
+                  </a>
+                @endforeach
+              </div>
+            </div>
+          </div>
+        @endif
+      </div>
+
+    </div>
   </div>
-
-  <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:4px;">
-    @if($hasCity)
-      {{ $cName }} Icons · {{ $cSlug === 'bhavnagar' ? 'Flagship Edition' : 'City Edition' }}
-    @else
-      CityIcons · All-India Editorial Network
-    @endif
-  </div>
-  <p style="font-family:var(--font-garamond); font-size:1rem; font-style:italic; color:{{ $hasCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin-bottom:20px;">
-    Selected with purpose. Documented with responsibility.
-  </p>
-
-  <!-- Main Navigation -->
-  <div class="vogue-drawer__title">{{ $hasCity ? $cName . ' Sections' : 'Editorial Portal' }}</div>
-  <ul class="vogue-drawer__menu">
-    <li><a href="{{ url('/') }}">All-India Home</a></li>
-    @if($hasCity)
-      <li><a href="{{ url('/' . $cSlug) }}" style="color:var(--vogue-red); font-weight:700;">{{ $cName }} Home</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/icons') }}">Icons Directory</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/rising') }}">Rising Talent</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/stories') }}">Editorial Stories</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/the-list') }}">The List</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/magazine') }}">Magazine Archive</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/in-' . $cSlug) }}">In {{ $cName }}</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/featured-brands') }}">Featured Brands</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/about') }}">About {{ $cName }} Icons</a></li>
-      <li><a href="{{ url('/' . $cSlug . '/nominate') }}" style="color:var(--vogue-red); font-weight:700;">Nominate a Story</a></li>
-    @else
-      <li><a href="{{ url('/stories') }}">All Stories</a></li>
-      <li><a href="{{ url('/search') }}">Search Archive</a></li>
-      <li><a href="{{ url('/about') }}">About CityIcons</a></li>
-      <li><a href="{{ url('/contact') }}">Contact Editorial Desk</a></li>
-      <li><a href="{{ url('/nominate') }}" style="color:var(--vogue-red); font-weight:700;">Nominate a Story</a></li>
-    @endif
-  </ul>
-
-  <!-- City Editions Directory -->
-  <div class="vogue-drawer__title">City Editions</div>
-  <div class="vogue-drawer__city-grid" id="drawer-cities-grid">
-    @foreach($navCities ?? [] as $cityItem)
-      @php
-        $ciSlug = is_object($cityItem) ? $cityItem->slug : (is_array($cityItem) ? ($cityItem['slug'] ?? '') : (string)$cityItem);
-        $ciName = is_object($cityItem) ? $cityItem->name : (is_array($cityItem) ? ($cityItem['name'] ?? ucfirst($ciSlug)) : ucfirst($ciSlug));
-      @endphp
-      <a href="{{ url('/' . $ciSlug) }}" class="vogue-drawer__city-chip" style="{{ $cSlug === $ciSlug ? 'border-color:var(--vogue-red); color:var(--vogue-red); font-weight:700;' : '' }}">
-        {{ $ciName }}
-      </a>
-    @endforeach
-  </div>
-
-  <!-- Editorial Policies -->
-  <div class="vogue-drawer__title" style="margin-top:24px;">Standards &amp; Policies</div>
-  <ul style="list-style:none; font-size:0.75rem; line-height:2.2; text-transform:uppercase; letter-spacing:0.06em; font-weight:600; color:{{ $hasCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }};">
-    <li><a href="{{ $policyBase . '/editorial' }}">Editorial Policy</a></li>
-    <li><a href="{{ $policyBase . '/selection' }}">Selection Policy</a></li>
-    <li><a href="{{ $policyBase . '/fact-checking' }}">Fact-Checking Policy</a></li>
-    <li><a href="{{ $policyBase . '/paid-content' }}">Commercial Disclosures</a></li>
-    <li><a href="{{ $hasCity ? url('/' . $cSlug . '/contact') : url('/contact') }}">Contact &amp; Submissions</a></li>
-  </ul>
 </aside>

@@ -14,8 +14,7 @@ return new class extends Migration
     public function up(): void
     {
         $hasIndex = function ($table, $indexName) {
-            $indexes = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = '{$indexName}'");
-            return !empty($indexes);
+            return Schema::hasIndex($table, $indexName);
         };
 
         Schema::table('articles', function (Blueprint $table) use ($hasIndex) {
@@ -76,8 +75,7 @@ return new class extends Migration
     public function down(): void
     {
         $hasIndex = function ($table, $indexName) {
-            $indexes = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = '{$indexName}'");
-            return !empty($indexes);
+            return Schema::hasIndex($table, $indexName);
         };
 
         Schema::table('articles', function (Blueprint $table) use ($hasIndex) {

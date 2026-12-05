@@ -2,22 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\City;
 use App\Models\Article;
-use App\Models\Person;
-use App\Models\Brand;
+use App\Models\City;
 use App\Models\MagazineEdition;
+use App\Models\Person;
+use App\Support\PageSections;
 
 class CityFrontendController extends Controller
 {
     /**
-     * Display the City Home Page (Matching PDF Pages 4, 5, 6 Editorial Blueprint).
+     * Display the City Home Page driven strictly by isolated city data & per-city section configuration.
      */
     public function show($slug)
     {
         $city = City::where('slug', strtolower($slug))->where('is_active', true)->firstOrFail();
         $cityId = $city->slug;
         $cityName = $city->name;
+        $citySections = PageSections::resolveCitySections($city);
 
         // 1. Hero Slides (Up to 3 featured articles strictly for this city)
         $heroSlides = Article::with(['category', 'tags', 'city'])
@@ -45,7 +46,7 @@ class CityFrontendController extends Controller
         $featuredIcons = Person::with(['category', 'city'])
             ->published()
             ->where('city_id', $city->id)
-            ->where(function ($q) {
+            ->where(function ($q): void {
                 $q->where('type', 'icon')->orWhereNull('type');
             })
             ->orderBy('sort_order')
@@ -68,7 +69,7 @@ class CityFrontendController extends Controller
         $stories = Article::with(['category', 'tags', 'city'])
             ->published()
             ->where('city_id', $city->id)
-            ->when(!empty($excludeArticleIds), fn($q) => $q->whereNotIn('id', $excludeArticleIds))
+            ->when(!empty($excludeArticleIds), fn ($q) => $q->whereNotIn('id', $excludeArticleIds))
             ->latest()
             ->take(5)
             ->get();
@@ -81,18 +82,22 @@ class CityFrontendController extends Controller
             ->take(6)
             ->get();
 
-        // 6. Magazine Edition (Strict city-scoped digital magazine)
-        $magazine = MagazineEdition::where('is_active', true)
+        // 6. Magazine Editions (Strict city-scoped single rack: up to 3 latest editions)
+        $magazineRack = MagazineEdition::with('city')
+            ->where('is_active', true)
             ->where('city_id', $city->id)
             ->orderBy('issue_number', 'desc')
             ->latest()
-            ->first();
+            ->take(3)
+            ->get();
 
-        // 7. In [City] (Strict city events/culture/dispatch, falling back only to other articles of this same city)
+        $magazine = $magazineRack->first();
+
+        // 7. In [City] (Strict city events/culture/dispatch)
         $inCityStories = Article::with(['category', 'tags', 'city'])
             ->published()
             ->where('city_id', $city->id)
-            ->whereHas('category', function ($q) {
+            ->whereHas('category', function ($q): void {
                 $q->whereIn('slug', ['events', 'culture', 'places', 'dispatch', 'in-city']);
             })
             ->latest()
@@ -110,19 +115,11 @@ class CityFrontendController extends Controller
             $inCityStories = $inCityStories->concat($moreInCity);
         }
 
-        // 8. Featured Brands (City brands or nationwide partner brands)
-        $brands = Brand::where('is_active', true)
-            ->where(function ($q) use ($city) {
-                $q->where('city_id', $city->id)->orWhereNull('city_id');
-            })
-            ->orderBy('sort_order')
-            ->take(4)
-            ->get();
-
         return view('city', compact(
             'city',
             'cityId',
             'cityName',
+            'citySections',
             'heroArticle',
             'heroSlides',
             'featuredIcons',
@@ -130,8 +127,8 @@ class CityFrontendController extends Controller
             'stories',
             'listPeople',
             'magazine',
-            'inCityStories',
-            'brands'
+            'magazineRack',
+            'inCityStories'
         ));
     }
 }

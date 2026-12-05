@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 class AdminMiddleware
 {
     /**
-     * Handle an incoming request.
+     * Handle an incoming admin request and enforce assigned city-edition workspace scoping.
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -21,6 +21,18 @@ class AdminMiddleware
         $user = Auth::user();
         if (!$user->canAccessAdmin()) {
             abort(403, 'Unauthorized access to CityIcons administration.');
+        }
+
+        if (!$user->hasAllCitiesAccess()) {
+            $allowedCityIds = $user->allowedCityIds() ?? [];
+            if (empty($allowedCityIds)) {
+                abort(403, 'No city editions are currently assigned to your account. Contact a Super Admin.');
+            }
+
+            $sessionCityId = session('admin_city_id');
+            if (!$sessionCityId || !in_array((int) $sessionCityId, $allowedCityIds, true)) {
+                session(['admin_city_id' => $allowedCityIds[0]]);
+            }
         }
 
         return $next($request);

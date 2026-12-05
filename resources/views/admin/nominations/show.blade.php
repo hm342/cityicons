@@ -42,12 +42,17 @@
         </div>
 
         @if($nomination->nominee_website)
+          @php $safeNomineeUrl = \App\Support\HtmlSanitizer::safeUrl($nomination->nominee_website); @endphp
           <div style="margin-bottom:24px;">
             <strong style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Website / Social Link:</strong>
             <div style="margin-top:4px;">
-              <a href="{{ $nomination->nominee_website }}" target="_blank" style="color:var(--primary); font-weight:600;">
-                {{ $nomination->nominee_website }} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;"></i>
-              </a>
+              @if($safeNomineeUrl)
+                <a href="{{ $safeNomineeUrl }}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600;">
+                  {{ $nomination->nominee_website }} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;"></i>
+                </a>
+              @else
+                <span style="color:var(--text-muted);">{{ $nomination->nominee_website }}</span>
+              @endif
             </div>
           </div>
         @endif
@@ -106,7 +111,9 @@
 
     <!-- Right Column: Status & Conversion Workflow -->
     <div>
+      @php $canManageNom = Auth::user() && Auth::user()->hasPermission('nominations.manage'); @endphp
       
+      @if($canManageNom)
       <!-- One-Click Convert to Profile -->
       <div class="card" style="border:2px solid var(--primary); background:#fffdfd;">
         <h2 class="card-title" style="color:var(--primary); margin-bottom:10px;">
@@ -173,20 +180,34 @@
           </button>
         </form>
 
-        <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <a href="{{ route('admin.nominations.index') }}" class="btn btn-secondary btn-sm">
             <i class="fa-solid fa-arrow-left"></i> Back to Inbox
           </a>
 
-          <form action="{{ route('admin.nominations.destroy', $nomination->id) }}" method="POST" onsubmit="return confirm('Permanently delete this nomination?');">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="btn btn-danger btn-sm">
-              <i class="fa-solid fa-trash"></i> Delete
-            </button>
-          </form>
+          @if($canManageNom)
+            <div style="display:flex; gap:8px; align-items:center;">
+              <a href="{{ route('admin.nominations.edit', $nomination->id) }}" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-pen-to-square"></i> Edit Details
+              </a>
+              <form action="{{ route('admin.nominations.destroy', $nomination->id) }}" method="POST" onsubmit="return confirm('Permanently delete this nomination?');">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn-danger btn-sm">
+                  <i class="fa-solid fa-trash"></i> Delete
+                </button>
+              </form>
+            </div>
+          @endif
         </div>
       </div>
+      @else
+        <div class="card">
+          <a href="{{ route('admin.nominations.index') }}" class="btn btn-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back to Inbox
+          </a>
+        </div>
+      @endif
 
     </div>
 

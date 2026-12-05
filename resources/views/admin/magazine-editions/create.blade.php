@@ -27,7 +27,9 @@
                 </div>
               </div>
               <input type="hidden" name="city_id" value="{{ $activeAdminCity->id }}">
-              <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+              @if($userHasAllCities ?? true)
+                <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+              @endif
             </div>
           @else
             <select id="city_id" name="city_id" required class="form-control">
@@ -62,19 +64,15 @@
           <textarea id="description" name="description" rows="4" class="form-control" placeholder="Describe the focus, cover stars, and editorial narrative of this issue...">{{ old('description') }}</textarea>
         </div>
 
-        <!-- Cover Image -->
+        <!-- Cover Image & PDF Book Upload -->
         <div style="border-top:1px solid var(--border-color); padding-top:20px; margin-top:10px;">
-          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Print Cover Artwork</h3>
-
-          <div class="form-group">
-            <label class="form-label" for="cover_image_file">Upload Cover File</label>
-            <input type="file" id="cover_image_file" name="cover_image_file" accept="image/*" class="form-control">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="cover_image_url">Or Direct Image Link</label>
-            <input type="url" id="cover_image_url" name="cover_image_url" value="{{ old('cover_image_url') }}" class="form-control" placeholder="https://images.unsplash.com/...">
-          </div>
+          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Book PDF &amp; Cover Artwork</h3>
+          <x-admin.pdf-book-upload />
+          <x-admin.image-upload
+            name="cover_image_file"
+            label="Custom Cover Artwork (Optional if PDF Page 1 is cover)"
+            helper="Upload portrait cover artwork (max 5 MB), or leave empty to extract Page 1 of your uploaded PDF automatically."
+          />
         </div>
 
         <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px;">

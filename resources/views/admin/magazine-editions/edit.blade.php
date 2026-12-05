@@ -28,7 +28,9 @@
                 </div>
               </div>
               <input type="hidden" name="city_id" value="{{ $activeAdminCity->id }}">
-              <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+              @if($userHasAllCities ?? true)
+                <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
+              @endif
             </div>
           @else
             <select id="city_id" name="city_id" required class="form-control">
@@ -63,25 +65,16 @@
           <textarea id="description" name="description" rows="4" class="form-control">{{ old('description', $edition->description) }}</textarea>
         </div>
 
-        <!-- Cover Image -->
+        <!-- Cover Image & PDF Book Upload -->
         <div style="border-top:1px solid var(--border-color); padding-top:20px; margin-top:10px;">
-          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Print Cover Artwork</h3>
-
-          @if($edition->cover_image)
-            <div style="margin-bottom:14px;">
-              <img src="{{ $edition->cover_image }}" alt="" style="width:120px; height:160px; object-fit:cover; border-radius:4px; box-shadow:0 3px 8px rgba(0,0,0,0.2);">
-            </div>
-          @endif
-
-          <div class="form-group">
-            <label class="form-label" for="cover_image_file">Replace with Cover File</label>
-            <input type="file" id="cover_image_file" name="cover_image_file" accept="image/*" class="form-control">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="cover_image_url">Or Direct Image Link</label>
-            <input type="url" id="cover_image_url" name="cover_image_url" value="{{ old('cover_image_url', $edition->cover_image) }}" class="form-control">
-          </div>
+          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Book PDF &amp; Cover Artwork</h3>
+          <x-admin.pdf-book-upload :existingPdf="$edition->pdf_path" :existingPageCount="$edition->page_count" />
+          <x-admin.image-upload
+            name="cover_image_file"
+            label="Replace Magazine Cover (Optional)"
+            :currentImage="$edition->cover_image"
+            helper="Upload a custom cover JPG/PNG/WebP (max 5 MB), or upload a PDF above to auto-extract Page 1."
+          />
         </div>
 
         <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px;">

@@ -12,9 +12,16 @@
           Subscribers who have opted in for CityIcons weekly dispatches and issue releases.
         </div>
       </div>
-      <a href="{{ route('admin.subscribers.export') }}" class="btn btn-dark" data-no-pjax download>
-        <i class="fa-solid fa-file-csv"></i> Export to CSV
-      </a>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        @if(Auth::user() && Auth::user()->hasPermission('subscribers.manage'))
+          <a href="{{ route('admin.subscribers.create') }}" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-plus"></i> Add Subscriber
+          </a>
+        @endif
+        <a href="{{ route('admin.subscribers.export') }}" class="btn btn-dark btn-sm" data-no-pjax download>
+          <i class="fa-solid fa-file-csv"></i> Export to CSV
+        </a>
+      </div>
     </div>
 
     <!-- Filters & Search -->
@@ -23,10 +30,11 @@
       
       <select name="source" class="form-control" style="width:180px;">
         <option value="">All Sources</option>
+        <option value="homepage" {{ request('source') === 'homepage' ? 'selected' : '' }}>Homepage / Header</option>
         <option value="footer" {{ request('source') === 'footer' ? 'selected' : '' }}>Footer Signup</option>
-        <option value="homepage" {{ request('source') === 'homepage' ? 'selected' : '' }}>Homepage Strip</option>
         <option value="article" {{ request('source') === 'article' ? 'selected' : '' }}>Article Reader</option>
         <option value="nominate" {{ request('source') === 'nominate' ? 'selected' : '' }}>Nomination Opt-in</option>
+        <option value="other" {{ request('source') === 'other' ? 'selected' : '' }}>Manual / Other</option>
       </select>
 
       <button type="submit" class="btn btn-dark">
@@ -88,19 +96,30 @@
                   <span class="badge badge-warning">Unsubscribed</span>
                 @endif
               </td>
-              <td style="text-align:right;">
-                <form action="{{ route('admin.subscribers.destroy', $sub->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Remove subscriber?');">
-                  @csrf
-                  @method('DELETE')
-                  <button type="submit" class="btn btn-danger btn-sm" title="Remove">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                </form>
+              <td style="text-align:right; white-space:nowrap;">
+                @if(Auth::user() && Auth::user()->hasPermission('subscribers.manage'))
+                  <form action="{{ route('admin.subscribers.toggle', $sub->id) }}" method="POST" style="display:inline;">
+                    @csrf
+                    <button type="submit" class="btn btn-secondary btn-sm" title="{{ $sub->is_active ? 'Unsubscribe' : 'Reactivate' }}">
+                      <i class="fa-solid {{ $sub->is_active ? 'fa-pause' : 'fa-play' }}"></i>
+                    </button>
+                  </form>
+                  <a href="{{ route('admin.subscribers.edit', $sub->id) }}" class="btn btn-secondary btn-sm" title="Edit">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </a>
+                  <form action="{{ route('admin.subscribers.destroy', $sub->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Remove subscriber?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger btn-sm" title="Remove">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                @endif
               </td>
             </tr>
           @empty
             <tr>
-              <td colspan="6" style="text-align:center; padding:40px; color:var(--text-muted);">
+              <td colspan="7" style="text-align:center; padding:40px; color:var(--text-muted);">
                 No subscribers recorded yet.
               </td>
             </tr>

@@ -20,7 +20,6 @@
 
       @if($isCity)
         <div class="rm-page-header">
-          <span class="section-head-title">{{ strtoupper($cName) }} RISING · {{ $isFlagship ? 'FLAGSHIP ARCHIVE' : 'CITY EDITION' }}</span>
           <h1 class="rm-page-header-title">{{ $cName }} Rising</h1>
           <p class="rm-page-header-sub">The names building what comes next.</p>
           <p class="rm-page-header-desc">
@@ -32,8 +31,7 @@
         </div>
       @else
         <div class="editorial-page-header">
-          <div class="editorial-page-header__top">
-            <span class="vogue-rubric vogue-rubric--red">CITYICONS · ALL-INDIA RISING TALENT</span>
+          <div class="editorial-page-header__top" style="justify-content:flex-end;">
             <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
               &larr; Back to All-India Home
             </a>

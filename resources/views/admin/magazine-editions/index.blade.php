@@ -3,6 +3,7 @@
 @section('header_title', 'Magazine Editions & Print Archival')
 
 @section('content')
+  @php $canManageMagazine = Auth::user() && Auth::user()->hasPermission('magazine.manage'); @endphp
 
   <div class="card">
     <div class="card-header">
@@ -12,9 +13,11 @@
           Manage print editions, cover art, and issue descriptions featured in the Magazine showcase.
         </div>
       </div>
-      <a href="{{ route('admin.magazine-editions.create') }}" class="btn btn-primary">
-        <i class="fa-solid fa-plus"></i> Release New Issue
-      </a>
+      @if($canManageMagazine)
+        <a href="{{ route('admin.magazine-editions.create') }}" class="btn btn-primary">
+          <i class="fa-solid fa-plus"></i> Release New Issue
+        </a>
+      @endif
     </div>
 
     <div class="table-responsive">
@@ -46,6 +49,11 @@
                 <span class="badge" style="background:#111; color:#fff; font-size:10px; margin-bottom:4px;">
                   ISSUE #{{ str_pad($ed->issue_number, 2, '0', STR_PAD_LEFT) }}
                 </span>
+                @if($ed->pdf_path)
+                  <span class="badge badge-info" style="font-size:10px; margin-bottom:4px;">
+                    <i class="fa-solid fa-book-open"></i> PDF Flipbook{{ $ed->page_count ? ' · ' . $ed->page_count . ' Pages' : '' }}
+                  </span>
+                @endif
                 <strong style="color:var(--text-dark); font-size:14px; display:block;">{{ $ed->title }}</strong>
               </td>
               <td>
@@ -69,24 +77,28 @@
                 @endif
               </td>
               <td style="text-align:right; white-space:nowrap;">
-                <a href="{{ route('admin.magazine-editions.edit', $ed->id) }}" class="btn btn-secondary btn-sm" title="Edit">
-                  <i class="fa-solid fa-pen-to-square"></i>
-                </a>
-                <a href="{{ $ed->city ? url('/' . $ed->city->slug . '/magazine') : url('/bhavnagar/magazine') }}" target="_blank" class="btn btn-secondary btn-sm" title="View Public Page">
+                @if($canManageMagazine)
+                  <a href="{{ route('admin.magazine-editions.edit', $ed->id) }}" class="btn btn-secondary btn-sm" title="Edit">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </a>
+                @endif
+                <a href="{{ $ed->city ? url('/' . $ed->city->slug . '/magazine') : url('/magazine') }}" target="_blank" class="btn btn-secondary btn-sm" title="View Public Page">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </a>
-                <form action="{{ route('admin.magazine-editions.destroy', $ed->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this magazine edition?');">
-                  @csrf
-                  @method('DELETE')
-                  <button type="submit" class="btn btn-danger btn-sm" title="Delete">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                </form>
+                @if($canManageMagazine)
+                  <form action="{{ route('admin.magazine-editions.destroy', $ed->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this magazine edition?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                @endif
               </td>
             </tr>
           @empty
             <tr>
-              <td colspan="6" style="text-align:center; padding:40px; color:var(--text-muted);">
+              <td colspan="7" style="text-align:center; padding:40px; color:var(--text-muted);">
                 No magazine editions created yet.
               </td>
             </tr>

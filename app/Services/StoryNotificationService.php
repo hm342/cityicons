@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Services;
+
+use App\Mail\NewStoryPublishedMail;
+use App\Models\Article;
+use App\Models\Setting;
+use App\Models\Subscriber;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+
+class StoryNotificationService
+{
+    /**
+     * Notify active subscribers when an article is published for the first time.
+     */
+    public function notifyForArticle(Article $article, bool $respectSetting = true): int
+    {
+        if ($article->status !== 'published' || $article->notified_at !== null) {
+            return 0;
+        }
+
+        if ($respectSetting && (string) Setting::get('notify_subscribers_on_publish', '1') !== '1') {
+            return 0;
+        }
+
+        $article->loadMissing(['city', 'category']);
+
+        $subscribers = Subscriber::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($article): void {
+                $query->whereNull('city_id');
+                if ($article->city_id) {
+                    $query->orWhere('city_id', $article->city_id);
+                }
+            })
+            ->get();
+
+        $sentCount = 0;
+
+        foreach ($subscribers as $subscriber) {
+            if (empty($subscriber->unsubscribe_token)) {
+                $subscriber->forceFill(['unsubscribe_token' => Str::random(48)])->saveQuietly();
+            }
+
+            try {
+                Mail::to($subscriber->email)->send(new NewStoryPublishedMail($article, $subscriber));
+                $sentCount++;
+            } catch (\Throwable $exception) {
+                Log::warning('Failed sending new story notification.', [
+                    'article_id' => $article->id,
+                    'subscriber_id' => $subscriber->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        $article->forceFill(['notified_at' => now()])->saveQuietly();
+
+        return $sentCount;
+    }
+}

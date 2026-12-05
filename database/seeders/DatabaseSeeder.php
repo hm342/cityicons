@@ -19,15 +19,25 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Super Admin User
-        User::updateOrCreate(
-            ['email' => 'admin@cityicons.in'],
-            [
-                'name' => 'CityIcons Admin',
-                'password' => Hash::make('password123'),
-                'role' => 'super_admin',
-            ]
-        );
+        // 1. Roles & Super Admin Users
+        \App\Models\Role::ensureDefaults();
+        $superRoleId = \App\Models\Role::where('slug', 'super_admin')->value('id');
+
+        foreach ([
+            ['email' => 'admin@cityicons.com', 'name' => 'CityIcons Super Admin'],
+            ['email' => 'admin@cityicons.in', 'name' => 'CityIcons Admin'],
+        ] as $adminAccount) {
+            User::updateOrCreate(
+                ['email' => $adminAccount['email']],
+                [
+                    'name' => $adminAccount['name'],
+                    'password' => Hash::make('password123'),
+                    'role' => 'super_admin',
+                    'role_id' => $superRoleId,
+                    'city_scope' => 'inherit',
+                ]
+            );
+        }
 
         // 2. Default Site Settings
         $settings = [
@@ -43,19 +53,22 @@ class DatabaseSeeder extends Seeder
             Setting::updateOrCreate(['key' => $key], ['value' => $val, 'group' => 'general']);
         }
 
-        // 3. Categories
+        // 3. Categories (Article & People Targets with Editorial Descriptions)
         $categoriesList = [
-            'Fashion'      => ['#c0613b', 'article'],
-            'Beauty'       => ['#b5456e', 'article'],
-            'Culture'      => ['#2a7d6e', 'article'],
-            'Food'         => ['#c97d2e', 'article'],
-            'Events'       => ['#8b1a1a', 'article'],
-            'People'       => ['#1a4a8a', 'both'],
-            'Places'       => ['#3d5a99', 'article'],
-            'Street Style' => ['#6b1f3a', 'article'],
-            'Weddings'     => ['#b5860d', 'article'],
-            'Business'     => ['#2d6a4f', 'both'],
-            'Art'          => ['#8b1a1a', 'both'],
+            'Fashion'           => ['#c0613b', 'article', 'Handloom couture, contemporary apparel designers, and textile heritage across India.'],
+            'Beauty'            => ['#b5456e', 'article', 'Clean botanical skincare, wellness rituals, and studio craft.'],
+            'Culture'           => ['#2a7d6e', 'article', 'Visual arts, classical music, literature, heritage preservation, and civic life.'],
+            'Food'              => ['#c97d2e', 'article', 'Regional gastronomy, legacy kitchens, and culinary innovators.'],
+            'Events'            => ['#8b1a1a', 'article', 'Festivals, gallery openings, summits, and landmark city gatherings.'],
+            'Places'            => ['#3d5a99', 'article', 'Architectural landmarks, historic precincts, and sanctuaries worth preserving.'],
+            'Street Style'      => ['#6b1f3a', 'article', 'Everyday sartorial expression and neighborhood style dispatches.'],
+            'Weddings'          => ['#b5860d', 'article', 'Heirloom bridal craft, celebratory hospitality, and ceremonial traditions.'],
+            'People'            => ['#1a4a8a', 'person', 'Civic leaders, educators, historians, and community custodians.'],
+            'Business'          => ['#2d6a4f', 'person', 'Founders, industrialists, and ethical enterprise builders.'],
+            'Art'               => ['#8b1a1a', 'person', 'Painters, sculptors, photographers, and interdisciplinary creators.'],
+            'Architecture'      => ['#4a5568', 'person', 'Urban designers, conservation architects, and studio principals.'],
+            'Tech & Startups'   => ['#1d4ed8', 'person', 'Product engineers, climate-tech builders, and regional SaaS founders.'],
+            'Social Impact'     => ['#0f766e', 'person', 'Grassroots educators, healthcare advocates, and ecological stewards.'],
         ];
 
         $catMap = [];
@@ -66,7 +79,9 @@ class DatabaseSeeder extends Seeder
                 [
                     'name' => $name,
                     'color' => $meta[0],
-                    'type' => $meta[1] === 'both' ? 'article' : $meta[1],
+                    'type' => $meta[1],
+                    'description' => $meta[2],
+                    'is_active' => true,
                     'sort_order' => $sort++,
                 ]
             );
@@ -100,7 +115,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Bhavnagar',
                 'state' => 'Gujarat',
                 'tagline' => 'The Jewel of Saurashtra',
-                'hero_image' => 'https://images.unsplash.com/photo-1706285654021-4b2f69f0e773?w=1400&q=80',
+                'hero_image' => 'https://images.unsplash.com/photo-1598511757337-fe2cafc31ba0?w=1400&q=80',
                 'accent_color' => '#c0613b'
             ],
             [
@@ -164,7 +179,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Jaipur',
                 'state' => 'Rajasthan',
                 'tagline' => 'The Pink City',
-                'hero_image' => 'https://images.unsplash.com/photo-1477587458883-47145ed68ac5?w=1400&q=80',
+                'hero_image' => 'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=1400&q=80',
                 'accent_color' => '#b5456e'
             ],
             [
@@ -434,12 +449,14 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 8. Magazine Edition
+        // 8. Magazine Edition (Flagship Bhavnagar Issue 01)
         MagazineEdition::updateOrCreate(
-            ['issue_number' => 1],
+            ['city_id' => $cityMap['bhavnagar'] ?? null, 'issue_number' => 1],
             [
                 'title' => 'Issue 01 — Bhavnagar Flagship Edition',
-                'cover_image' => 'https://images.unsplash.com/photo-1706285654021-4b2f69f0e773?w=1000&q=85',
+                'cover_image' => '/samples/magazine/bhavnagar-issue-1-cover.jpg',
+                'pdf_path' => '/samples/magazine/bhavnagar-issue-1.pdf',
+                'page_count' => 6,
                 'description' => 'The inaugural print edition celebrating 25 people who define the cultural and commercial spirit of Bhavnagar.',
                 'published_date' => '2026-11-01',
                 'is_active' => true,
@@ -475,5 +492,11 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+
+        $this->call([
+            CityEditionsSeeder::class,
+            MultiFieldDataSeeder::class,
+            NavigationSeeder::class,
+        ]);
     }
 }

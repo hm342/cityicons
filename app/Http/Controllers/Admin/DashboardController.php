@@ -2,59 +2,118 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
-use App\Models\Person;
-use App\Models\Nomination;
-use App\Models\Subscriber;
 use App\Models\City;
+use App\Models\CustomPage;
+use App\Models\Nomination;
+use App\Models\Person;
+use App\Models\Subscriber;
+use App\Support\AdminPermissions;
+use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
+    use ScopesToAllowedCities;
+
     public function index()
     {
-        $cityId = session('admin_city_id');
+        $user = Auth::user();
+        $allowedCityIds = $this->allowedCityIds();
+        $cityId = $this->effectiveAdminCityId();
 
-        $articlesQuery = Article::query();
-        $peopleQuery = Person::query();
+        $articlesQuery = $this->applyCityReadScope(Article::query());
+        $peopleQuery = $this->applyCityReadScope(Person::query());
         $nominationsQuery = Nomination::query();
+        $subscribersQuery = Subscriber::where('is_active', true);
 
         if ($cityId) {
-            $articlesQuery->where('city_id', $cityId);
-            $peopleQuery->where('city_id', $cityId);
             $activeCity = City::find($cityId);
             if ($activeCity) {
-                $nominationsQuery->where('nominee_city', 'like', "%{$activeCity->name}%");
+                $escapedCity = addcslashes($activeCity->name, '%_');
+                $nominationsQuery->where('nominee_city', 'like', "%{$escapedCity}%");
             }
+            $subscribersQuery->where('city_id', $cityId);
+        } elseif ($allowedCityIds !== null) {
+            $cityNames = City::whereIn('id', $allowedCityIds)->pluck('name');
+            $nominationsQuery->where(function ($q) use ($cityNames): void {
+                foreach ($cityNames as $cName) {
+                    $escaped = addcslashes($cName, '%_');
+                    $q->orWhere('nominee_city', 'like', "%{$escaped}%");
+                }
+            });
+            $subscribersQuery->whereIn('city_id', $allowedCityIds);
+        }
+
+        $accessibleCities = $this->accessibleCities(false);
+
+        $cityHealthList = collect();
+        if ($user->hasAllCitiesAccess() && ($user->hasPermission('cities.manage') || $user->hasPermission('city_sections.manage'))) {
+            $cityHealthList = City::withCount(['articles', 'people', 'magazineEditions', 'brands'])
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
         }
 
         $stats = [
-            'articles_count'      => (clone $articlesQuery)->count(),
-            'published_articles'  => (clone $articlesQuery)->where('status', 'published')->count(),
-            'people_count'        => (clone $peopleQuery)->count(),
-            'icons_count'         => (clone $peopleQuery)->where(function ($q) {
+            'articles_count' => (clone $articlesQuery)->count(),
+            'published_articles' => (clone $articlesQuery)->where('status', 'published')->count(),
+            'people_count' => (clone $peopleQuery)->count(),
+            'icons_count' => (clone $peopleQuery)->where(function ($q): void {
                 $q->where('type', 'icon')->orWhereNull('type');
             })->count(),
-            'rising_count'        => (clone $peopleQuery)->where('type', 'rising')->count(),
-            'nominations_count'   => (clone $nominationsQuery)->count(),
+            'rising_count' => (clone $peopleQuery)->where('type', 'rising')->count(),
+            'nominations_count' => (clone $nominationsQuery)->count(),
             'pending_nominations' => (clone $nominationsQuery)->where('status', 'pending')->count(),
-            'subscribers_count'   => Subscriber::where('is_active', true)->count(),
-            'cities_count'        => City::where('is_active', true)->count(),
+            'subscribers_count' => (clone $subscribersQuery)->count(),
+            'cities_count' => $accessibleCities->count(),
+            'pages_count' => CustomPage::when($cityId, fn ($q) => $q->where('city_id', $cityId))->count(),
         ];
 
-        $recentArticles = (clone $articlesQuery)->with(['category', 'city'])
-            ->latest()
-            ->take(6)
-            ->get();
+        // Clear role permission matrix summary for the logged-in user
+        $roleCapabilityGroups = [];
+        foreach (AdminPermissions::groups() as $gKey => $group) {
+            $granted = [];
+            foreach ($group['permissions'] as $permKey => $permMeta) {
+                if ($user->hasPermission($permKey)) {
+                    // National-only modules are unavailable to city-locked roles even if checked
+                    if (in_array($permKey, ['cities.manage', 'navigation.manage', 'settings.manage', 'roles.manage', 'users.manage'], true) && !$user->hasAllCitiesAccess()) {
+                        continue;
+                    }
+                    $granted[] = $permMeta['label'];
+                }
+            }
+            if (!empty($granted)) {
+                $roleCapabilityGroups[] = [
+                    'label' => $group['label'],
+                    'icon' => $group['icon'],
+                    'items' => $granted,
+                ];
+            }
+        }
 
-        $recentNominations = (clone $nominationsQuery)->latest('submitted_at')
-            ->take(6)
-            ->get();
+        $recentArticles = $user->hasPermission('articles.view')
+            ? (clone $articlesQuery)->with(['category', 'city'])->latest()->take(6)->get()
+            : collect();
 
-        $recentSubscribers = Subscriber::latest('subscribed_at')
-            ->take(6)
-            ->get();
+        $recentNominations = $user->hasPermission('nominations.view')
+            ? (clone $nominationsQuery)->latest('submitted_at')->take(6)->get()
+            : collect();
 
-        return view('admin.dashboard', compact('stats', 'recentArticles', 'recentNominations', 'recentSubscribers'));
+        $recentSubscribers = $user->hasPermission('subscribers.view')
+            ? (clone $subscribersQuery)->with('city')->latest('subscribed_at')->take(6)->get()
+            : collect();
+
+        return view('admin.dashboard', compact(
+            'stats',
+            'recentArticles',
+            'recentNominations',
+            'recentSubscribers',
+            'accessibleCities',
+            'cityHealthList',
+            'roleCapabilityGroups',
+            'cityId'
+        ));
     }
 }

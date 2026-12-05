@@ -3,6 +3,7 @@
 @section('header_title', 'Featured Brand Partners')
 
 @section('content')
+  @php $canManageBrands = Auth::user() && Auth::user()->hasPermission('brands.manage'); @endphp
 
   <div class="card">
     <div class="card-header">
@@ -12,9 +13,11 @@
           Strict editorial separation: brand partners appear under clearly marked Featured Partners disclosures.
         </div>
       </div>
-      <a href="{{ route('admin.brands.create') }}" class="btn btn-primary">
-        <i class="fa-solid fa-plus"></i> Add Brand Partner
-      </a>
+      @if($canManageBrands)
+        <a href="{{ route('admin.brands.create') }}" class="btn btn-primary">
+          <i class="fa-solid fa-plus"></i> Add Brand Partner
+        </a>
+      @endif
     </div>
 
     <div class="table-responsive">
@@ -43,9 +46,14 @@
               </td>
               <td>
                 @if($brand->website_url)
-                  <a href="{{ $brand->website_url }}" target="_blank" style="color:var(--primary); font-size:12px; font-weight:600;">
-                    Visit Link <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
-                  </a>
+                  @php $safeBrandUrl = \App\Support\HtmlSanitizer::safeUrl($brand->website_url); @endphp
+                  @if($safeBrandUrl)
+                    <a href="{{ $safeBrandUrl }}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-size:12px; font-weight:600;">
+                      Visit Link <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                    </a>
+                  @else
+                    <span style="color:#aaa;">—</span>
+                  @endif
                 @else
                   <span style="color:#aaa;">—</span>
                 @endif
@@ -70,16 +78,18 @@
                 @endif
               </td>
               <td style="text-align:right; white-space:nowrap;">
-                <a href="{{ route('admin.brands.edit', $brand->id) }}" class="btn btn-secondary btn-sm" title="Edit">
-                  <i class="fa-solid fa-pen-to-square"></i>
-                </a>
-                <form action="{{ route('admin.brands.destroy', $brand->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this brand partner?');">
-                  @csrf
-                  @method('DELETE')
-                  <button type="submit" class="btn btn-danger btn-sm" title="Delete">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                </form>
+                @if($canManageBrands)
+                  <a href="{{ route('admin.brands.edit', $brand->id) }}" class="btn btn-secondary btn-sm" title="Edit">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </a>
+                  <form action="{{ route('admin.brands.destroy', $brand->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this brand partner?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                @endif
               </td>
             </tr>
           @empty

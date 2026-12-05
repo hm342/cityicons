@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\City;
 use App\Models\Nomination;
 use App\Models\Person;
-use App\Models\City;
+use App\Support\HtmlSanitizer;
+use App\Support\SlugGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class NominationController extends Controller
 {
+    use ScopesToAllowedCities;
+
     public function index(Request $request)
     {
         $query = Nomination::with(['category', 'convertedPerson'])->latest('submitted_at');
@@ -19,21 +25,36 @@ class NominationController extends Controller
             $query->where('status', $request->status);
         }
 
-        $activeCityId = session('admin_city_id');
+        $activeCityId = $this->effectiveAdminCityId();
+        $allowedCityIds = $this->allowedCityIds();
+
         if ($activeCityId) {
             $activeCity = City::find($activeCityId);
             if ($activeCity) {
-                $query->where('nominee_city', 'like', "%{$activeCity->name}%");
+                $escapedCity = addcslashes($activeCity->name, '%_');
+                $query->where('nominee_city', 'like', "%{$escapedCity}%");
+            }
+        } elseif ($allowedCityIds !== null) {
+            $cities = City::whereIn('id', $allowedCityIds)->get();
+            if ($cities->isEmpty()) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where(function ($q) use ($cities): void {
+                    foreach ($cities as $c) {
+                        $escaped = addcslashes($c->name, '%_');
+                        $q->orWhere('nominee_city', 'like', "%{$escaped}%");
+                    }
+                });
             }
         }
 
         if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
+            $s = addcslashes((string) $request->search, '%_');
+            $query->where(function ($q) use ($s): void {
                 $q->where('nominee_name', 'like', "%{$s}%")
-                  ->orWhere('nominee_city', 'like', "%{$s}%")
-                  ->orWhere('nominator_name', 'like', "%{$s}%")
-                  ->orWhere('nominator_email', 'like', "%{$s}%");
+                    ->orWhere('nominee_city', 'like', "%{$s}%")
+                    ->orWhere('nominator_name', 'like', "%{$s}%")
+                    ->orWhere('nominator_email', 'like', "%{$s}%");
             });
         }
 
@@ -42,19 +63,127 @@ class NominationController extends Controller
         return view('admin.nominations.index', compact('nominations'));
     }
 
+    public function create()
+    {
+        $cities = $this->accessibleCities();
+        $categories = Category::orderBy('name')->get();
+        $selectedCityId = $this->effectiveAdminCityId();
+
+        return view('admin.nominations.create', compact('cities', 'categories', 'selectedCityId'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $this->validateNomination($request);
+        $this->authorizeCityName($validated['nominee_city']);
+
+        $validated['submitted_at'] = now();
+        $nomination = Nomination::create($validated);
+
+        return redirect()->route('admin.nominations.show', $nomination->id)
+            ->with('success', "Nomination for \"{$nomination->nominee_name}\" created successfully.");
+    }
+
     public function show($id)
     {
         $nomination = Nomination::with(['category', 'convertedPerson'])->findOrFail($id);
+        $this->authorizeNominationCity($nomination);
 
         return view('admin.nominations.show', compact('nomination'));
+    }
+
+    public function edit($id)
+    {
+        $nomination = Nomination::findOrFail($id);
+        $this->authorizeNominationCity($nomination);
+
+        $cities = $this->accessibleCities();
+        $categories = Category::orderBy('name')->get();
+
+        return view('admin.nominations.edit', compact('nomination', 'cities', 'categories'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $nomination = Nomination::findOrFail($id);
+        $this->authorizeNominationCity($nomination);
+
+        $validated = $this->validateNomination($request, $nomination);
+        $this->authorizeCityName($validated['nominee_city']);
+
+        if ($request->boolean('remove_nominee_image_file')) {
+            $validated['nominee_image_path'] = null;
+        }
+
+        $nomination->update($validated);
+
+        return redirect()->route('admin.nominations.show', $nomination->id)
+            ->with('success', "Nomination for \"{$nomination->nominee_name}\" updated successfully.");
+    }
+
+    private function validateNomination(Request $request, ?Nomination $existing = null): array
+    {
+        $validated = $request->validate([
+            'nominee_name' => ['required', 'string', 'max:255'],
+            'nominee_city' => ['required', 'string', 'max:255'],
+            'nominee_profession' => ['nullable', 'string', 'max:255'],
+            'nominee_category_id' => ['nullable', 'exists:categories,id'],
+            'nominee_description' => ['nullable', 'string'],
+            'nominee_social_instagram' => ['nullable', 'string', 'max:255'],
+            'nominee_social_linkedin' => ['nullable', 'string', 'max:255'],
+            'nominee_website' => ['nullable', 'string', 'max:255'],
+            'nominee_image_file' => ['nullable', 'image', 'max:5120'],
+            'nominator_name' => ['required', 'string', 'max:255'],
+            'nominator_email' => ['required', 'email', 'max:255'],
+            'nominator_phone' => ['nullable', 'string', 'max:50'],
+            'relationship_to_nominee' => ['nullable', 'string', 'max:255'],
+            'status' => ['required', 'in:pending,reviewed,approved,rejected,converted'],
+            'admin_notes' => ['nullable', 'string'],
+        ]);
+
+        $validated['nominee_social_linkedin'] = HtmlSanitizer::safeUrl($validated['nominee_social_linkedin'] ?? null);
+        $validated['nominee_website'] = HtmlSanitizer::safeUrl($validated['nominee_website'] ?? null);
+        $validated['consent_accuracy'] = $request->boolean('consent_accuracy', $existing?->consent_accuracy ?? true);
+        $validated['consent_sharing'] = $request->boolean('consent_sharing', $existing?->consent_sharing ?? true);
+        $validated['consent_editorial'] = $request->boolean('consent_editorial', $existing?->consent_editorial ?? true);
+        $validated['consent_no_payment'] = $request->boolean('consent_no_payment', $existing?->consent_no_payment ?? true);
+        $validated['consent_terms'] = $request->boolean('consent_terms', $existing?->consent_terms ?? true);
+
+        if ($request->hasFile('nominee_image_file')) {
+            $path = $request->file('nominee_image_file')->store('nominations', 'public');
+            $validated['nominee_image_path'] = '/storage/' . $path;
+        }
+
+        unset($validated['nominee_image_file']);
+
+        return $validated;
+    }
+
+    private function authorizeCityName(string $cityName): void
+    {
+        $allowed = $this->allowedCityIds();
+        if ($allowed === null) {
+            return;
+        }
+
+        $cities = City::whereIn('id', $allowed)->get();
+        $lower = strtolower($cityName);
+        foreach ($cities as $c) {
+            if (str_contains($lower, strtolower($c->name)) || str_contains($lower, strtolower($c->slug))) {
+                return;
+            }
+        }
+
+        abort(403, 'Nominee city must match your assigned city edition(s).');
     }
 
     public function updateStatus(Request $request, $id)
     {
         $nomination = Nomination::findOrFail($id);
+        $this->authorizeNominationCity($nomination);
 
         $validated = $request->validate([
-            'status'      => ['required', 'in:pending,reviewed,approved,rejected,converted'],
+            'status' => ['required', 'in:pending,reviewed,approved,rejected,converted'],
             'admin_notes' => ['nullable', 'string'],
         ]);
 
@@ -66,56 +195,74 @@ class NominationController extends Controller
     public function convertToPerson(Request $request, $id)
     {
         $nomination = Nomination::findOrFail($id);
+        $this->authorizeNominationCity($nomination);
 
         if ($nomination->converted_to_person_id) {
             return back()->with('info', 'This nomination has already been converted to a profile.');
         }
 
-        // Try to match city
-        $city = City::where('name', 'like', '%' . $nomination->nominee_city . '%')
-            ->orWhere('slug', Str::slug($nomination->nominee_city))
+        $escapedCityName = addcslashes((string) $nomination->nominee_city, '%_');
+        $city = City::where('name', 'like', '%' . $escapedCityName . '%')
+            ->orWhere('slug', Str::slug((string) $nomination->nominee_city))
             ->first();
 
-        $slug = Str::slug($nomination->nominee_name);
-        $origSlug = $slug;
-        $count = 1;
-        while (Person::where('slug', $slug)->exists()) {
-            $slug = $origSlug . '-' . $count++;
-        }
+        $resolvedCityId = $this->resolveSubmittedCityId($city?->id);
+        $slug = SlugGenerator::unique(Person::class, $nomination->nominee_name);
 
         $person = Person::create([
-            'name'             => $nomination->nominee_name,
-            'slug'             => $slug,
-            'type'             => $request->input('type', 'icon'),
-            'tagline'          => $nomination->nominee_profession,
-            'profession'       => $nomination->nominee_profession,
-            'bio'              => '<p>' . e($nomination->nominee_description) . '</p>',
-            'city_id'          => $city ? $city->id : null,
-            'category_id'      => $nomination->nominee_category_id,
-            'portrait_image'   => $nomination->nominee_image_path,
-            'cover_image'      => $nomination->nominee_image_path,
+            'name' => $nomination->nominee_name,
+            'slug' => $slug,
+            'type' => $request->input('type', 'icon'),
+            'tagline' => $nomination->nominee_profession,
+            'profession' => $nomination->nominee_profession,
+            'bio' => '<p>' . e($nomination->nominee_description) . '</p>',
+            'city_id' => $resolvedCityId,
+            'category_id' => $nomination->nominee_category_id,
+            'portrait_image' => $nomination->nominee_image_path,
+            'cover_image' => $nomination->nominee_image_path,
             'social_instagram' => $nomination->nominee_social_instagram,
-            'social_linkedin'  => $nomination->nominee_social_linkedin,
-            'website'          => $nomination->nominee_website,
-            'status'           => 'draft',
-            'year'             => date('Y'),
-            'month'            => date('n'),
+            'social_linkedin' => HtmlSanitizer::safeUrl($nomination->nominee_social_linkedin),
+            'website' => HtmlSanitizer::safeUrl($nomination->nominee_website),
+            'status' => 'draft',
+            'year' => date('Y'),
+            'month' => date('n'),
         ]);
 
         $nomination->update([
-            'status'                 => 'converted',
+            'status' => 'converted',
             'converted_to_person_id' => $person->id,
-            'admin_notes'            => ($nomination->admin_notes ? $nomination->admin_notes . "\n" : '') . 'Converted to profile on ' . now()->toFormattedDateString(),
+            'admin_notes' => ($nomination->admin_notes ? $nomination->admin_notes . "\n" : '') . 'Converted to profile on ' . now()->toFormattedDateString(),
         ]);
 
-        return redirect()->route('admin.people.edit', $person->id)->with('success', 'Nomination converted to profile draft! You can now refine the bio and publish.');
+        return redirect()->route('admin.people.edit', $person->id)
+            ->with('success', 'Nomination converted to profile draft! You can now refine the bio and publish.');
     }
 
     public function destroy($id)
     {
         $nomination = Nomination::findOrFail($id);
+        $this->authorizeNominationCity($nomination);
         $nomination->delete();
 
         return redirect()->route('admin.nominations.index')->with('success', 'Nomination record deleted.');
+    }
+
+    private function authorizeNominationCity(Nomination $nomination): void
+    {
+        $allowed = $this->allowedCityIds();
+        if ($allowed === null) {
+            return;
+        }
+
+        $cities = City::whereIn('id', $allowed)->get();
+        $nomineeCityLower = strtolower((string) $nomination->nominee_city);
+
+        foreach ($cities as $c) {
+            if (str_contains($nomineeCityLower, strtolower($c->name)) || str_contains($nomineeCityLower, strtolower($c->slug))) {
+                return;
+            }
+        }
+
+        abort(403, 'This nomination belongs outside your assigned city edition(s).');
     }
 }

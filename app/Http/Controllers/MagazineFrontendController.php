@@ -39,6 +39,6 @@ class MagazineFrontendController extends Controller
         $currentIssue = $editions->first();
         $pastIssues = $editions->slice(1);
 
-        return view('pages.magazine', compact('city', 'currentIssue', 'pastIssues'));
+        return view('pages.magazine', compact('city', 'editions', 'currentIssue', 'pastIssues'));
     }
 }

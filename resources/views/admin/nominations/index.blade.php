@@ -9,9 +9,14 @@
       <div>
         <h2 class="card-title">Editorial Nominations &amp; Story Leads</h2>
         <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-          Public nominations submitted via the 15-field editorial nomination form.
+          Public nominations and desk-entered leads managed across all CityIcons editions.
         </div>
       </div>
+      @if(Auth::user() && Auth::user()->hasPermission('nominations.manage'))
+        <a href="{{ route('admin.nominations.create') }}" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-plus"></i> Add Nomination
+        </a>
+      @endif
     </div>
 
     <!-- Filters & Search -->
@@ -87,15 +92,20 @@
               </td>
               <td style="text-align:right; white-space:nowrap;">
                 <a href="{{ route('admin.nominations.show', $nom->id) }}" class="btn btn-primary btn-sm">
-                  <i class="fa-solid fa-eye"></i> View Full Details
+                  <i class="fa-solid fa-eye"></i> Review
                 </a>
-                <form action="{{ route('admin.nominations.destroy', $nom->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this nomination permanently?');">
-                  @csrf
-                  @method('DELETE')
-                  <button type="submit" class="btn btn-danger btn-sm" title="Delete">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                </form>
+                @if(Auth::user() && Auth::user()->hasPermission('nominations.manage'))
+                  <a href="{{ route('admin.nominations.edit', $nom->id) }}" class="btn btn-secondary btn-sm" title="Edit Nomination">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </a>
+                  <form action="{{ route('admin.nominations.destroy', $nom->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this nomination permanently?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                @endif
               </td>
             </tr>
           @empty

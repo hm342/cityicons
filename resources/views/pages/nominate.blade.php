@@ -17,7 +17,6 @@
 
       @if($isCity)
         <div class="rm-page-header">
-          <span class="section-head-title">{{ strtoupper($cName) }} · EDITORIAL NOMINATION</span>
           <h1 class="rm-page-header-title">Nominate a Story for {{ $cName }}</h1>
           <p class="rm-page-header-sub">Help us discover people worth documenting.</p>
           <p class="rm-page-header-desc">
@@ -26,8 +25,7 @@
         </div>
       @else
         <div class="editorial-page-header">
-          <div class="editorial-page-header__top">
-            <span class="vogue-rubric vogue-rubric--red">ALL-INDIA · EDITORIAL NOMINATION</span>
+          <div class="editorial-page-header__top" style="justify-content:flex-end;">
             <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
               &larr; Back to All-India Home
             </a>
@@ -189,7 +187,6 @@
         <!-- Sidebar Notice -->
         <aside style="display:flex; flex-direction:column; gap:24px;">
           <div class="editorial-light-panel">
-            <span class="{{ $isCity ? 'cat-italic' : 'vogue-rubric vogue-rubric--red' }}" style="margin-bottom:8px;">Editorial Policy</span>
             <h3 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; margin-bottom:12px;">
               Important Notice
             </h3>

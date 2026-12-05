@@ -15,7 +15,6 @@
       
       <!-- Page Header -->
       <div class="rm-page-header">
-        <span class="section-head-title">{{ strtoupper($cName) }} · CULTURAL DISPATCHES &amp; LIVING MOMENTS</span>
         <h1 class="rm-page-header-title">In {{ $cName }}</h1>
         <p class="rm-page-header-sub">The city, as it happens.</p>
         <p class="rm-page-header-desc">

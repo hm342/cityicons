@@ -19,7 +19,6 @@
 
       @if($isCity)
         <div class="rm-page-header">
-          <span class="section-head-title">{{ strtoupper($cName) }} · COMMERCIAL CONTENT · PAID PARTNERSHIPS</span>
           <h1 class="rm-page-header-title">Featured Brands</h1>
           <p class="rm-page-header-sub">Professional storytelling for brands with something meaningful to communicate.</p>
           <p class="rm-page-header-desc">
@@ -31,8 +30,7 @@
         </div>
       @else
         <div class="editorial-page-header">
-          <div class="editorial-page-header__top">
-            <span class="vogue-rubric vogue-rubric--red">CITYICONS · COMMERCIAL CONTENT &amp; SPONSORSHIPS</span>
+          <div class="editorial-page-header__top" style="justify-content:flex-end;">
             <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
               &larr; Back to All-India Home
             </a>
@@ -47,7 +45,6 @@
       <!-- Commercial Action Header -->
       <div id="advertise" class="editorial-light-card" style="margin-bottom:48px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:24px;">
         <div style="max-width:760px;">
-          <span class="vogue-rubric vogue-rubric--red" style="display:inline-block; margin-bottom:8px;">Commercial Partnership Desk</span>
           <h2 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.65rem; font-weight:{{ $isCity ? '700' : '500' }}; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }}; margin:6px 0 10px;">
             Partner with {{ $isCity ? $cName . ' Icons' : 'CityIcons' }}
           </h2>
@@ -67,7 +64,6 @@
       @if($brands && $brands->count() > 0)
         <div>
           <div style="padding:0 0 24px; text-align:left;">
-            <span class="vogue-rubric vogue-rubric--red">PARTICIPATING PARTNERS</span>
             <h3 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.65rem; font-weight:{{ $isCity ? '700' : '500' }}; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }}; margin-top:6px;">Credible Commercial Collaborations</h3>
           </div>
 

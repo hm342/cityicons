@@ -50,14 +50,6 @@
               <span style="color:var(--vogue-red);">{{ $article->city->name }}</span>
             @endif
           </div>
-          <div class="post-share-inline" style="margin-top:0;">
-            <span class="share-txt">Share:</span>
-            <a href="https://api.whatsapp.com/send?text={{ urlencode($article->title . ' — ' . url()->current()) }}" target="_blank" rel="noopener" aria-label="Share on WhatsApp" style="color:#25d366;"><i class="fab fa-whatsapp"></i></a>
-            <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode(url()->current()) }}" target="_blank" rel="noopener" aria-label="Share on LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-            <a href="https://facebook.com/sharer/sharer.php?u={{ urlencode(url()->current()) }}" target="_blank" rel="noopener" aria-label="Share on Facebook"><i class="fab fa-facebook-f"></i></a>
-            <a href="https://twitter.com/intent/tweet?url={{ urlencode(url()->current()) }}&text={{ urlencode($article->title) }}" target="_blank" rel="noopener" aria-label="Share on X"><i class="fab fa-x-twitter"></i></a>
-            <a href="https://pinterest.com/pin/create/button/?url={{ urlencode(url()->current()) }}" target="_blank" rel="noopener" aria-label="Share on Pinterest"><i class="fab fa-pinterest-p"></i></a>
-          </div>
         </div>
       </header>
 
@@ -73,10 +65,11 @@
 
         <!-- Story Body -->
         <div style="font-family:var(--font-sans); font-size:1.125rem; line-height:1.85; color:#d6d6d6;">
-          @if(strip_tags($article->content) !== $article->content)
-            {!! $article->content !!}
+          @php $rawBody = $article->body ?? ''; @endphp
+          @if(strip_tags($rawBody) !== $rawBody)
+            {!! \App\Support\HtmlSanitizer::clean($rawBody) !!}
           @else
-            @foreach(explode("\n", $article->content) as $para)
+            @foreach(explode("\n", $rawBody) as $para)
               @if(trim($para))
                 <p style="margin-bottom:24px;">{{ trim($para) }}</p>
               @endif
@@ -96,7 +89,6 @@
         <!-- Sidebar -->
         <aside style="display:flex; flex-direction:column; gap:24px;">
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px;">
-            <span class="cat-italic" style="color:var(--vogue-red); font-size:1.1rem; margin-bottom:8px;">Editorial Dispatch</span>
             <h3 style="font-family:var(--font-sans); font-size:1.35rem; font-weight:700; color:#fff; margin-bottom:10px;">
               {{ $hasCity ? $cName . ' Icons Edition' : 'CityIcons Network' }}
             </h3>
@@ -127,7 +119,6 @@
         <section style="margin-top:64px; border-top:1px solid rgba(255,255,255,0.08); padding-top:40px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
             <div>
-              <span class="cat-italic" style="color:var(--vogue-red); font-size:1.1rem; margin-bottom:4px;">Continue Reading</span>
               <h2 style="font-family:var(--font-sans); font-size:clamp(1.5rem, 2.4vw, 2rem); font-weight:700; color:#fff; margin:0;">
                 More {{ $hasCity ? 'From ' . $cName : 'Editorial Stories' }}
               </h2>

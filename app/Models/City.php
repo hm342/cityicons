@@ -18,11 +18,23 @@ class City extends Model
         'hero_image',
         'accent_color',
         'is_active',
+        'show_in_nav',
+        'show_on_home',
+        'home_layout',
+        'is_flagship',
+        'page_sections',
         'sort_order',
+        'home_sort_order',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'show_in_nav' => 'boolean',
+        'show_on_home' => 'boolean',
+        'is_flagship' => 'boolean',
+        'page_sections' => 'array',
+        'sort_order' => 'integer',
+        'home_sort_order' => 'integer',
     ];
 
     public function articles(): HasMany
@@ -58,6 +70,16 @@ class City extends Model
     public function tags(): HasMany
     {
         return $this->hasMany(Tag::class);
+    }
+
+    public function roles(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'city_role')->withTimestamps();
+    }
+
+    public function users(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'city_user')->withTimestamps();
     }
 }
 

@@ -5,7 +5,6 @@
 
       <!-- Page Header -->
       <div class="editorial-page-header">
-        <span class="vogue-rubric vogue-rubric--red">ARCHIVE DISCOVERY</span>
         <h1 class="editorial-page-header__title">Search CityIcons</h1>
         <p class="editorial-page-header__dek">
           Search people, stories, categories or subjects across every edition.

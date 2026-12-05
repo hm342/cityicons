@@ -20,7 +20,6 @@
 
       @if($isCity)
         <div class="rm-page-header">
-          <span class="section-head-title">{{ strtoupper($cName) }} ICONS · COMMUNICATION &amp; ENQUIRIES</span>
           <h1 class="rm-page-header-title">Contact</h1>
           <p class="rm-page-header-sub">Editorial, corrections, and commercial inquiries for {{ $cName }}.</p>
           <p class="rm-page-header-desc">
@@ -29,8 +28,7 @@
         </div>
       @else
         <div class="editorial-page-header">
-          <div class="editorial-page-header__top">
-            <span class="vogue-rubric vogue-rubric--red">CITYICONS · COMMUNICATION &amp; ENQUIRIES</span>
+          <div class="editorial-page-header__top" style="justify-content:flex-end;">
             <a href="{{ $backUrl }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
               &larr; {{ $backLabel }}
             </a>
@@ -45,7 +43,6 @@
       <div class="editorial-equal-2col" style="margin-bottom:32px;">
         <!-- Editorial Desk -->
         <div class="editorial-light-panel" style="display:flex; flex-direction:column;">
-          <span class="vogue-rubric vogue-rubric--red">EDITORIAL OFFICE</span>
           <h2 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.5rem; font-weight:{{ $isCity ? '700' : '500' }}; margin-bottom:12px;">
             Editorial, Nominations &amp; Corrections
           </h2>
@@ -53,16 +50,16 @@
             Reach our editorial research desk to submit story tips, nominate candidates, provide factual updates, or request corrections under our transparent Corrections Policy.
           </p>
           <div style="margin-top:auto;">
+            @php $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in'; @endphp
             <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin-bottom:4px;">Direct Email</div>
-            <a href="mailto:editorial@cityicons.in" style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; text-decoration:underline;">
-              editorial@cityicons.in
+            <a href="mailto:{{ $contactEmail }}" style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; text-decoration:underline;">
+              {{ $contactEmail }}
             </a>
           </div>
         </div>
 
         <!-- Advertising Desk -->
         <div class="editorial-light-panel" style="display:flex; flex-direction:column;">
-          <span class="vogue-rubric">COMMERCIAL DESK</span>
           <h2 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.5rem; font-weight:{{ $isCity ? '700' : '500' }}; margin-bottom:12px;">
             Advertising &amp; Brand Collaborations
           </h2>
@@ -70,9 +67,10 @@
             Discuss commercial partnerships, founder stories, brand features, magazine advertising, and custom storytelling for brands reaching {{ $isCity ? $cName . "'s" : "India's" }} decision-makers.
           </p>
           <div style="margin-top:auto;">
+            @php $advertiseEmail = !empty($siteSettings['advertise_email']) ? $siteSettings['advertise_email'] : 'advertise@cityicons.in'; @endphp
             <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin-bottom:4px;">Direct Email</div>
-            <a href="mailto:advertise@cityicons.in" style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; text-decoration:underline;">
-              advertise@cityicons.in
+            <a href="mailto:{{ $advertiseEmail }}" style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; text-decoration:underline;">
+              {{ $advertiseEmail }}
             </a>
           </div>
         </div>

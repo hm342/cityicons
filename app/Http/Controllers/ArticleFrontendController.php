@@ -155,4 +155,53 @@ class ArticleFrontendController extends Controller
 
         return view('article', compact('article', 'related'));
     }
+
+    /**
+     * Display a national category-wise editorial page (e.g., /category/fashion).
+     */
+    public function category(string $slug, Request $request)
+    {
+        return $this->renderCategoryPage($slug, $request, null);
+    }
+
+    /**
+     * Display a city-scoped category-wise editorial page (e.g., /bhavnagar/category/fashion).
+     */
+    public function cityCategory(string $citySlug, string $slug, Request $request)
+    {
+        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
+
+        return $this->renderCategoryPage($slug, $request, $city);
+    }
+
+    /**
+     * Shared category page builder for national and city-scoped category archives.
+     */
+    private function renderCategoryPage(string $slug, Request $request, ?City $city = null)
+    {
+        $category = Category::where('slug', strtolower($slug))
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $categories = Category::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+
+        $query = Article::with(['category', 'city', 'tags'])
+            ->published()
+            ->where('category_id', $category->id)
+            ->when($city, fn ($q) => $q->where('city_id', $city->id))
+            ->latest();
+
+        if ($request->filled('q')) {
+            $escapedTerm = addcslashes((string) $request->q, '%_');
+            $query->where(function ($b) use ($escapedTerm): void {
+                $b->where('title', 'like', "%{$escapedTerm}%")
+                    ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
+                    ->orWhere('author_name', 'like', "%{$escapedTerm}%");
+            });
+        }
+
+        $articles = $query->paginate(12)->withQueryString();
+
+        return view('pages.category', compact('category', 'categories', 'articles', 'city'));
+    }
 }

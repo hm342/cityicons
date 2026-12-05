@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\City;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+
+class UserController extends Controller
+{
+    public const ROLES = [
+        'super_admin' => 'Super Admin (Full Control)',
+        'editor' => 'Editor (Content & Publishing)',
+        'contributor' => 'Contributor (Drafts Only)',
+    ];
+
+    public function index()
+    {
+        Role::ensureDefaults();
+
+        $users = User::with(['assignedRole.cities', 'cities'])
+            ->orderByRaw("CASE role WHEN 'super_admin' THEN 1 WHEN 'editor' THEN 2 WHEN 'contributor' THEN 3 ELSE 4 END")
+            ->orderBy('name')
+            ->paginate(20);
+
+        $roles = Role::with('cities')->orderByDesc('is_super_admin')->orderBy('name')->get();
+
+        return view('admin.users.index', compact('users', 'roles'));
+    }
+
+    public function create()
+    {
+        Role::ensureDefaults();
+
+        $rolesList = Role::with('cities')
+            ->orderByDesc('is_super_admin')
+            ->orderByDesc('is_system')
+            ->orderBy('name')
+            ->get();
+        $cities = City::orderBy('sort_order')->orderBy('name')->get();
+
+        return view('admin.users.create', compact('rolesList', 'cities'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Role::ensureDefaults();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'role_id' => ['nullable', 'exists:roles,id'],
+            'role' => ['nullable', 'string', 'exists:roles,slug'],
+            'city_scope' => ['nullable', Rule::in(['inherit', 'all', 'selected'])],
+            'city_ids' => ['nullable', 'array'],
+            'city_ids.*' => ['integer', 'exists:cities,id'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $role = $this->resolveSelectedRole($validated);
+        if (!$role) {
+            return back()->withErrors(['role_id' => 'Please choose a valid role.'])->withInput();
+        }
+
+        $cityScope = $validated['city_scope'] ?? 'inherit';
+        $cityIds = $cityScope === 'selected' ? array_map('intval', $validated['city_ids'] ?? []) : [];
+        if ($cityScope === 'selected' && empty($cityIds)) {
+            return back()->withErrors(['city_ids' => 'Choose at least one city for custom city scope.'])->withInput();
+        }
+
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'role' => $role->slug,
+            'role_id' => $role->id,
+            'city_scope' => $role->is_super_admin ? 'inherit' : $cityScope,
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        $user->cities()->sync($role->is_super_admin ? [] : $cityIds);
+
+        return redirect()->route('admin.users.index')->with('success', 'Team user created successfully.');
+    }
+
+    public function edit(int $id)
+    {
+        Role::ensureDefaults();
+
+        $user = User::with(['assignedRole.cities', 'cities'])->findOrFail($id);
+        $rolesList = Role::with('cities')
+            ->orderByDesc('is_super_admin')
+            ->orderByDesc('is_system')
+            ->orderBy('name')
+            ->get();
+        $cities = City::orderBy('sort_order')->orderBy('name')->get();
+
+        return view('admin.users.edit', compact('user', 'rolesList', 'cities'));
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        Role::ensureDefaults();
+
+        $user = User::findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'role_id' => ['nullable', 'exists:roles,id'],
+            'role' => ['nullable', 'string', 'exists:roles,slug'],
+            'city_scope' => ['nullable', Rule::in(['inherit', 'all', 'selected'])],
+            'city_ids' => ['nullable', 'array'],
+            'city_ids.*' => ['integer', 'exists:cities,id'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $role = $this->resolveSelectedRole($validated);
+        if (!$role) {
+            return back()->withErrors(['role_id' => 'Please choose a valid role.'])->withInput();
+        }
+
+        if ($user->id === Auth::id() && !$role->is_super_admin && $role->slug !== 'super_admin') {
+            return back()->with('error', 'You cannot demote your own Super Admin role while logged in.');
+        }
+
+        $cityScope = $validated['city_scope'] ?? 'inherit';
+        $cityIds = $cityScope === 'selected' ? array_map('intval', $validated['city_ids'] ?? []) : [];
+        if ($cityScope === 'selected' && empty($cityIds)) {
+            return back()->withErrors(['city_ids' => 'Choose at least one city for custom city scope.'])->withInput();
+        }
+
+        $payload = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'role' => $role->slug,
+            'role_id' => $role->id,
+            'city_scope' => $role->is_super_admin ? 'inherit' : $cityScope,
+        ];
+
+        if (!empty($validated['password'])) {
+            $payload['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($payload);
+        $user->cities()->sync($role->is_super_admin ? [] : $cityIds);
+
+        return redirect()->route('admin.users.index')->with('success', 'Team user updated.');
+    }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'You cannot delete your own active account.');
+        }
+
+        if ($user->isSuperAdmin() && User::where('role', 'super_admin')->count() <= 1) {
+            return back()->with('error', 'Cannot delete the last remaining Super Admin account.');
+        }
+
+        $user->cities()->detach();
+        $user->delete();
+
+        return redirect()->route('admin.users.index')->with('success', 'Team user removed.');
+    }
+
+    /**
+     * Resolve selected Role via role_id or legacy role slug.
+     *
+     * @param array<string, mixed> $validated
+     */
+    private function resolveSelectedRole(array $validated): ?Role
+    {
+        if (!empty($validated['role_id'])) {
+            return Role::find($validated['role_id']);
+        }
+
+        if (!empty($validated['role'])) {
+            return Role::where('slug', $validated['role'])->first();
+        }
+
+        return null;
+    }
+}

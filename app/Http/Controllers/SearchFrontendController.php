@@ -20,12 +20,14 @@ class SearchFrontendController extends Controller
         $people = collect();
 
         if ($term !== '') {
+            $escapedTerm = addcslashes($term, '%_');
+
             $articles = Article::with(['category', 'city'])
                 ->published()
-                ->where(function ($q) use ($term) {
-                    $q->where('title', 'like', "%{$term}%")
-                      ->orWhere('excerpt', 'like', "%{$term}%")
-                      ->orWhere('author_name', 'like', "%{$term}%");
+                ->where(function ($q) use ($escapedTerm) {
+                    $q->where('title', 'like', "%{$escapedTerm}%")
+                      ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
+                      ->orWhere('author_name', 'like', "%{$escapedTerm}%");
                 })
                 ->latest()
                 ->take(12)
@@ -33,11 +35,11 @@ class SearchFrontendController extends Controller
 
             $people = Person::with(['category', 'city'])
                 ->published()
-                ->where(function ($q) use ($term) {
-                    $q->where('name', 'like', "%{$term}%")
-                      ->orWhere('profession', 'like', "%{$term}%")
-                      ->orWhere('tagline', 'like', "%{$term}%")
-                      ->orWhere('organization', 'like', "%{$term}%");
+                ->where(function ($q) use ($escapedTerm) {
+                    $q->where('name', 'like', "%{$escapedTerm}%")
+                      ->orWhere('profession', 'like', "%{$escapedTerm}%")
+                      ->orWhere('tagline', 'like', "%{$escapedTerm}%")
+                      ->orWhere('organization', 'like', "%{$escapedTerm}%");
                 })
                 ->latest()
                 ->take(12)

@@ -23,22 +23,28 @@
             <input type="text" id="name" name="name" value="{{ old('name', $city->name) }}" required class="form-control">
           </div>
           <div class="form-group">
-            <label class="form-label" for="state">State / Region *</label>
-            <input type="text" id="state" name="state" value="{{ old('state', $city->state) }}" required class="form-control">
+            <label class="form-label" for="slug">URL Slug *</label>
+            <input type="text" id="slug" name="slug" value="{{ old('slug', $city->slug) }}" required class="form-control">
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="tagline">Official Tagline</label>
-          <input type="text" id="tagline" name="tagline" value="{{ old('tagline', $city->tagline) }}" class="form-control" placeholder="e.g. The Jewel of Saurashtra">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label class="form-label" for="state">State / Region *</label>
+            <input type="text" id="state" name="state" value="{{ old('state', $city->state) }}" required class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tagline">Official Tagline</label>
+            <input type="text" id="tagline" name="tagline" value="{{ old('tagline', $city->tagline) }}" class="form-control" placeholder="e.g. The Jewel of Saurashtra">
+          </div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
           <div class="form-group">
             <label class="form-label" for="accent_color">Accent Color (Hex) *</label>
             <div style="display:flex; gap:10px; align-items:center;">
-              <input type="color" id="accent_color" name="accent_color" value="{{ old('accent_color', $city->accent_color) }}" class="form-control" style="width:60px; height:42px; padding:4px;">
-              <input type="text" value="{{ old('accent_color', $city->accent_color) }}" class="form-control" style="flex:1;" readonly>
+              <input type="color" id="accent_color" name="accent_color" value="{{ old('accent_color', $city->accent_color) }}" class="form-control" style="width:60px; height:42px; padding:4px;" onchange="document.getElementById('accent_hex').value = this.value">
+              <input type="text" id="accent_hex" value="{{ old('accent_color', $city->accent_color) }}" class="form-control" style="flex:1;" readonly>
             </div>
           </div>
           <div class="form-group">
@@ -47,33 +53,57 @@
           </div>
         </div>
 
-        <!-- Hero Image -->
+        <!-- Hero Image (Local Upload Only) -->
         <div style="border-top:1px solid var(--border-color); padding-top:20px; margin-top:10px;">
           <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Hero Header Image</h3>
-
-          @if($city->hero_image)
-            <div style="margin-bottom:14px;">
-              <img src="{{ $city->hero_image }}" alt="" style="width:100%; height:180px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color);">
-            </div>
-          @endif
-
-          <div class="form-group">
-            <label class="form-label" for="hero_image_file">Upload New Hero Image</label>
-            <input type="file" id="hero_image_file" name="hero_image_file" accept="image/*" class="form-control">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="hero_image_url">Or Direct Image Link</label>
-            <input type="url" id="hero_image_url" name="hero_image_url" value="{{ old('hero_image_url', $city->hero_image) }}" class="form-control">
-          </div>
+          <x-admin.image-upload
+            name="hero_image_file"
+            label="Replace City Hero Banner"
+            :currentImage="$city->hero_image"
+            helper="Upload a local JPG, PNG, or WebP image (max 5 MB)."
+          />
         </div>
 
-        <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px;">
+        <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px; display:flex; flex-direction:column; gap:12px;">
           <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
             <input type="checkbox" name="is_active" value="1" {{ old('is_active', $city->is_active) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
             <div>
               <strong style="font-size:13px;">Active City Edition</strong>
-              <div class="form-text" style="margin:0;">Make this edition accessible via navigation and city switcher</div>
+              <div class="form-text" style="margin:0;">Make this edition accessible via city routes and city switcher</div>
+            </div>
+          </label>
+
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+            <input type="checkbox" name="show_in_nav" value="1" {{ old('show_in_nav', $city->show_in_nav) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
+            <div>
+              <strong style="font-size:13px;">Show in Nav Cities Box</strong>
+              <div class="form-text" style="margin:0;">Include this city inside the bottom Cities Box of the full-screen navigation</div>
+            </div>
+          </label>
+
+          <div class="admin-grid-2" style="padding-top:8px;">
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+              <input type="checkbox" name="show_on_home" value="1" {{ old('show_on_home', $city->show_on_home) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
+              <div>
+                <strong style="font-size:13px;">Feature Section on Homepage</strong>
+                <div class="form-text" style="margin:0;">Display this city's story section on the All-India homepage</div>
+              </div>
+            </label>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="home_layout">Homepage Section Layout</label>
+              <select id="home_layout" name="home_layout" class="form-control">
+                <option value="grid" {{ old('home_layout', $city->home_layout ?? 'grid') === 'grid' ? 'selected' : '' }}>Sticky Lead + 6-Story Grid</option>
+                <option value="cinema" {{ old('home_layout', $city->home_layout) === 'cinema' ? 'selected' : '' }}>Cinema Banner + Carousel</option>
+              </select>
+            </div>
+          </div>
+
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+            <input type="checkbox" name="is_flagship" value="1" {{ old('is_flagship', $city->is_flagship) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
+            <div>
+              <strong style="font-size:13px;">Flagship City Edition</strong>
+              <div class="form-text" style="margin:0;">Mark as flagship edition across headers and footers</div>
             </div>
           </label>
         </div>

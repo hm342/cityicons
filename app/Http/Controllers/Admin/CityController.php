@@ -3,16 +3,27 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Article;
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\City;
+use App\Models\MagazineEdition;
+use App\Models\Person;
+use App\Models\Tag;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class CityController extends Controller
 {
     public function index()
     {
-        $cities = City::withCount(['articles', 'people'])->orderBy('sort_order')->get();
+        $cities = City::withCount(['articles', 'people', 'brands', 'magazineEditions', 'categories'])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
         return view('admin.cities.index', compact('cities'));
     }
 
@@ -24,47 +35,59 @@ class CityController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'            => ['required', 'string', 'max:255'],
-            'slug'            => ['nullable', 'string', 'max:255', 'unique:cities,slug'],
-            'state'           => ['required', 'string', 'max:255'],
-            'tagline'         => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:cities,slug'],
+            'state' => ['required', 'string', 'max:255'],
+            'tagline' => ['nullable', 'string', 'max:255'],
             'hero_image_file' => ['nullable', 'image', 'max:5120'],
-            'hero_image_url'  => ['nullable', 'url'],
-            'accent_color'    => ['nullable', 'string', 'max:7'],
-            'is_active'       => ['boolean'],
-            'sort_order'      => ['nullable', 'integer'],
+            'accent_color' => ['nullable', 'string', 'max:7'],
+            'is_active' => ['boolean'],
+            'show_in_nav' => ['boolean'],
+            'show_on_home' => ['boolean'],
+            'home_layout' => ['nullable', 'in:grid,cinema'],
+            'is_flagship' => ['boolean'],
+            'sort_order' => ['nullable', 'integer'],
         ]);
 
-        $validated['slug'] = !empty($validated['slug']) 
-            ? Str::slug($validated['slug']) 
+        $slug = !empty($validated['slug'])
+            ? Str::slug($validated['slug'])
             : Str::slug($validated['name']);
 
-        $validated['accent_color'] = $validated['accent_color'] ?: '#E50914';
+        // Guarantee unique slug if auto-generated
+        if (City::where('slug', $slug)->exists()) {
+            return back()->withErrors(['slug' => "A city edition with slug \"{$slug}\" already exists."])->withInput();
+        }
+
+        $validated['slug'] = $slug;
+        $validated['accent_color'] = !empty($validated['accent_color']) ? $validated['accent_color'] : '#B51622';
         $validated['is_active'] = $request->boolean('is_active', true);
-        $validated['sort_order'] = $validated['sort_order'] ?? (City::max('sort_order') + 1);
+        $validated['show_in_nav'] = $request->boolean('show_in_nav', true);
+        $validated['show_on_home'] = $request->boolean('show_on_home', false);
+        $validated['home_layout'] = $validated['home_layout'] ?? 'grid';
+        $validated['is_flagship'] = $request->boolean('is_flagship', false);
+        $validated['sort_order'] = $validated['sort_order'] ?? ((int) City::max('sort_order') + 1);
 
         if ($request->hasFile('hero_image_file')) {
             $path = $request->file('hero_image_file')->store('cities', 'public');
             $validated['hero_image'] = '/storage/' . $path;
-        } elseif ($request->filled('hero_image_url')) {
-            $validated['hero_image'] = $request->hero_image_url;
         } else {
-            $validated['hero_image'] = 'https://images.unsplash.com/photo-1596401057633-54a8fe8ef647?auto=format&fit=crop&w=1600&q=80';
+            $validated['hero_image'] = null;
         }
 
-        unset($validated['hero_image_file'], $validated['hero_image_url']);
+        unset($validated['hero_image_file']);
 
         $city = City::create($validated);
 
-        Cache::forget('active_cities');
-        Cache::forget('active_cities_nav');
+        $this->clearCityCaches();
 
-        return redirect()->route('admin.cities.index')->with('success', "City edition {$city->name} added successfully.");
+        return redirect()->route('admin.cities.index')
+            ->with('success', "Clean city edition \"{$city->name}\" created. Switch into its workspace to add city-specific stories, people, and editions.");
     }
 
     public function edit($id)
     {
         $city = City::findOrFail($id);
+
         return view('admin.cities.edit', compact('city'));
     }
 
@@ -73,15 +96,18 @@ class CityController extends Controller
         $city = City::findOrFail($id);
 
         $validated = $request->validate([
-            'name'            => ['required', 'string', 'max:255'],
-            'slug'            => ['nullable', 'string', 'max:255', 'unique:cities,slug,' . $id],
-            'state'           => ['required', 'string', 'max:255'],
-            'tagline'         => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:cities,slug,' . $id],
+            'state' => ['required', 'string', 'max:255'],
+            'tagline' => ['nullable', 'string', 'max:255'],
             'hero_image_file' => ['nullable', 'image', 'max:5120'],
-            'hero_image_url'  => ['nullable', 'url'],
-            'accent_color'    => ['required', 'string', 'max:7'],
-            'is_active'       => ['boolean'],
-            'sort_order'      => ['nullable', 'integer'],
+            'accent_color' => ['required', 'string', 'max:7'],
+            'is_active' => ['boolean'],
+            'show_in_nav' => ['boolean'],
+            'show_on_home' => ['boolean'],
+            'home_layout' => ['nullable', 'in:grid,cinema'],
+            'is_flagship' => ['boolean'],
+            'sort_order' => ['nullable', 'integer'],
         ]);
 
         if (!empty($validated['slug'])) {
@@ -89,40 +115,42 @@ class CityController extends Controller
         }
 
         $validated['is_active'] = $request->boolean('is_active');
+        $validated['show_in_nav'] = $request->boolean('show_in_nav');
+        $validated['show_on_home'] = $request->boolean('show_on_home');
+        $validated['home_layout'] = $validated['home_layout'] ?? $city->home_layout ?? 'grid';
+        $validated['is_flagship'] = $request->boolean('is_flagship');
 
         if ($request->hasFile('hero_image_file')) {
             $path = $request->file('hero_image_file')->store('cities', 'public');
             $validated['hero_image'] = '/storage/' . $path;
-        } elseif ($request->filled('hero_image_url')) {
-            $validated['hero_image'] = $request->hero_image_url;
+        } elseif ($request->boolean('remove_hero_image_file')) {
+            $validated['hero_image'] = null;
         }
 
-        unset($validated['hero_image_file'], $validated['hero_image_url']);
+        unset($validated['hero_image_file']);
 
         $city->update($validated);
 
-        Cache::forget('active_cities');
-        Cache::forget('active_cities_nav');
+        $this->clearCityCaches();
 
-        return redirect()->route('admin.cities.index')->with('success', 'City edition updated successfully.');
+        return redirect()->route('admin.cities.index')->with('success', "City edition \"{$city->name}\" updated.");
     }
 
     public function destroy($id)
     {
         $city = City::findOrFail($id);
 
-        if ($city->slug === 'bhavnagar') {
-            return redirect()->route('admin.cities.index')->with('error', 'The Bhavnagar flagship edition cannot be deleted.');
-        }
+        // Keep each city completely isolated: trash city-owned articles & people so deleted city content does not bleed into National feeds
+        Article::where('city_id', $city->id)->delete();
+        Person::where('city_id', $city->id)->delete();
+        Brand::where('city_id', $city->id)->delete();
+        MagazineEdition::where('city_id', $city->id)->delete();
+        Category::where('city_id', $city->id)->delete();
+        Tag::where('city_id', $city->id)->delete();
 
-        // Unlink or nullify associated records
-        $city->articles()->update(['city_id' => null]);
-        $city->people()->update(['city_id' => null]);
-        if (method_exists($city, 'brands')) {
-            $city->brands()->update(['city_id' => null]);
-        }
+        $city->roles()->detach();
+        $city->users()->detach();
 
-        // If this was the active admin city, clear session
         if (session('admin_city_id') == $city->id) {
             session()->forget('admin_city_id');
         }
@@ -130,24 +158,43 @@ class CityController extends Controller
         $cityName = $city->name;
         $city->delete();
 
-        Cache::forget('active_cities');
-        Cache::forget('active_cities_nav');
+        $this->clearCityCaches();
 
-        return redirect()->route('admin.cities.index')->with('success', "City edition {$cityName} deleted successfully.");
+        return redirect()->route('admin.cities.index')
+            ->with('success', "City edition \"{$cityName}\" and its isolated city workspace were removed cleanly.");
     }
 
     public function switchCity($id = null)
     {
+        $user = Auth::user();
         $fallback = route('admin.dashboard');
 
         if (empty($id) || $id === 'all') {
+            if ($user && !$user->hasAllCitiesAccess()) {
+                abort(403, 'Your role is restricted to assigned city editions and cannot switch to All Cities.');
+            }
+
             session()->forget('admin_city_id');
+
             return redirect()->back()->with('success', 'Switched to National / All Cities view.')->with('fallback', $fallback);
         }
 
         $city = City::findOrFail($id);
+        if ($user && !$user->canAccessCity((int) $city->id)) {
+            abort(403, "You do not have permission to access {$city->name}.");
+        }
+
         session(['admin_city_id' => $city->id]);
 
         return redirect()->back()->with('success', "Active workspace switched to {$city->name} Icons.")->with('fallback', $fallback);
+    }
+
+    private function clearCityCaches(): void
+    {
+        Cache::forget('active_cities');
+        Cache::forget('active_cities_nav');
+        Cache::forget('nav_box_cities');
+        Cache::forget('all_categories');
+        Cache::forget('site_navigation');
     }
 }

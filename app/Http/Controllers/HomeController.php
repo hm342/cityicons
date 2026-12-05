@@ -4,129 +4,117 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\City;
+use App\Models\Setting;
+use App\Support\PageSections;
 
 class HomeController extends Controller
 {
     /**
-     * Render the All-India CityIcons Portal homepage.
-     * Matches EXACTLY the user specification in index.html:
-     * - Master Header & Sticky City Navigation
-     * - Hero Big Banner (Dominant Cover Article)
-     * - City News Carousel (Continuous Latest City Dispatch across India)
-     * - Section 1: Bhavnagar (Sticky Lead + 6-Story Grid)
-     * - Section 2: Mumbai (Sticky Lead + 6-Story Grid)
-     * - Section 3: Ahmedabad (Cinematic Banner + Carousel Below)
-     * - Section 4: Weddings & Celebrations (4-Column Collection Grid)
-     * - Master Footer & Offcanvas Drawer
+     * Render the All-India CityIcons Portal homepage driven dynamically by Landing Sections & City controls.
      */
     public function index()
     {
-        // 1. All Active Indian Cities
+        $landingSections = PageSections::resolveLandingSections();
+        $sectionsByKey = collect($landingSections)->keyBy('key');
+
         $cities = City::where('is_active', true)
-            ->orderByRaw("CASE WHEN slug = 'bhavnagar' THEN 0 ELSE 1 END")
+            ->orderBy('home_sort_order')
+            ->orderByDesc('is_flagship')
             ->orderBy('sort_order')
+            ->orderBy('name')
             ->get();
 
-        // 2. Cover Article for Hero Big Banner
-        $coverArticle = Article::with(['category', 'city'])
-            ->published()
-            ->cover()
-            ->first();
-
-        if (!$coverArticle) {
-            $coverArticle = Article::with(['category', 'city'])
-                ->published()
-                ->featured()
-                ->latest()
-                ->first();
+        // 1. Cover Article for Hero Big Banner
+        $coverArticle = null;
+        if ($sectionsByKey->get('hero_cover')['enabled'] ?? true) {
+            $coverArticle = Article::with(['category', 'city'])->published()->cover()->first()
+                ?? Article::with(['category', 'city'])->published()->featured()->latest()->first()
+                ?? Article::with(['category', 'city'])->published()->latest()->first();
         }
 
-        if (!$coverArticle) {
-            $coverArticle = Article::with(['category', 'city'])
+        // Batch recent published articles once across active cities
+        $cityIds = $cities->pluck('id')->all();
+        $articlesByCity = collect();
+        if (!empty($cityIds)) {
+            $articlesByCity = Article::with(['category', 'city'])
                 ->published()
+                ->whereIn('city_id', $cityIds)
                 ->latest()
-                ->first();
+                ->get()
+                ->groupBy('city_id');
         }
 
-        // 3. City News Carousel: 1 story from each city for the continuous city dispatch
+        // 2. City News Carousel
+        $showNewsStrip = ($sectionsByKey->get('city_news_strip')['enabled'] ?? true)
+            && (string) Setting::get('home_show_news_strip', '1') === '1';
         $newsStrip = collect();
-        foreach ($cities as $city) {
-            $art = Article::with(['category', 'city'])
-                ->published()
-                ->where('city_id', $city->id)
-                ->latest()
-                ->first();
-            if ($art) {
-                $newsStrip->push($art);
+        if ($showNewsStrip) {
+            foreach ($cities as $city) {
+                $cityArt = $articlesByCity->get($city->id)?->first();
+                if ($cityArt) {
+                    $newsStrip->push($cityArt);
+                }
+            }
+            if ($newsStrip->count() < 8) {
+                $extra = Article::with(['category', 'city'])
+                    ->published()
+                    ->whereNotIn('id', $newsStrip->pluck('id'))
+                    ->latest()
+                    ->take(8 - $newsStrip->count())
+                    ->get();
+                $newsStrip = $newsStrip->concat($extra);
             }
         }
-        if ($newsStrip->count() < 8) {
-            $extra = Article::with(['category', 'city'])
-                ->published()
-                ->whereNotIn('id', $newsStrip->pluck('id'))
-                ->latest()
-                ->take(8 - $newsStrip->count())
-                ->get();
-            $newsStrip = $newsStrip->concat($extra);
+
+        // 3. Dynamic Homepage City Sections (Admin picks 1, 2, or multiple cities + order + layout)
+        $showCityShowcases = $sectionsByKey->get('city_showcases')['enabled'] ?? true;
+        $homeCitySections = collect();
+        if ($showCityShowcases) {
+            $homeCities = $cities->where('show_on_home', true);
+            if ($homeCities->isEmpty()) {
+                $homeCities = $cities->filter(
+                    fn (City $city): bool => (bool) $city->show_in_nav || $articlesByCity->has($city->id)
+                )->take(3);
+            }
+
+            $storiesPerCity = max(3, min(12, (int) Setting::get('home_cities_limit', '7')));
+
+            $homeCitySections = $homeCities->map(function (City $city) use ($articlesByCity, $storiesPerCity): array {
+                $articles = ($articlesByCity->get($city->id) ?? collect())->take($storiesPerCity)->values();
+
+                return [
+                    'city' => $city,
+                    'layout' => $city->home_layout === 'cinema' ? 'cinema' : 'grid',
+                    'lead' => $articles->first(),
+                    'items' => $articles->slice(1),
+                ];
+            })->values();
         }
 
-        // 4. Section 1: Bhavnagar (1 Lead + 6 Grid, strict city articles)
-        $bhavCity = $cities->firstWhere('slug', 'bhavnagar');
-        $bhavAll = $bhavCity
+        // 4. Weddings / Featured Category Grid
+        $weddingsSection = $sectionsByKey->get('weddings');
+        $showWeddings = ($weddingsSection['enabled'] ?? true)
+            && (string) Setting::get('home_show_weddings', '1') === '1';
+        $weddingsCategorySlug = $weddingsSection['category_slug'] ?? null;
+        $weddingTargetSlugs = $weddingsCategorySlug
+            ? [$weddingsCategorySlug]
+            : ['weddings', 'celebrations'];
+
+        $weddingArticles = $showWeddings
             ? Article::with(['category', 'city'])
                 ->published()
-                ->where('city_id', $bhavCity->id)
+                ->whereHas('category', fn ($q) => $q->whereIn('slug', $weddingTargetSlugs))
                 ->latest()
-                ->take(7)
+                ->take(4)
                 ->get()
             : collect();
-        $bhavLead = $bhavAll->first();
-        $bhavGrid = $bhavAll->slice(1, 6);
-
-        // 5. Section 2: Mumbai (1 Lead + 6 Grid, strict city articles)
-        $mumbaiCity = $cities->firstWhere('slug', 'mumbai');
-        $mumbaiAll = $mumbaiCity
-            ? Article::with(['category', 'city'])
-                ->published()
-                ->where('city_id', $mumbaiCity->id)
-                ->latest()
-                ->take(7)
-                ->get()
-            : collect();
-        $mumbaiLead = $mumbaiAll->first();
-        $mumbaiGrid = $mumbaiAll->slice(1, 6);
-
-        // 6. Section 3: Ahmedabad (1 Cinematic Banner + Carousel Below, strict city articles)
-        $ahmdCity = $cities->firstWhere('slug', 'ahmedabad');
-        $ahmdAll = $ahmdCity
-            ? Article::with(['category', 'city'])
-                ->published()
-                ->where('city_id', $ahmdCity->id)
-                ->latest()
-                ->take(6)
-                ->get()
-            : collect();
-        $ahmdBanner = $ahmdAll->first();
-        $ahmdStories = $ahmdAll->slice(1);
-
-        // 7. Section 4: Weddings & Celebrations (Strict weddings/celebrations stories)
-        $weddingArticles = Article::with(['category', 'city'])
-            ->published()
-            ->whereHas('category', fn($q) => $q->whereIn('slug', ['weddings', 'celebrations']))
-            ->latest()
-            ->take(4)
-            ->get();
 
         return view('home', compact(
             'cities',
+            'landingSections',
             'coverArticle',
             'newsStrip',
-            'bhavLead',
-            'bhavGrid',
-            'mumbaiLead',
-            'mumbaiGrid',
-            'ahmdBanner',
-            'ahmdStories',
+            'homeCitySections',
             'weddingArticles'
         ));
     }

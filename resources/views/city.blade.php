@@ -476,17 +476,12 @@
           ? $magazineRack
           : collect([$magazine])->filter();
       @endphp
-      <section id="sec-magazine" style="padding:64px 0;">
+      <section id="sec-magazine" style="padding:64px 0; background:#181818; border-top:1px solid rgba(255,255,255,0.08);">
         <div class="rm-container-wide">
           @if($shelfEditions->isNotEmpty())
             <div class="ci-bookshelf-showcase ci-bookshelf-showcase--single">
               <div class="ci-bookshelf-showcase__head">
-                <div>
-                  <h2 class="ci-bookshelf-showcase__title">Explore Our Collection</h2>
-                  @if(!empty($secCfg['subtitle']))
-                    <p class="ci-bookshelf-showcase__sub">{{ $secCfg['subtitle'] }}</p>
-                  @endif
-                </div>
+                <h2 class="ci-bookshelf-showcase__title">Explore Our Collection</h2>
                 <a href="{{ url('/' . $cityId . '/magazine') }}" class="ci-bookshelf-showcase__more">
                   <span>Explore More Magazines</span>
                   <i class="fas fa-arrow-right" aria-hidden="true"></i>

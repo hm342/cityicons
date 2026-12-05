@@ -20,12 +20,8 @@
     <div class="{{ $isCity ? 'rm-container-wide' : 'vogue-container' }}">
 
       @if($isCity)
-        <div class="rm-page-header">
+        <div class="rm-page-header" style="padding-bottom:20px;">
           <h1 class="rm-page-header-title">{{ $cName }} Icons Magazine</h1>
-          <p class="rm-page-header-sub">Stories designed to last beyond the feed.</p>
-          <p class="rm-page-header-desc">
-            Select any volume below to open it full screen and turn through every page.
-          </p>
         </div>
       @else
         <div class="editorial-page-header">
@@ -35,19 +31,13 @@
             </a>
           </div>
           <h1 class="editorial-page-header__title">CityIcons Magazine</h1>
-          <p class="editorial-page-header__dek">
-            Collectible print and digital volumes across India&rsquo;s cities — click any book to open and read full screen.
-          </p>
         </div>
       @endif
 
       @if($allEditions->count() > 0)
         <section class="ci-bookshelf-showcase" aria-label="Magazine Collection Bookshelf">
           <div class="ci-bookshelf-showcase__head">
-            <div>
-              <h2 class="ci-bookshelf-showcase__title">Explore Our Collection</h2>
-              <p class="ci-bookshelf-showcase__sub">Select any edition from the shelf to read its interactive pages or download the print PDF.</p>
-            </div>
+            <h2 class="ci-bookshelf-showcase__title">Explore Our Collection</h2>
             <span class="ci-bookshelf-showcase__count">{{ $allEditions->count() }} {{ $allEditions->count() === 1 ? 'Volume' : 'Volumes' }}</span>
           </div>
 

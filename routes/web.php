@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdBannerController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BrandController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MagazineFrontendController;
 use App\Http\Controllers\PageFrontendController;
+use App\Http\Controllers\PublicAdController;
 use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\PublicNewsletterController;
 use App\Http\Controllers\PublicNominationController;
@@ -65,6 +67,7 @@ Route::post('/contact', [PublicInquiryController::class, 'storeContact'])->name(
 Route::get('/advertise', [PublicInquiryController::class, 'advertise'])->name('advertise');
 Route::get('/advertise-with-us', [PublicInquiryController::class, 'advertise'])->name('advertise.alias');
 Route::post('/advertise', [PublicInquiryController::class, 'storeAdvertise'])->name('advertise.submit')->middleware('throttle:10,1');
+Route::get('/ad/{id}', [PublicAdController::class, 'redirect'])->whereNumber('id')->name('ad.redirect');
 
 Route::get('/search', [SearchFrontendController::class, 'search'])->name('search');
 
@@ -203,10 +206,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::delete('/tags/{id}', [TagController::class, 'destroy'])->name('tags.destroy');
         });
 
-        // Brands (Featured Partners)
-        Route::middleware(['permission:brands.view'])->get('/brands', [BrandController::class, 'index'])->name('brands.index');
+        // Brands (Featured Partners) & Editorial Advertisement Banners
+        Route::middleware(['permission:brands.view'])->group(function (): void {
+            Route::get('/brands', [BrandController::class, 'index'])->name('brands.index');
+            Route::get('/ad-banners', [AdBannerController::class, 'index'])->name('ad-banners.index');
+        });
         Route::middleware(['permission:brands.manage'])->group(function (): void {
             Route::resource('brands', BrandController::class)->except(['index']);
+            Route::resource('ad-banners', AdBannerController::class)->except(['index', 'show']);
+            Route::post('/ad-banners/{id}/toggle', [AdBannerController::class, 'toggle'])->whereNumber('id')->name('ad-banners.toggle');
         });
 
         // Magazine Editions

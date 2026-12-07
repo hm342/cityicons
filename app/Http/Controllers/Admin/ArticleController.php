@@ -68,9 +68,13 @@ class ArticleController extends Controller
     public function create()
     {
         $selectedCityId = $this->effectiveAdminCityId();
-        $categories = Category::forCity($selectedCityId)->orderBy('name')->get();
         $cities = $this->accessibleCities();
-        $tags = Tag::forCity($selectedCityId)->orderBy('name')->get();
+        $categories = Category::where('is_active', true)
+            ->orderByRaw("CASE WHEN type = 'article' THEN 0 ELSE 1 END")
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+        $tags = Tag::orderBy('name')->get();
 
         return view('admin.articles.create', compact('categories', 'cities', 'tags', 'selectedCityId'));
     }
@@ -87,7 +91,7 @@ class ArticleController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'city_id' => ['nullable', 'exists:cities,id'],
             'type' => ['required', 'in:article,story,in-city,the-list'],
-            'section' => ['required', 'in:icons,rising,voices,general'],
+            'section' => ['nullable', 'in:icons,rising,voices,general'],
             'status' => ['required', 'in:draft,published,archived'],
             'is_cover' => ['boolean'],
             'is_featured' => ['boolean'],
@@ -103,9 +107,11 @@ class ArticleController extends Controller
             'tags.*' => ['exists:tags,id'],
         ]);
 
-        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null);
+        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null, $request->has('city_id'));
+        $validated['section'] = $validated['section'] ?? 'general';
+        $canPublish = Auth::user()->hasPermission('articles.publish');
 
-        if (!Auth::user()->hasPermission('articles.publish') && $validated['status'] === 'published') {
+        if (!$canPublish) {
             $validated['status'] = 'draft';
         }
 
@@ -117,8 +123,8 @@ class ArticleController extends Controller
             $validated['body'] = HtmlSanitizer::clean($validated['body']);
         }
 
-        $validated['is_cover'] = $request->boolean('is_cover');
-        $validated['is_featured'] = $request->boolean('is_featured');
+        $validated['is_cover'] = $canPublish && $request->boolean('is_cover');
+        $validated['is_featured'] = $canPublish && $request->boolean('is_featured');
 
         if ($request->hasFile('cover_image_file')) {
             $path = $request->file('cover_image_file')->store('articles', 'public');
@@ -152,7 +158,8 @@ class ArticleController extends Controller
             $article->tags()->sync($request->tags);
         }
 
-        $notified = $this->notificationService->notifyForArticle($article, !$request->boolean('notify_subscribers'));
+        $skipNotify = !$canPublish || !$request->boolean('notify_subscribers');
+        $notified = $this->notificationService->notifyForArticle($article, $skipNotify);
 
         $msg = 'Article created successfully.';
         if ($notified > 0) {
@@ -173,9 +180,13 @@ class ArticleController extends Controller
         $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
 
         $selectedCityId = $this->effectiveAdminCityId() ?: $article->city_id;
-        $categories = Category::forCity($selectedCityId)->orderBy('name')->get();
+        $categories = Category::where('is_active', true)
+            ->orderByRaw("CASE WHEN type = 'article' THEN 0 ELSE 1 END")
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
         $cities = $this->accessibleCities();
-        $tags = Tag::forCity($selectedCityId)->orderBy('name')->get();
+        $tags = Tag::orderBy('name')->get();
 
         return view('admin.articles.edit', compact('article', 'categories', 'cities', 'tags', 'selectedCityId'));
     }
@@ -195,7 +206,7 @@ class ArticleController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'city_id' => ['nullable', 'exists:cities,id'],
             'type' => ['required', 'in:article,story,in-city,the-list'],
-            'section' => ['required', 'in:icons,rising,voices,general'],
+            'section' => ['nullable', 'in:icons,rising,voices,general'],
             'status' => ['required', 'in:draft,published,archived'],
             'is_cover' => ['boolean'],
             'is_featured' => ['boolean'],
@@ -207,13 +218,16 @@ class ArticleController extends Controller
             'author_avatar_file' => ['nullable', 'image', 'max:2048'],
             'gallery_images_files' => ['nullable', 'array'],
             'gallery_images_files.*' => ['image', 'max:5120'],
+            'remove_gallery_images' => ['nullable', 'array'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['exists:tags,id'],
         ]);
 
-        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $article->city_id);
+        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $article->city_id, $request->has('city_id'));
+        $validated['section'] = $validated['section'] ?? $article->section ?? 'general';
+        $canPublish = Auth::user()->hasPermission('articles.publish');
 
-        if (!Auth::user()->hasPermission('articles.publish')) {
+        if (!$canPublish) {
             $validated['status'] = $article->status === 'published' ? 'published' : 'draft';
         }
 
@@ -225,8 +239,8 @@ class ArticleController extends Controller
         if (isset($validated['body'])) {
             $validated['body'] = HtmlSanitizer::clean($validated['body']);
         }
-        $validated['is_cover'] = $request->boolean('is_cover');
-        $validated['is_featured'] = $request->boolean('is_featured');
+        $validated['is_cover'] = $canPublish ? $request->boolean('is_cover') : (bool) $article->is_cover;
+        $validated['is_featured'] = $canPublish ? $request->boolean('is_featured') : (bool) $article->is_featured;
 
         if ($request->hasFile('cover_image_file')) {
             $path = $request->file('cover_image_file')->store('articles', 'public');
@@ -246,11 +260,18 @@ class ArticleController extends Controller
         } elseif ($request->boolean('remove_author_avatar_file')) {
             $validated['author_avatar'] = null;
         }
+
+        $gallery = is_array($article->gallery_images) ? $article->gallery_images : [];
+        if ($request->filled('remove_gallery_images')) {
+            $removeList = (array) $request->input('remove_gallery_images', []);
+            $gallery = array_values(array_filter($gallery, fn ($img) => !in_array($img, $removeList, true)));
+        }
         if ($request->hasFile('gallery_images_files')) {
-            $gallery = is_array($article->gallery_images) ? $article->gallery_images : [];
             foreach ($request->file('gallery_images_files') as $gFile) {
                 $gallery[] = '/storage/' . $gFile->store('articles/gallery', 'public');
             }
+        }
+        if ($request->hasFile('gallery_images_files') || $request->filled('remove_gallery_images')) {
             $validated['gallery_images'] = $gallery;
         }
 
@@ -258,15 +279,16 @@ class ArticleController extends Controller
             $validated['published_at'] = now();
         }
 
-        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['tags']);
+        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['remove_gallery_images'], $validated['tags']);
 
         $article->update($validated);
 
-        if ($request->has('tags')) {
-            $article->tags()->sync($request->tags ?? []);
+        if ($request->has('tags') || $request->boolean('tags_present')) {
+            $article->tags()->sync($request->input('tags', []));
         }
 
-        $notified = $this->notificationService->notifyForArticle($article->fresh(), !$request->boolean('notify_subscribers'));
+        $skipNotify = !$canPublish || !$request->boolean('notify_subscribers');
+        $notified = $this->notificationService->notifyForArticle($article->fresh(), $skipNotify);
 
         $msg = 'Article updated successfully.';
         if ($notified > 0) {

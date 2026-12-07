@@ -129,7 +129,7 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        View::composer(['layouts.admin', 'admin.*'], function ($view): void {
+        View::composer(['layouts.admin', 'admin.*', 'components.admin.*'], function ($view): void {
             $user = Auth::user();
             $allowedCityIds = $user?->allowedCityIds();
             $userHasAllCities = $user ? $user->hasAllCitiesAccess() : true;

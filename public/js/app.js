@@ -453,4 +453,98 @@ document.addEventListener('DOMContentLoaded', () => {
       applyPhotoFallback(img);
     }
   });
+
+  // ── 9. REAL MOMENTS SCROLL PARALLAX & AMBIENT REVEAL ENGINE ───
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isDarkEditorial = document.body.classList.contains('rm-dark-theme');
+
+  if (!prefersReducedMotion && isDarkEditorial) {
+    // 9A. Staggered Scroll Entrance Observer
+    const revealTargets = Array.from(document.querySelectorAll(
+      '.rm-dark-theme .section-head, .rm-dark-theme #sec-manifesto > div, .rm-dark-theme .tile-card, .rm-dark-theme .rm-grid-card, .rm-dark-theme .rm-blog-card'
+    ));
+
+    if (revealTargets.length > 0 && 'IntersectionObserver' in window) {
+      const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
+          const idx = siblings.indexOf(el);
+          el.style.transitionDelay = `${Math.min(Math.max(idx, 0), 5) * 65}ms`;
+          el.classList.add('is-revealed');
+          observer.unobserve(el);
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+
+      revealTargets.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        el.classList.add('ci-reveal');
+        if (rect.top < window.innerHeight * 0.92) {
+          el.classList.add('is-revealed');
+        } else {
+          revealObserver.observe(el);
+        }
+      });
+    }
+
+    // 9B. GPU-Composited Scroll Parallax for Hero & Photography Cards
+    const heroBgs = Array.from(document.querySelectorAll('.rm-hero-bg[data-rm-parallax="hero"]'));
+    const cardImgs = Array.from(document.querySelectorAll('.rm-dark-theme .tile-card-img, .rm-dark-theme .rm-grid-card-img'));
+    const activeCards = new Set();
+
+    if (cardImgs.length > 0 && 'IntersectionObserver' in window) {
+      const parallaxObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            activeCards.add(entry.target);
+          } else {
+            activeCards.delete(entry.target);
+          }
+        });
+      }, { rootMargin: '140px 0px' });
+
+      cardImgs.forEach((img) => {
+        const card = img.closest('.tile-card, .rm-grid-card');
+        if (card) {
+          card._rmParallaxImg = img;
+          parallaxObserver.observe(card);
+        }
+      });
+    }
+
+    let parallaxTicking = false;
+    function updateParallaxFrames() {
+      parallaxTicking = false;
+      const scrollY = window.pageYOffset || document.documentElement.scrollTop;
+      const vh = window.innerHeight || 800;
+
+      if (heroBgs.length > 0 && scrollY <= vh * 1.15) {
+        const heroShift = Math.round(Math.min(72, Math.max(0, scrollY * 0.14)) * 10) / 10;
+        heroBgs.forEach((bg) => {
+          bg.style.translate = `0 ${heroShift}px`;
+        });
+      }
+
+      activeCards.forEach((card) => {
+        const img = card._rmParallaxImg;
+        if (!img) return;
+        const rect = card.getBoundingClientRect();
+        const center = rect.top + rect.height / 2;
+        const progress = ((center - vh / 2) / (vh / 2 + rect.height / 2));
+        const clamped = Math.max(-1, Math.min(1, progress));
+        const shiftPx = Math.round(clamped * 20 * 10) / 10;
+        img.style.setProperty('--parallax-y', `${shiftPx}px`);
+      });
+    }
+
+    window.addEventListener('scroll', () => {
+      if (!parallaxTicking) {
+        parallaxTicking = true;
+        window.requestAnimationFrame(updateParallaxFrames);
+      }
+    }, { passive: true });
+
+    updateParallaxFrames();
+  }
 });

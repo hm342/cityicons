@@ -40,28 +40,39 @@
       @endif
 
       <!-- Search & Filters -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:32px; padding-bottom:20px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
-        <div class="rm-filter-bar" style="margin-bottom:0; justify-content:flex-start;">
-          @if($isCity)
-            <a href="{{ $baseRoute }}" class="editorial-filter-pill {{ !request('category') ? 'is-active' : '' }}">All Stories</a>
-            @foreach($categories->take(6) as $cat)
-              <a href="{{ $baseRoute . '?category=' . $cat->slug }}" class="editorial-filter-pill {{ request('category') === $cat->slug ? 'is-active' : '' }}">
+      @php
+        $pillClass = $isCity ? 'rm-filter-pill' : 'editorial-filter-pill';
+        $typeSuffix = request('type') ? '&type=' . urlencode(request('type')) : '';
+        $typeLead = match (strtolower((string) request('type'))) {
+            'article' => 'Articles',
+            'story', 'blog' => 'Blogs & Stories',
+            default => 'All',
+        };
+      @endphp
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:28px; padding-bottom:20px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="rm-filter-bar" style="margin-bottom:0; justify-content:flex-start;">
+            <a href="{{ $baseRoute . (request('type') ? '?type=' . urlencode(request('type')) : '') }}" class="{{ $pillClass }} {{ !request('category') && !request('city') ? 'is-active' : '' }}">All {{ $typeLead === 'All' ? 'Stories' : $typeLead }}</a>
+            @foreach($categories->unique('slug')->take(10) as $cat)
+              <a href="{{ $baseRoute . '?category=' . $cat->slug . $typeSuffix }}" class="{{ $pillClass }} {{ request('category') === $cat->slug ? 'is-active' : '' }}">
                 {{ $cat->name }}
               </a>
             @endforeach
-          @else
-            <a href="{{ $baseRoute }}" class="editorial-filter-pill {{ !request('category') && !request('city') ? 'is-active' : '' }}">All Stories</a>
-            @foreach($categories->take(6) as $cat)
-              <a href="{{ $baseRoute . '?category=' . $cat->slug }}" class="editorial-filter-pill {{ request('category') === $cat->slug ? 'is-active' : '' }}">
-                {{ $cat->name }}
-              </a>
-            @endforeach
-          @endif
+          </div>
+          <div class="rm-filter-bar" style="margin-bottom:0; justify-content:flex-start;">
+            @php $catParam = request('category') ? '?category=' . urlencode(request('category')) : ''; @endphp
+            <a href="{{ $baseRoute . $catParam }}" class="{{ $pillClass }} {{ !request('type') ? 'is-active' : '' }}" style="font-size:0.7rem; padding:5px 12px;">All Formats</a>
+            <a href="{{ $baseRoute . ($catParam ? $catParam . '&' : '?') . 'type=article' }}" class="{{ $pillClass }} {{ request('type') === 'article' ? 'is-active' : '' }}" style="font-size:0.7rem; padding:5px 12px;">Articles</a>
+            <a href="{{ $baseRoute . ($catParam ? $catParam . '&' : '?') . 'type=story' }}" class="{{ $pillClass }} {{ request('type') === 'story' ? 'is-active' : '' }}" style="font-size:0.7rem; padding:5px 12px;">Blogs &amp; Stories</a>
+          </div>
         </div>
 
         <form method="GET" action="{{ $baseRoute }}" style="width:100%; max-width:{{ $isCity ? '320px' : '460px' }}; display:flex; gap:8px;">
           @if(request('category'))
             <input type="hidden" name="category" value="{{ request('category') }}">
+          @endif
+          @if(request('type'))
+            <input type="hidden" name="type" value="{{ request('type') }}">
           @endif
           @if(!$isCity && isset($cities) && $cities->isNotEmpty())
             <select name="city" onchange="this.form.submit()" class="editorial-form-select" style="max-width:155px; padding:9px 10px;" aria-label="Filter by City">
@@ -81,7 +92,53 @@
         </form>
       </div>
 
-      @if($stories->count() > 0)
+      @if(isset($categoryGroups) && $categoryGroups->count() > 1 && !request('category') && !request('q') && request('page', 1) == 1)
+        @foreach($categoryGroups as $cGroup)
+          <section style="margin-bottom:52px;" aria-label="{{ $cGroup->category->name }}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; padding-bottom:12px; margin-bottom:24px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
+              <h2 style="font-family:var(--font-didot, Georgia, serif); font-size:clamp(1.5rem, 2.6vw, 2rem); font-weight:500; letter-spacing:-0.02em; color:{{ $isCity ? '#ffffff' : 'var(--vogue-text)' }}; margin:0;">
+                {{ $cGroup->category->name }}
+              </h2>
+              <a href="{{ $baseRoute . '?category=' . $cGroup->category->slug . $typeSuffix }}" class="{{ $isCity ? 'rm-explore-link' : 'vogue-btn-outline' }}">
+                Explore {{ $cGroup->category->name }} &rarr;
+              </a>
+            </div>
+            @if($isCity)
+              <div class="rm-grid-cards">
+                @foreach($cGroup->items as $gStory)
+                  <a href="{{ url('/article/' . $gStory->id) }}" class="rm-grid-card">
+                    <img src="{{ $gStory->cover_image }}" alt="{{ $gStory->title }}" class="rm-grid-card-img" loading="lazy">
+                    <div class="rm-grid-card-overlay"></div>
+                    <div class="rm-grid-card-body">
+                      <span class="cat-italic">{{ $cGroup->category->name }}</span>
+                      <h3 class="rm-grid-card-title">{{ $gStory->title }}</h3>
+                    </div>
+                  </a>
+                @endforeach
+              </div>
+            @else
+              <div class="vogue-4col-grid">
+                @foreach($cGroup->items as $gStory)
+                  <a href="{{ url('/article/' . $gStory->id) }}" class="vogue-card">
+                    <div class="vogue-card__img-wrap">
+                      <img src="{{ $gStory->cover_image }}" alt="{{ $gStory->title }}" loading="lazy">
+                    </div>
+                    <div class="vogue-card__body">
+                      <span class="vogue-rubric vogue-rubric--red">
+                        {{ $cGroup->category->name }}{{ $gStory->city ? ' · ' . $gStory->city->name : '' }}
+                      </span>
+                      <h3 class="vogue-card__title">{{ $gStory->title }}</h3>
+                      <div style="font-size:0.75rem; color:var(--vogue-muted); margin-top:auto;">
+                        By {{ $gStory->author_name ?? 'Editorial Staff' }} &middot; {{ $gStory->read_time ?? '5 min' }}
+                      </div>
+                    </div>
+                  </a>
+                @endforeach
+              </div>
+            @endif
+          </section>
+        @endforeach
+      @elseif($stories->count() > 0)
         @if($isCity)
           <div class="rm-grid-cards">
             @foreach($stories as $story)

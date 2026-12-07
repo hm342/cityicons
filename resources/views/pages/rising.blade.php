@@ -47,14 +47,58 @@
       <div class="rm-filter-bar" style="{{ $isCity ? '' : 'justify-content:flex-start;' }}">
         @php $pillClass = $isCity ? 'rm-filter-pill' : 'editorial-filter-pill'; @endphp
         <a href="{{ $baseRoute }}" class="{{ $pillClass }} {{ !request('category') ? 'is-active' : '' }}">All Rising</a>
-        @foreach($categories as $cat)
+        @foreach($categories->unique('slug')->take(10) as $cat)
           <a href="{{ $baseRoute . '?category=' . $cat->slug }}" class="{{ $pillClass }} {{ request('category') === $cat->slug ? 'is-active' : '' }}">
             {{ $cat->name }}
           </a>
         @endforeach
       </div>
 
-      @if($people->count() > 0)
+      @if(isset($categoryGroups) && $categoryGroups->count() > 1 && !request('category') && request('page', 1) == 1)
+        @foreach($categoryGroups as $cGroup)
+          <section style="margin-bottom:52px;" aria-label="{{ $cGroup->category->name }} Rising">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; padding-bottom:12px; margin-bottom:24px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
+              <h2 style="font-family:var(--font-didot, Georgia, serif); font-size:clamp(1.5rem, 2.6vw, 2rem); font-weight:500; letter-spacing:-0.02em; color:{{ $isCity ? '#ffffff' : 'var(--vogue-text)' }}; margin:0;">
+                {{ $cGroup->category->name }}
+              </h2>
+              <a href="{{ $baseRoute . '?category=' . $cGroup->category->slug }}" class="{{ $isCity ? 'rm-explore-link' : 'vogue-btn-outline' }}">
+                Explore {{ $cGroup->category->name }} &rarr;
+              </a>
+            </div>
+            @if($isCity)
+              <div class="rm-grid-cards">
+                @foreach($cGroup->items as $person)
+                  <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-grid-card">
+                    <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                    <div class="rm-grid-card-overlay"></div>
+                    <div class="rm-grid-card-body">
+                      <span class="cat-italic">{{ $cGroup->category->name }}</span>
+                      <h3 class="rm-grid-card-title">{{ $person->name }}</h3>
+                      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">{{ $person->profession ?? 'Emerging Contributor' }}</p>
+                      <div class="post-share-inline"><span class="share-txt">View Profile &rarr;</span></div>
+                    </div>
+                  </a>
+                @endforeach
+              </div>
+            @else
+              <div class="vogue-4col-grid">
+                @foreach($cGroup->items as $person)
+                  <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-card">
+                    <div class="vogue-card__img-wrap">
+                      <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+                    </div>
+                    <div class="vogue-card__body">
+                      <span class="vogue-rubric vogue-rubric--red">{{ $cGroup->category->name }}{{ $person->city ? ' · ' . $person->city->name : '' }}</span>
+                      <h3 class="vogue-card__title">{{ $person->name }}</h3>
+                      <div style="font-size:0.78rem; color:var(--vogue-muted); margin-top:auto;">{{ $person->profession ?? 'Emerging Contributor' }}</div>
+                    </div>
+                  </a>
+                @endforeach
+              </div>
+            @endif
+          </section>
+        @endforeach
+      @elseif($people->count() > 0)
         @if($isCity)
           <div class="rm-grid-cards">
             @foreach($people as $person)

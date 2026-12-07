@@ -61,7 +61,8 @@
         @php $slideCount = isset($heroSlides) ? $heroSlides->count() : 0; @endphp
 
         @forelse($heroSlides as $idx => $slide)
-          <div class="rm-hero-slide {{ $idx === 0 ? 'active is-active' : '' }}" style="{{ ($slide->cover_image ?: $heroCover) ? "background-image: url('" . ($slide->cover_image ?: $heroCover) . "');" : 'background:#141417;' }}">
+          <div class="rm-hero-slide {{ $idx === 0 ? 'active is-active' : '' }}">
+            <div class="rm-hero-bg" data-rm-parallax="hero" style="{{ ($slide->cover_image ?: $heroCover) ? "background-image: url('" . ($slide->cover_image ?: $heroCover) . "');" : 'background:#141417;' }}"></div>
             <div class="rm-hero-overlay"></div>
             <div class="rm-hero-content">
               <span class="cat-italic">{{ $slide->category ? $slide->category->name : ($isFlagship ? 'Flagship Edition' : 'City Edition') }}</span>
@@ -70,14 +71,17 @@
               @else
                 <h2 class="rm-hero-title">{{ $slide->title }}</h2>
               @endif
-              <a href="{{ url('/article/' . $slide->id) }}" class="btn-pill">
-                View Post
+              <a href="{{ url('/article/' . $slide->id) }}" class="btn-pill rm-btn-effect">
+                <span>View Post</span>
+                <span aria-hidden="true">&rarr;</span>
               </a>
             </div>
           </div>
         @empty
-          <div class="rm-hero-slide active is-active {{ $heroCover ? '' : 'rm-hero-slide--fallback' }}"
-               @if($heroCover) style="background-image: url('{{ $heroCover }}');" @endif>
+          <div class="rm-hero-slide active is-active {{ $heroCover ? '' : 'rm-hero-slide--fallback' }}">
+            @if($heroCover)
+              <div class="rm-hero-bg" data-rm-parallax="hero" style="background-image: url('{{ $heroCover }}');"></div>
+            @endif
             <div class="rm-hero-overlay"></div>
             <div class="rm-hero-content">
               <span class="cat-italic">
@@ -120,16 +124,16 @@
       <!-- ════════════════════════════════════════════════════════════
            2. EDITORIAL MANIFESTO
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-manifesto" style="padding:60px 0 20px;">
+      <section id="sec-manifesto" style="padding:72px 0; border-bottom:1px solid var(--border-dark);">
         <div class="rm-container">
-          <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:clamp(32px, 5vw, 48px) clamp(24px, 4vw, 56px); border-radius:4px; text-align:center;">
-            <h2 style="font-family:var(--font-sans); font-size:clamp(1.9rem, 3.4vw, 2.6rem); font-weight:700; color:#ffffff; margin-bottom:12px; line-height:1.2;">
+          <div style="max-width:760px; margin:0 auto; text-align:center;">
+            <h2 style="font-family:var(--font-didot); font-size:clamp(2rem, 3.6vw, 2.75rem); font-weight:500; letter-spacing:-0.025em; color:#ffffff; margin-bottom:14px; line-height:1.18;">
               {{ $secCfg['title'] }}
             </h2>
-            <p style="font-family:var(--font-sans); font-size:1.05rem; color:var(--text-muted); max-width:820px; margin:0 auto 12px; line-height:1.65;">
+            <p style="font-family:var(--font-sans); font-size:1rem; color:var(--text-muted); max-width:680px; margin:0 auto 14px; line-height:1.7;">
               {{ $secCfg['subtitle'] }}
             </p>
-            <p style="font-family:var(--font-italic-cat); font-style:italic; font-size:1.2rem; color:var(--vogue-red); margin:0;">
+            <p style="font-family:var(--font-italic-cat); font-style:italic; font-size:1.3rem; color:var(--text-dim); margin:0;">
               We focus on evidence, context and impact, not popularity alone.
             </p>
           </div>
@@ -140,12 +144,12 @@
       <!-- ════════════════════════════════════════════════════════════
            3. FEATURED ICONS
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-featured-icons" style="padding-bottom:50px;">
+      <section id="sec-featured-icons" style="padding:64px 0 72px;">
         <div class="section-head">
-          <h2 style="font-family:var(--font-sans); font-size:clamp(1.75rem, 3vw, 2.35rem); font-weight:700; color:#fff; margin-top:0;">
+          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
-          <p style="font-size:0.95rem; color:var(--text-muted); max-width:680px; margin:8px auto 0;">
+          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
             {{ $secCfg['subtitle'] }}
           </p>
         </div>
@@ -243,8 +247,8 @@
             </div>
           @endif
 
-          <div style="text-align:center; margin-top:32px;">
-            <a href="{{ url('/' . $cityId . '/icons') }}" class="btn-pill" style="padding:10px 32px; font-size:0.82rem; background:#2c2c2c;">
+          <div style="text-align:center; margin-top:36px;">
+            <a href="{{ url('/' . $cityId . '/icons') }}" class="rm-explore-link">
               Explore All Icons &rarr;
             </a>
           </div>
@@ -255,12 +259,12 @@
       <!-- ════════════════════════════════════════════════════════════
            4. RISING TALENT
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-rising" style="padding:56px 0; background:#181818; border-top:1px solid rgba(255,255,255,0.08); border-bottom:1px solid rgba(255,255,255,0.08);">
-        <div class="section-head" style="padding-top:16px;">
-          <h2 style="font-family:var(--font-sans); font-size:clamp(1.75rem, 3vw, 2.35rem); font-weight:700; color:#fff; margin-top:0;">
+      <section id="sec-rising" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
+        <div class="section-head" style="padding-top:8px;">
+          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
-          <p style="font-size:0.95rem; color:var(--text-muted); max-width:680px; margin:8px auto 0;">
+          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
             {{ $secCfg['subtitle'] }}
           </p>
         </div>
@@ -322,8 +326,8 @@
             </div>
           @endif
 
-          <div style="text-align:center; margin-top:32px;">
-            <a href="{{ url('/' . $cityId . '/rising') }}" class="btn-pill" style="padding:10px 32px; font-size:0.82rem; background:#2c2c2c;">
+          <div style="text-align:center; margin-top:36px;">
+            <a href="{{ url('/' . $cityId . '/rising') }}" class="rm-explore-link">
               Discover Rising &rarr;
             </a>
           </div>
@@ -332,14 +336,14 @@
 
     @elseif($secKey === 'stories')
       <!-- ════════════════════════════════════════════════════════════
-           5. EDITORIAL STORIES
+           5. EDITORIAL STORIES & ARTICLES
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-stories" style="padding:50px 0;">
-        <div class="section-head">
-          <h2 style="font-family:var(--font-sans); font-size:clamp(1.75rem, 3vw, 2.35rem); font-weight:700; color:#fff; margin-top:0;">
+      <section id="sec-stories" style="padding:72px 0;">
+        <div class="section-head" style="padding-top:8px;">
+          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
-          <p style="font-size:0.95rem; color:var(--text-muted); max-width:680px; margin:8px auto 0;">
+          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
             {{ $secCfg['subtitle'] }}
           </p>
         </div>
@@ -395,10 +399,20 @@
             </div>
           @endif
 
-          <div style="text-align:center; margin-top:36px;">
-            <a href="{{ url('/' . $cityId . '/stories') }}" class="btn-pill" style="padding:10px 32px; font-size:0.82rem; background:#2c2c2c;">
+          <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:24px; margin-top:36px;">
+            <a href="{{ url('/' . $cityId . '/stories') }}" class="rm-explore-link">
               Explore Stories &rarr;
             </a>
+            @if(($cityArticlesCount ?? 0) > 0)
+              <a href="{{ url('/' . $cityId . '/stories?type=article') }}" class="rm-explore-link">
+                Explore All Articles &rarr;
+              </a>
+            @endif
+            @if(($cityBlogsCount ?? 0) > 0)
+              <a href="{{ url('/' . $cityId . '/stories?type=story') }}" class="rm-explore-link">
+                Explore Blogs &rarr;
+              </a>
+            @endif
           </div>
         </div>
       </section>
@@ -407,12 +421,12 @@
       <!-- ════════════════════════════════════════════════════════════
            6. THE LIST
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-the-list" style="padding:50px 0; background:#181818; border-top:1px solid rgba(255,255,255,0.06); border-bottom:1px solid rgba(255,255,255,0.06);">
-        <div class="section-head">
-          <h2 style="font-family:var(--font-sans); font-size:clamp(1.75rem, 3vw, 2.35rem); font-weight:700; color:#fff; margin-top:0;">
+      <section id="sec-the-list" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
+        <div class="section-head" style="padding-top:8px;">
+          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
-          <p style="font-size:0.95rem; color:var(--text-muted); max-width:680px; margin:8px auto 0;">
+          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
             {{ $secCfg['subtitle'] }}
           </p>
         </div>
@@ -441,7 +455,7 @@
                     </div>
 
                     <div class="rm-blog-footer">
-                      <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="btn-pill" style="margin-top:0;">
+                      <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-explore-link">
                         View Profile &rarr;
                       </a>
                     </div>
@@ -459,8 +473,8 @@
             </div>
           @endif
 
-          <div style="text-align:center; margin-top:24px;">
-            <a href="{{ url('/' . $cityId . '/the-list') }}" class="btn-pill" style="padding:10px 32px; font-size:0.82rem; background:#2c2c2c;">
+          <div style="text-align:center; margin-top:28px;">
+            <a href="{{ url('/' . $cityId . '/the-list') }}" class="rm-explore-link">
               View The List &rarr;
             </a>
           </div>
@@ -476,7 +490,7 @@
           ? $magazineRack
           : collect([$magazine])->filter();
       @endphp
-      <section id="sec-magazine" style="padding:64px 0; background:#181818; border-top:1px solid rgba(255,255,255,0.08);">
+      <section id="sec-magazine" style="padding:72px 0; background:var(--bg-dark);">
         <div class="rm-container-wide">
           @if($shelfEditions->isNotEmpty())
             <div class="ci-bookshelf-showcase ci-bookshelf-showcase--single">
@@ -508,12 +522,12 @@
       <!-- ════════════════════════════════════════════════════════════
            8. IN [CITY]
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-in-city" style="padding:56px 0; background:#181818; border-top:1px solid rgba(255,255,255,0.08); border-bottom:1px solid rgba(255,255,255,0.08);">
-        <div class="section-head" style="padding-top:16px;">
-          <h2 style="font-family:var(--font-sans); font-size:clamp(1.75rem, 3vw, 2.35rem); font-weight:700; color:#fff; margin-top:0;">
+      <section id="sec-in-city" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
+        <div class="section-head" style="padding-top:8px;">
+          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
-          <p style="font-size:0.95rem; color:var(--text-muted); max-width:680px; margin:8px auto 0;">
+          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
             {{ $secCfg['subtitle'] }}
           </p>
         </div>
@@ -550,8 +564,8 @@
             </div>
           @endif
 
-          <div style="text-align:center; margin-top:32px;">
-            <a href="{{ url('/' . $cityId . '/in-' . $cityId) }}" class="btn-pill" style="padding:10px 32px; font-size:0.82rem; background:#2c2c2c;">
+          <div style="text-align:center; margin-top:36px;">
+            <a href="{{ url('/' . $cityId . '/in-' . $cityId) }}" class="rm-explore-link">
               Explore In {{ $cityName }} &rarr;
             </a>
           </div>

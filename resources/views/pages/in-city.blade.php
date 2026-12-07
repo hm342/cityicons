@@ -26,11 +26,11 @@
       </div>
 
       <!-- Search & Category Filters Bar -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:32px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08);">
-        <div class="rm-filter-bar" style="margin-bottom:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:32px; padding-bottom:20px; border-bottom:1px solid var(--border-dark);">
+        <div class="rm-filter-bar" style="margin-bottom:0; justify-content:flex-start;">
           <a href="{{ $baseRoute . (request('q') ? '?q=' . urlencode(request('q')) : '') }}" class="rm-filter-pill {{ !request('category') ? 'is-active' : '' }}">All In {{ $cName }}</a>
           @if(isset($categories))
-            @foreach($categories->take(6) as $cat)
+            @foreach($categories->unique('slug')->take(10) as $cat)
               @php $qStr = request('q') ? '&q=' . urlencode(request('q')) : ''; @endphp
               <a href="{{ $baseRoute . '?category=' . $cat->slug . $qStr }}" class="rm-filter-pill {{ request('category') === $cat->slug ? 'is-active' : '' }}">
                 {{ $cat->name }}
@@ -78,9 +78,9 @@
           {{ $articles->links() }}
         </div>
       @else
-        <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:48px; border-radius:4px; text-align:center; color:var(--text-muted);">
-          <p style="font-size:1.1rem; margin-bottom:14px;">No living culture moments found matching your query.</p>
-          <a href="{{ $baseRoute }}" class="btn-pill" style="background:var(--vogue-red);">Reset Filters</a>
+        <div class="editorial-light-panel" style="padding:48px; text-align:center; color:var(--text-muted);">
+          <p style="font-size:1.1rem; margin-bottom:16px;">No living culture moments found matching your query.</p>
+          <a href="{{ $baseRoute }}" class="rm-explore-link">Reset Filters &rarr;</a>
         </div>
       @endif
 

@@ -64,7 +64,7 @@ class CityFrontendController extends Controller
             ->take(5)
             ->get();
 
-        // 4. Stories (Strict city articles excluding hero slides already displayed)
+        // 4. Stories & Articles counts (Strict city articles excluding hero slides already displayed)
         $excludeArticleIds = $heroSlides->pluck('id')->all();
         $stories = Article::with(['category', 'tags', 'city'])
             ->published()
@@ -73,6 +73,16 @@ class CityFrontendController extends Controller
             ->latest()
             ->take(5)
             ->get();
+
+        $cityArticlesCount = Article::published()
+            ->where('city_id', $city->id)
+            ->whereIn('type', ['article', 'the-list'])
+            ->count();
+
+        $cityBlogsCount = Article::published()
+            ->where('city_id', $city->id)
+            ->whereIn('type', ['story', 'in-city'])
+            ->count();
 
         // 5. The List (Strict city alphabetical archive preview)
         $listPeople = Person::with(['category', 'city'])
@@ -125,6 +135,8 @@ class CityFrontendController extends Controller
             'featuredIcons',
             'risingPeople',
             'stories',
+            'cityArticlesCount',
+            'cityBlogsCount',
             'listPeople',
             'magazine',
             'magazineRack',

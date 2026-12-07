@@ -105,9 +105,9 @@
                       </div>
                     </div>
 
-                    <div>
-                      <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="btn-pill">
-                        View Profile
+                    <div class="rm-blog-footer">
+                      <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-explore-link">
+                        View Profile &rarr;
                       </a>
                     </div>
                   </div>

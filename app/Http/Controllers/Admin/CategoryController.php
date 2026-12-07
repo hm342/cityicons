@@ -14,12 +14,12 @@ class CategoryController extends Controller
 {
     use ScopesToAllowedCities;
 
-    public function index()
+    public function index(Request $request)
     {
         $activeCityId = $this->effectiveAdminCityId();
         $allowed = $this->allowedCityIds();
 
-        $query = Category::withCount(['articles', 'people'])->with('city')->orderBy('sort_order');
+        $query = Category::withCount(['articles', 'people'])->with('city')->orderBy('sort_order')->orderBy('name');
 
         if ($allowed !== null) {
             if ($activeCityId && in_array($activeCityId, $allowed, true)) {
@@ -31,9 +31,14 @@ class CategoryController extends Controller
             $query->where('city_id', $activeCityId);
         }
 
-        $categories = $query->get();
+        if ($request->filled('type') && in_array($request->type, ['article', 'person'], true)) {
+            $query->where('type', $request->type);
+        }
 
-        return view('admin.categories.index', compact('categories', 'activeCityId'));
+        $categories = $query->get();
+        $cities = $this->accessibleCities();
+
+        return view('admin.categories.index', compact('categories', 'activeCityId', 'cities'));
     }
 
     public function store(Request $request)
@@ -53,14 +58,22 @@ class CategoryController extends Controller
         $activeCityId = $this->effectiveAdminCityId();
 
         if (!$user->hasAllCitiesAccess()) {
+            $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null);
+        } elseif ($request->has('is_global')) {
+            $validated['city_id'] = $request->boolean('is_global')
+                ? null
+                : ($validated['city_id'] ?? $activeCityId);
+        } elseif ($request->has('city_id')) {
+            $validated['city_id'] = !empty($validated['city_id']) ? (int) $validated['city_id'] : null;
+        } elseif ($activeCityId) {
             $validated['city_id'] = $activeCityId;
-        } elseif ($activeCityId && !$request->boolean('is_global')) {
-            $validated['city_id'] = $activeCityId;
+        } else {
+            $validated['city_id'] = null;
         }
 
         $validated['slug'] = SlugGenerator::unique(Category::class, $validated['name']);
         $validated['is_active'] = $request->boolean('is_active', true);
-        $validated['show_in_menu'] = $request->boolean('show_in_menu', false);
+        $validated['show_in_menu'] = $validated['city_id'] === null && $request->boolean('show_in_menu', false);
         Category::create($validated);
 
         Cache::forget('all_categories');
@@ -93,16 +106,21 @@ class CategoryController extends Controller
             $validated['city_id'] = $category->city_id ?: $activeCityId;
         } elseif ($request->has('is_global')) {
             $validated['city_id'] = $request->boolean('is_global') ? null : ($validated['city_id'] ?? $category->city_id ?? $activeCityId);
+        } elseif ($request->has('city_id')) {
+            $validated['city_id'] = !empty($validated['city_id']) ? (int) $validated['city_id'] : null;
         }
+
+        $effectiveScopeCityId = array_key_exists('city_id', $validated) ? $validated['city_id'] : $category->city_id;
 
         $validated['slug'] = SlugGenerator::unique(Category::class, $validated['name'], $category->id);
         $validated['is_active'] = $request->boolean('is_active', $category->is_active);
-        $validated['show_in_menu'] = $request->has('show_in_menu')
-            ? $request->boolean('show_in_menu')
-            : (bool) $category->show_in_menu;
+        $validated['show_in_menu'] = $effectiveScopeCityId === null
+            ? ($request->has('show_in_menu') ? $request->boolean('show_in_menu') : (bool) $category->show_in_menu)
+            : false;
         $category->update($validated);
 
         Cache::forget('all_categories');
+        Cache::forget('menu_categories');
         Cache::forget('site_navigation');
 
         return back()->with('success', 'Category updated successfully.');
@@ -110,14 +128,16 @@ class CategoryController extends Controller
 
     public function toggleMenu($id)
     {
+        $this->ensureAllCitiesAccess();
         $category = Category::findOrFail($id);
-        if (!Auth::user()->hasAllCitiesAccess()) {
-            $this->authorizeCityAccess($category->city_id ? (int) $category->city_id : null);
+        if ($category->city_id !== null) {
+            return back()->with('error', 'Only All-Cities (Global) categories can appear in the National Main Menu.');
         }
 
         $category->update(['show_in_menu' => !$category->show_in_menu]);
 
         Cache::forget('all_categories');
+        Cache::forget('menu_categories');
         Cache::forget('site_navigation');
 
         $state = $category->show_in_menu ? 'added to' : 'removed from';

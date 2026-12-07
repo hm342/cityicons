@@ -36,7 +36,7 @@
       ? (str_starts_with($rawAdvUrl, 'http://') || str_starts_with($rawAdvUrl, 'https://') || str_starts_with($rawAdvUrl, 'mailto:')
           ? $rawAdvUrl
           : url('/' . ltrim($rawAdvUrl, '/')))
-      : ($hasCity ? url('/' . $cSlug . '/featured-brands#advertise') : url('/contact?topic=advertise'));
+      : ($hasCity ? url('/' . $cSlug . '/advertise') : url('/advertise'));
   $copyrightLine = $siteSettings['footer_copyright'] ?? 'Selected with purpose. Documented with responsibility.';
 
   $showExploreCol = ($siteSettings['footer_show_explore'] ?? '1') === '1';

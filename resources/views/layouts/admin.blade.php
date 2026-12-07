@@ -123,6 +123,12 @@
             <span>Nomination Form Fields</span>
           </a>
         @endif
+        @if($currentUser->hasAnyPermission(['nominations.view', 'brands.view', 'settings.manage']))
+          <a href="{{ route('admin.inquiries.index') }}" class="nav-item {{ request()->routeIs('admin.inquiries.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-envelope"></i>
+            <span>Commercial &amp; Contact</span>
+          </a>
+        @endif
       @endif
 
       @if($currentUser && $currentUser->hasAnyPermission(['categories.view', 'tags.view', 'brands.view', 'magazine.view', 'subscribers.view']))

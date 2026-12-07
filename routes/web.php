@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CityController;
 use App\Http\Controllers\Admin\CitySectionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\HomepageSectionController;
+use App\Http\Controllers\Admin\InquiryController as AdminInquiryController;
 use App\Http\Controllers\Admin\MagazineEditionController;
 use App\Http\Controllers\Admin\NavigationController;
 use App\Http\Controllers\Admin\NominationController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MagazineFrontendController;
 use App\Http\Controllers\PageFrontendController;
+use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\PublicNewsletterController;
 use App\Http\Controllers\PublicNominationController;
 use App\Http\Controllers\SearchFrontendController;
@@ -58,6 +60,11 @@ Route::get('/contact', function () {
 
     return view('pages.contact', ['active' => 'contact']);
 })->name('contact');
+
+Route::post('/contact', [PublicInquiryController::class, 'storeContact'])->name('contact.submit')->middleware('throttle:10,1');
+Route::get('/advertise', [PublicInquiryController::class, 'advertise'])->name('advertise');
+Route::get('/advertise-with-us', [PublicInquiryController::class, 'advertise'])->name('advertise.alias');
+Route::post('/advertise', [PublicInquiryController::class, 'storeAdvertise'])->name('advertise.submit')->middleware('throttle:10,1');
 
 Route::get('/search', [SearchFrontendController::class, 'search'])->name('search');
 
@@ -173,6 +180,13 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::delete('/nomination-fields/{id}', [NominationFieldController::class, 'destroy'])->whereNumber('id')->name('nomination-fields.destroy');
         });
 
+        Route::middleware(['permission:nominations.view,brands.view,settings.manage'])->group(function (): void {
+            Route::get('/inquiries', [AdminInquiryController::class, 'index'])->name('inquiries.index');
+            Route::get('/inquiries/{id}', [AdminInquiryController::class, 'show'])->whereNumber('id')->name('inquiries.show');
+            Route::put('/inquiries/{id}', [AdminInquiryController::class, 'update'])->whereNumber('id')->name('inquiries.update');
+            Route::delete('/inquiries/{id}', [AdminInquiryController::class, 'destroy'])->whereNumber('id')->name('inquiries.destroy');
+        });
+
         // Categories & Tags
         Route::middleware(['permission:categories.view'])->get('/categories', [CategoryController::class, 'index'])->name('categories.index');
         Route::middleware(['permission:categories.manage'])->group(function (): void {
@@ -285,6 +299,7 @@ Route::get('/{city}/category/{slug}', [ArticleFrontendController::class, 'cityCa
 Route::get('/{city}/the-list', [DirectoryController::class, 'cityTheList'])->name('city.the-list');
 Route::get('/{city}/magazine', [MagazineFrontendController::class, 'cityMagazine'])->name('city.magazine');
 Route::get('/{city}/nominate', [PublicNominationController::class, 'cityNominate'])->name('city.nominate');
+Route::get('/{city}/advertise', [PublicInquiryController::class, 'advertise'])->name('city.advertise');
 Route::get('/{city}/featured-brands', [BrandFrontendController::class, 'cityBrands'])->name('city.brands');
 Route::get('/{city}/p/{slug}', [PageFrontendController::class, 'cityShow'])->name('city.custom-page.show');
 Route::get('/{city}/contact', function ($city) {

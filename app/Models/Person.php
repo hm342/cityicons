@@ -41,6 +41,11 @@ class Person extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'category_person');
+    }
+
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class, 'person_tag');
@@ -52,6 +57,16 @@ class Person extends Model
     }
 
     // ── Scopes ─────────────────────────────────────────────
+
+    public function scopeInCategories(Builder $query, $categoryIds): Builder
+    {
+        $ids = collect($categoryIds)->filter()->values();
+
+        return $query->where(function (Builder $q) use ($ids): void {
+            $q->whereIn('category_id', $ids)
+                ->orWhereHas('categories', fn (Builder $sub) => $sub->whereIn('categories.id', $ids));
+        });
+    }
 
     public function scopePublished(Builder $query): Builder
     {

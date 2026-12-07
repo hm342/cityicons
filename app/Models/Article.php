@@ -40,6 +40,11 @@ class Article extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'article_category');
+    }
+
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class);
@@ -51,6 +56,16 @@ class Article extends Model
     }
 
     // ── Scopes ─────────────────────────────────────────────
+
+    public function scopeInCategories(Builder $query, $categoryIds): Builder
+    {
+        $ids = collect($categoryIds)->filter()->values();
+
+        return $query->where(function (Builder $q) use ($ids): void {
+            $q->whereIn('category_id', $ids)
+                ->orWhereHas('categories', fn (Builder $sub) => $sub->whereIn('categories.id', $ids));
+        });
+    }
 
     public function scopePublished(Builder $query): Builder
     {

@@ -261,6 +261,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('/navigation/{id}/toggle', [NavigationController::class, 'toggle'])->name('navigation.toggle');
             Route::post('/navigation/{id}/move', [NavigationController::class, 'move'])->name('navigation.move');
             Route::delete('/navigation/{id}', [NavigationController::class, 'destroy'])->name('navigation.destroy');
+            Route::post('/navigation/menu-categories', [NavigationController::class, 'updateMenuCategories'])->name('navigation.menu-categories');
             Route::post('/navigation/cities-box', [NavigationController::class, 'updateCitiesBox'])->name('navigation.cities-box');
         });
 

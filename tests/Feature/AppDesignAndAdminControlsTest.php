@@ -2039,4 +2039,81 @@ class AppDesignAndAdminControlsTest extends TestCase
         $this->actingAs($superAdmin)->post("/admin/media-kits/{$kit->id}/toggle")->assertRedirect();
         $this->get('/advertise')->assertDontSee('2026 Flagship Media Kit');
     }
+
+    public function test_simplified_admin_menu_categories_multi_category_magazines_and_two_ad_types(): void
+    {
+        Storage::fake('public');
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true, 'is_flagship' => true]);
+
+        // 1. Create two Categories with just a Name (no type required) + toggle via Navigation checkmarks
+        $this->actingAs($superAdmin)->post('/admin/categories', ['name' => 'Architecture'])->assertRedirect();
+        $this->actingAs($superAdmin)->post('/admin/categories', ['name' => 'Craft & Design'])->assertRedirect();
+        $arch = Category::where('slug', 'architecture')->firstOrFail();
+        $craft = Category::where('slug', 'craft-design')->firstOrFail();
+
+        $this->actingAs($superAdmin)->post('/admin/navigation/menu-categories', [
+            'menu_category_ids' => [$arch->id],
+        ])->assertRedirect();
+        Cache::flush();
+
+        $homeHtml = $this->get('/')->assertStatus(200);
+        $homeHtml->assertSee('/category/architecture', false);
+        $homeHtml->assertDontSee('/category/craft-design', false);
+
+        // 2. Article created with multiple categories appears on BOTH Category hubs
+        $this->actingAs($superAdmin)->post('/admin/articles', [
+            'title' => 'Restoring Stone Pavilions',
+            'excerpt' => 'How studios preserve carved facades.',
+            'body' => '<p>Detailed feature story.</p>',
+            'city_id' => $mumbai->id,
+            'category_ids' => [$arch->id, $craft->id],
+            'status' => 'published',
+        ])->assertRedirect(route('admin.articles.index'));
+
+        $article = Article::where('title', 'Restoring Stone Pavilions')->firstOrFail();
+        $this->assertCount(2, $article->categories);
+        $this->get('/category/architecture')->assertStatus(200)->assertSee('Restoring Stone Pavilions');
+        $this->get('/category/craft-design')->assertStatus(200)->assertSee('Restoring Stone Pavilions');
+
+        // 3. Icon created with Key-Value Factsheet details + multiple categories
+        $this->actingAs($superAdmin)->post('/admin/people', [
+            'name' => 'Kavita Deshmukh',
+            'profession' => 'Conservation Architect',
+            'city_id' => $mumbai->id,
+            'category_ids' => [$arch->id, $craft->id],
+            'status' => 'published',
+            'factsheet_submitted' => '1',
+            'factsheet_labels' => ['Practice', 'Focus'],
+            'factsheet_values' => ['Bombay Studio', 'Heritage'],
+        ])->assertRedirect(route('admin.people.index'));
+
+        $this->get('/category/craft-design')->assertStatus(200)->assertSee('Kavita Deshmukh');
+
+        // 4. Magazine created with ONLY Cover Page + PDF (no title/issue/city inputs)
+        $coverImg = UploadedFile::fake()->image('issue-cover.jpg', 800, 1100);
+        $magPdf = UploadedFile::fake()->create('winter-issue.pdf', 300, 'application/pdf');
+        $this->actingAs($superAdmin)->post('/admin/magazine-editions', [
+            'cover_image_file' => $coverImg,
+            'pdf_file' => $magPdf,
+        ])->assertRedirect(route('admin.magazine-editions.index'));
+
+        $edition = \App\Models\MagazineEdition::latest('id')->firstOrFail();
+        $this->assertNotNull($edition->cover_image);
+        $this->assertNotNull($edition->pdf_path);
+
+        // 5. Ad Banner Type 1: Paid Article -> redirects to /article/{id}; Type 2: Advertise With Us -> redirects to /advertise
+        $this->actingAs($superAdmin)->post('/admin/ad-banners', [
+            'ad_type' => 'article',
+            'article_id' => $article->id,
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.ad-banners.index'));
+
+        $paidAd = \App\Models\AdBanner::where('ad_type', 'article')->firstOrFail();
+        $this->assertSame('Restoring Stone Pavilions', $paidAd->brand_name);
+        $this->get('/ad/' . $paidAd->id)->assertRedirect(url('/article/' . $article->id));
+
+        // 6. Tags nav is removed from Admin sidebar
+        $this->actingAs($superAdmin)->get('/admin')->assertStatus(200)->assertDontSee(route('admin.tags.index'), false);
+    }
 }

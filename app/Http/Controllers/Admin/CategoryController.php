@@ -45,7 +45,7 @@ class CategoryController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:article,person'],
+            'type' => ['nullable', 'in:article,person'],
             'color' => ['nullable', 'string', 'max:7'],
             'description' => ['nullable', 'string', 'max:1000'],
             'sort_order' => ['nullable', 'integer'],
@@ -53,6 +53,7 @@ class CategoryController extends Controller
             'is_active' => ['boolean'],
             'show_in_menu' => ['boolean'],
         ]);
+        $validated['type'] = $validated['type'] ?? $category->type ?? 'article';
 
         $user = Auth::user();
         $activeCityId = $this->effectiveAdminCityId();
@@ -91,7 +92,7 @@ class CategoryController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:article,person'],
+            'type' => ['nullable', 'in:article,person'],
             'color' => ['nullable', 'string', 'max:7'],
             'description' => ['nullable', 'string', 'max:1000'],
             'sort_order' => ['nullable', 'integer'],
@@ -99,6 +100,7 @@ class CategoryController extends Controller
             'is_active' => ['boolean'],
             'show_in_menu' => ['boolean'],
         ]);
+        $validated['type'] = $validated['type'] ?? $category->type ?? 'article';
 
         $user = Auth::user();
         $activeCityId = $this->effectiveAdminCityId();

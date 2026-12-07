@@ -139,20 +139,10 @@
             <span>Categories</span>
           </a>
         @endif
-        @if($currentUser->hasPermission('tags.view'))
-          <a href="{{ route('admin.tags.index') }}" class="nav-item {{ request()->routeIs('admin.tags.*') ? 'active' : '' }}">
-            <i class="fa-solid fa-tags"></i>
-            <span>Tags</span>
-          </a>
-        @endif
         @if($currentUser->hasPermission('brands.view'))
-          <a href="{{ route('admin.brands.index') }}" class="nav-item {{ request()->routeIs('admin.brands.*') ? 'active' : '' }}">
-            <i class="fa-solid fa-handshake"></i>
-            <span>Featured Partners</span>
-          </a>
           <a href="{{ route('admin.ad-banners.index') }}" class="nav-item {{ request()->routeIs('admin.ad-banners.*') ? 'active' : '' }}">
             <i class="fa-solid fa-rectangle-ad"></i>
-            <span>Ad Banners</span>
+            <span>Advertisements</span>
           </a>
           <a href="{{ route('admin.media-kits.index') }}" class="nav-item {{ request()->routeIs('admin.media-kits.*') ? 'active' : '' }}">
             <i class="fa-solid fa-file-pdf"></i>

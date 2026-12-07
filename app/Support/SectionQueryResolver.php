@@ -172,7 +172,7 @@ class SectionQueryResolver
         }
 
         if ($section->category_id) {
-            $query->where('category_id', $section->category_id);
+            $query->inCategories([$section->category_id]);
         }
 
         if (!empty($section->article_type)) {
@@ -212,7 +212,7 @@ class SectionQueryResolver
         }
 
         if ($section->category_id) {
-            $query->where('category_id', $section->category_id);
+            $query->inCategories([$section->category_id]);
         }
 
         if (!empty($section->person_type) && $section->person_type !== 'all') {

@@ -118,7 +118,7 @@ class CustomPage extends Model
             }
 
             if ($this->category_id) {
-                $query->where('category_id', $this->category_id);
+                $query->inCategories([$this->category_id]);
             }
 
             match ($sortBy) {
@@ -141,7 +141,7 @@ class CustomPage extends Model
             }
 
             if ($this->category_id) {
-                $query->where('category_id', $this->category_id);
+                $query->inCategories([$this->category_id]);
             }
 
             if (in_array($this->person_type, ['icon', 'rising', 'voice'], true)) {

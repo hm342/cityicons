@@ -66,8 +66,8 @@ class DirectoryController extends Controller
             ->latest();
 
         if ($request->filled('category')) {
-            $catSlug = $request->category;
-            $query->whereHas('category', fn($q) => $q->where('slug', $catSlug));
+            $catIds = Category::where('slug', $request->category)->pluck('id');
+            $query->inCategories($catIds);
         }
 
         $people = $query->paginate(12)->withQueryString();
@@ -77,9 +77,9 @@ class DirectoryController extends Controller
         if (!$request->filled('category') && (int) $request->input('page', 1) === 1) {
             $categoryGroups = $categories->map(function (Category $cat) use ($city, $tier) {
                 $catIds = Category::where('slug', $cat->slug)->where('is_active', true)->pluck('id');
-                $items = Person::with(['category', 'city'])
+                $items = Person::with(['category', 'categories', 'city'])
                     ->published()
-                    ->whereIn('category_id', $catIds)
+                    ->inCategories($catIds)
                     ->when($city, fn ($q) => $q->where('city_id', $city->id))
                     ->when($tier === 'icons', fn ($q) => $q->icons(), fn ($q) => $q->rising())
                     ->orderBy('sort_order')

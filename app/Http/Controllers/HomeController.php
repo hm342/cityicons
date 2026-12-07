@@ -123,7 +123,8 @@ class HomeController extends Controller
         })->values();
 
         $adBanners = Schema::hasTable('ad_banners')
-            ? AdBanner::active()
+            ? AdBanner::with('article')
+                ->active()
                 ->whereNull('city_id')
                 ->whereIn('placement', ['all', 'home'])
                 ->inRandomOrder()

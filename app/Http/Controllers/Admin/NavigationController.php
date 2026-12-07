@@ -263,6 +263,34 @@ class NavigationController extends Controller
     }
 
     /**
+     * Save which categories appear in the Landing Main Menu (strictly checkmark-driven).
+     */
+    public function updateMenuCategories(Request $request): RedirectResponse
+    {
+        $this->ensureNationalAccess();
+
+        $validated = $request->validate([
+            'menu_category_ids' => ['nullable', 'array'],
+            'menu_category_ids.*' => ['integer', 'exists:categories,id'],
+        ]);
+
+        $checkedIds = array_map('intval', $validated['menu_category_ids'] ?? []);
+
+        foreach (Category::whereNull('city_id')->get() as $cat) {
+            $cat->update([
+                'show_in_menu' => in_array((int) $cat->id, $checkedIds, true),
+            ]);
+        }
+
+        // Remove any legacy manual main nav items so menu stays strictly driven by selected Categories
+        NavigationItem::where('group', 'main')->delete();
+
+        $this->clearCache();
+
+        return back()->with('success', 'Main menu categories updated.');
+    }
+
+    /**
      * Update the bottom Cities Box visibility, title, and which cities appear in the nav drawer.
      */
     public function updateCitiesBox(Request $request): RedirectResponse
@@ -298,6 +326,8 @@ class NavigationController extends Controller
 
     private function clearCache(): void
     {
+        Cache::forget('menu_categories');
+        Cache::forget('all_categories');
         Cache::forget('site_navigation');
         Cache::forget('site_settings');
         Cache::forget('nav_box_cities');

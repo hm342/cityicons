@@ -43,10 +43,8 @@ class ArticleFrontendController extends Controller
         }
 
         if ($request->filled('category')) {
-            $catSlug = $request->category;
-            $query->whereHas('category', function ($q) use ($catSlug) {
-                $q->where('slug', $catSlug);
-            });
+            $catIds = Category::where('slug', $request->category)->pluck('id');
+            $query->inCategories($catIds);
         }
 
         $this->applyArticleTypeFilter($query, $request);
@@ -80,10 +78,8 @@ class ArticleFrontendController extends Controller
         }
 
         if ($request->filled('category')) {
-            $catSlug = $request->category;
-            $query->whereHas('category', function ($q) use ($catSlug) {
-                $q->where('slug', $catSlug);
-            });
+            $catIds = Category::where('slug', $request->category)->pluck('id');
+            $query->inCategories($catIds);
         }
 
         if ($request->filled('city')) {
@@ -127,10 +123,8 @@ class ArticleFrontendController extends Controller
             ->latest();
 
         if ($request->filled('category')) {
-            $catSlug = $request->category;
-            $query->whereHas('category', function ($q) use ($catSlug) {
-                $q->where('slug', $catSlug);
-            });
+            $catIds = Category::where('slug', $request->category)->pluck('id');
+            $query->inCategories($catIds);
         }
 
         if ($request->filled('q')) {
@@ -211,9 +205,9 @@ class ArticleFrontendController extends Controller
         $searchTerm = trim((string) $request->input('q', ''));
         $escapedTerm = $searchTerm !== '' ? addcslashes($searchTerm, '%_') : null;
 
-        $baseArticles = Article::with(['category', 'city', 'tags'])
+        $baseArticles = Article::with(['category', 'categories', 'city', 'tags'])
             ->published()
-            ->whereIn('category_id', $matchingCategoryIds)
+            ->inCategories($matchingCategoryIds)
             ->when($city, fn ($q) => $q->where('city_id', $city->id))
             ->when($escapedTerm, function ($query) use ($escapedTerm): void {
                 $query->where(function ($b) use ($escapedTerm): void {
@@ -229,9 +223,9 @@ class ArticleFrontendController extends Controller
         $categoryBlogs = (clone $baseArticles)->whereIn('type', ['story', 'in-city'])->take(6)->get();
         $articles = (clone $baseArticles)->paginate(12)->withQueryString();
 
-        $categoryPeople = Person::with(['category', 'city'])
+        $categoryPeople = Person::with(['category', 'categories', 'city'])
             ->published()
-            ->whereIn('category_id', $matchingCategoryIds)
+            ->inCategories($matchingCategoryIds)
             ->when($city, fn ($q) => $q->where('city_id', $city->id))
             ->when($escapedTerm, function ($query) use ($escapedTerm): void {
                 $query->where(function ($b) use ($escapedTerm): void {

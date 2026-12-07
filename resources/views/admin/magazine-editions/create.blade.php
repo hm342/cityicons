@@ -1,86 +1,46 @@
 @extends('layouts.admin')
 
-@section('header_title', 'Release New Magazine Issue')
+@section('header_title', 'Upload Magazine')
 
 @section('content')
 
-  <div style="max-width:800px;">
+  <div style="max-width:680px;">
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">New Magazine Edition</h2>
+        <div>
+          <h2 class="card-title">New Magazine</h2>
+          <div class="form-text">Upload the cover page image and PDF file. Everything else is handled automatically.</div>
+        </div>
         <a href="{{ route('admin.magazine-editions.index') }}" class="btn btn-secondary btn-sm">
-          <i class="fa-solid fa-arrow-left"></i> Back to Editions
+          <i class="fa-solid fa-arrow-left"></i> Back
         </a>
       </div>
 
       <form action="{{ route('admin.magazine-editions.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
+        <input type="hidden" name="is_active" value="1">
+        @if($selectedCityId ?? null)
+          <input type="hidden" name="city_id" value="{{ $selectedCityId }}">
+        @endif
 
-        <x-admin.city-field
-          :cities="$cities"
-          :selectedCityId="$selectedCityId ?? null"
-          :allowNational="false"
-          :required="true"
-        />
-
-        <div style="display:grid; grid-template-columns:1fr 2fr; gap:16px;">
-          <div class="form-group">
-            <label class="form-label" for="issue_number">Issue Number *</label>
-            <input type="number" id="issue_number" name="issue_number" value="{{ old('issue_number', $nextIssueNumber ?? 1) }}" min="1" required class="form-control" placeholder="e.g. 1">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="title">Edition Title *</label>
-            <input type="text" id="title" name="title" value="{{ old('title') }}" required class="form-control" placeholder="e.g. Issue 02 — The Creative Vanguard">
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-          <div class="form-group">
-            <label class="form-label" for="category_id">Primary Category</label>
-            <select id="category_id" name="category_id" class="form-control">
-              <option value="">All / General Issue</option>
-              @foreach($categories as $cat)
-                <option value="{{ $cat->id }}" {{ old('category_id') == $cat->id ? 'selected' : '' }}>
-                  {{ $cat->name }}
-                </option>
-              @endforeach
-            </select>
-            <div class="form-text">Automatically attaches this magazine book to the selected Category page.</div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="published_date">Publication Date</label>
-            <input type="date" id="published_date" name="published_date" value="{{ old('published_date', date('Y-m-d')) }}" class="form-control">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="description">Issue Curatorial Statement / Description</label>
-          <textarea id="description" name="description" rows="4" class="form-control" placeholder="Describe the focus, cover stars, and editorial narrative of this issue...">{{ old('description') }}</textarea>
-        </div>
-
-        <!-- Cover Image & PDF Book Upload -->
-        <div style="border-top:1px solid var(--border-color); padding-top:20px; margin-top:10px;">
-          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Book PDF &amp; Cover Artwork</h3>
-          <x-admin.pdf-book-upload />
+        <div class="form-group" style="margin-bottom:22px;">
           <x-admin.image-upload
             name="cover_image_file"
-            label="Custom Cover Artwork (Optional if PDF Page 1 is cover)"
-            helper="Upload portrait cover artwork (max 5 MB), or leave empty to extract Page 1 of your uploaded PDF automatically."
+            label="1. Magazine Cover Page Image *"
+            helper="Upload your magazine cover image (PNG, JPG, or WebP from your device)."
           />
         </div>
 
-        <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px;">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-            <input type="checkbox" name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }} style="accent-color:var(--primary);">
-            <span style="font-weight:600;">Active / Public Issue</span>
-          </label>
+        <div style="border-top:1px solid var(--border-color); padding-top:20px;">
+          <label class="form-label" style="margin-bottom:10px; display:block;">2. Magazine PDF File *</label>
+          <x-admin.pdf-book-upload />
         </div>
 
-        <div style="margin-top:28px;">
-          <button type="submit" class="btn btn-primary" style="padding:12px 24px;">
-            <i class="fa-solid fa-plus"></i> Publish Magazine Edition
+        <div style="margin-top:24px; display:flex; gap:10px;">
+          <button type="submit" class="btn btn-primary" style="padding:12px 26px;">
+            <i class="fa-solid fa-check"></i> Publish Magazine
           </button>
+          <a href="{{ route('admin.magazine-editions.index') }}" class="btn btn-secondary">Cancel</a>
         </div>
       </form>
     </div>

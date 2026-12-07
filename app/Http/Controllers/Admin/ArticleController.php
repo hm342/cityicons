@@ -89,8 +89,10 @@ class ArticleController extends Controller
             'author_name' => ['nullable', 'string', 'max:255'],
             'author_bio' => ['nullable', 'string'],
             'category_id' => ['nullable', 'exists:categories,id'],
+            'category_ids' => ['nullable', 'array'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
             'city_id' => ['nullable', 'exists:cities,id'],
-            'type' => ['required', 'in:article,story,in-city,the-list'],
+            'type' => ['nullable', 'in:article,story,in-city,the-list'],
             'section' => ['nullable', 'in:icons,rising,voices,general'],
             'status' => ['required', 'in:draft,published,archived'],
             'is_cover' => ['boolean'],
@@ -106,6 +108,12 @@ class ArticleController extends Controller
             'tags' => ['nullable', 'array'],
             'tags.*' => ['exists:tags,id'],
         ]);
+
+        $validated['type'] = $validated['type'] ?? 'article';
+        $categoryIds = $request->has('category_ids')
+            ? array_values(array_unique(array_filter(array_map('intval', $request->input('category_ids', [])))))
+            : (!empty($validated['category_id']) ? [(int) $validated['category_id']] : []);
+        $validated['category_id'] = $categoryIds[0] ?? null;
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null, $request->has('city_id'));
         $validated['section'] = $validated['section'] ?? 'general';
@@ -150,9 +158,10 @@ class ArticleController extends Controller
             $validated['published_at'] = now();
         }
 
-        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['tags']);
+        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['tags'], $validated['category_ids']);
 
         $article = Article::create($validated);
+        $article->categories()->sync($categoryIds);
 
         if ($request->filled('tags')) {
             $article->tags()->sync($request->tags);
@@ -176,7 +185,7 @@ class ArticleController extends Controller
 
     public function edit($id)
     {
-        $article = Article::with('tags')->findOrFail($id);
+        $article = Article::with(['categories', 'tags'])->findOrFail($id);
         $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
 
         $selectedCityId = $this->effectiveAdminCityId() ?: $article->city_id;
@@ -204,8 +213,10 @@ class ArticleController extends Controller
             'author_name' => ['nullable', 'string', 'max:255'],
             'author_bio' => ['nullable', 'string'],
             'category_id' => ['nullable', 'exists:categories,id'],
+            'category_ids' => ['nullable', 'array'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
             'city_id' => ['nullable', 'exists:cities,id'],
-            'type' => ['required', 'in:article,story,in-city,the-list'],
+            'type' => ['nullable', 'in:article,story,in-city,the-list'],
             'section' => ['nullable', 'in:icons,rising,voices,general'],
             'status' => ['required', 'in:draft,published,archived'],
             'is_cover' => ['boolean'],
@@ -222,6 +233,14 @@ class ArticleController extends Controller
             'tags' => ['nullable', 'array'],
             'tags.*' => ['exists:tags,id'],
         ]);
+
+        $validated['type'] = $validated['type'] ?? $article->type ?? 'article';
+        $categoryIds = $request->has('category_ids')
+            ? array_values(array_unique(array_filter(array_map('intval', $request->input('category_ids', [])))))
+            : ($request->has('category_id')
+                ? (!empty($validated['category_id']) ? [(int) $validated['category_id']] : [])
+                : $article->categories()->pluck('categories.id')->all());
+        $validated['category_id'] = $categoryIds[0] ?? ($validated['category_id'] ?? null);
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $article->city_id, $request->has('city_id'));
         $validated['section'] = $validated['section'] ?? $article->section ?? 'general';
@@ -279,9 +298,10 @@ class ArticleController extends Controller
             $validated['published_at'] = now();
         }
 
-        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['remove_gallery_images'], $validated['tags']);
+        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['remove_gallery_images'], $validated['tags'], $validated['category_ids']);
 
         $article->update($validated);
+        $article->categories()->sync($categoryIds);
 
         if ($request->has('tags') || $request->boolean('tags_present')) {
             $article->tags()->sync($request->input('tags', []));

@@ -58,17 +58,6 @@
           </div>
         </div>
 
-        <div class="admin-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="meta_title">SEO Meta Title (Optional)</label>
-            <input type="text" id="meta_title" name="meta_title" value="{{ old('meta_title') }}" class="form-control">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="meta_description">SEO Meta Description (Optional)</label>
-            <input type="text" id="meta_description" name="meta_description" value="{{ old('meta_description') }}" class="form-control">
-          </div>
-        </div>
-
         <div class="admin-grid-2" id="cp-filters-wrap">
           <div class="form-group" id="cp-cat-wrap">
             <label class="form-label" for="category_id">Filter by Category</label>

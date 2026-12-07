@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\City;
 use App\Models\MagazineEdition;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -38,16 +39,20 @@ class MagazineEditionController extends Controller
     public function store(Request $request)
     {
         $cityId = $this->resolveSubmittedCityId($request->input('city_id'));
+        if (!$cityId) {
+            $cityId = City::where('is_active', true)->orderByDesc('is_flagship')->orderBy('sort_order')->value('id')
+                ?? City::query()->value('id');
+        }
 
         $validated = $request->validate([
-            'city_id' => [$cityId ? 'nullable' : 'required', 'exists:cities,id'],
+            'city_id' => ['nullable', 'exists:cities,id'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'issue_number' => [
-                'required',
+                'nullable',
                 'integer',
                 Rule::unique('magazine_editions', 'issue_number')->where(fn ($query) => $query->where('city_id', $cityId)),
             ],
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['nullable', 'string', 'max:255'],
             'cover_image_file' => ['nullable', 'image', 'max:5120'],
             'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
             'detected_page_count' => ['nullable', 'integer', 'min:1', 'max:2000'],
@@ -58,7 +63,20 @@ class MagazineEditionController extends Controller
         ]);
 
         $validated['city_id'] = $cityId;
-        $validated['is_active'] = $request->boolean('is_active');
+        $validated['issue_number'] = !empty($validated['issue_number'])
+            ? (int) $validated['issue_number']
+            : ((int) (MagazineEdition::when($cityId, fn ($q) => $q->where('city_id', $cityId))->max('issue_number') ?? 0) + 1);
+
+        if (empty($validated['title'])) {
+            $pdfTitle = $request->hasFile('pdf_file')
+                ? trim(str_replace(['-', '_'], ' ', pathinfo($request->file('pdf_file')->getClientOriginalName(), PATHINFO_FILENAME)))
+                : '';
+            $validated['title'] = $pdfTitle !== ''
+                ? Str::limit(Str::title($pdfTitle), 120, '')
+                : 'Issue ' . str_pad((string) $validated['issue_number'], 2, '0', STR_PAD_LEFT);
+        }
+
+        $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
 
         $this->processMedia($request, $validated);
 
@@ -95,11 +113,11 @@ class MagazineEditionController extends Controller
             'city_id' => ['nullable', 'exists:cities,id'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'issue_number' => [
-                'required',
+                'nullable',
                 'integer',
                 Rule::unique('magazine_editions', 'issue_number')->where(fn ($query) => $query->where('city_id', $cityId))->ignore($edition->id),
             ],
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['nullable', 'string', 'max:255'],
             'cover_image_file' => ['nullable', 'image', 'max:5120'],
             'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
             'detected_page_count' => ['nullable', 'integer', 'min:1', 'max:2000'],
@@ -112,8 +130,9 @@ class MagazineEditionController extends Controller
         if ($cityId) {
             $validated['city_id'] = $cityId;
         }
-
-        $validated['is_active'] = $request->boolean('is_active');
+        $validated['issue_number'] = $validated['issue_number'] ?? $edition->issue_number;
+        $validated['title'] = !empty($validated['title']) ? $validated['title'] : $edition->title;
+        $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : $edition->is_active;
 
         $this->processMedia($request, $validated, $edition);
 

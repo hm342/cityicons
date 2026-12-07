@@ -7,12 +7,17 @@
 
 @if($ad)
   @php
-    $hasOne = !empty($ad->image_one);
-    $hasTwo = !empty($ad->image_two);
+    $imgOne = $ad->displayImageOne();
+    $imgTwo = $ad->image_two;
+    $hasOne = !empty($imgOne);
+    $hasTwo = !empty($imgTwo);
     $layoutMod = ($hasOne && $hasTwo)
         ? 'ci-ad-card--diptych'
         : (($hasOne || $hasTwo) ? 'ci-ad-card--single' : 'ci-ad-card--textonly');
     $adHref = route('ad.redirect', $ad->id);
+    $adTitle = $ad->displayBrandName();
+    $adCaption = $ad->displayCaption();
+    $adCta = $ad->displayCtaLabel();
   @endphp
 
   <aside
@@ -22,7 +27,7 @@
   >
     <div class="ci-ad-band__inner">
       <div class="vogue-container">
-        <div class="ci-ad-kicker">Advertisement</div>
+        <div class="ci-ad-kicker">{{ $ad->isPaidArticle() ? 'Sponsored Story' : 'Advertisement' }}</div>
 
         <a
           href="{{ $adHref }}"
@@ -31,29 +36,29 @@
         >
           @if($hasOne)
             <div class="ci-ad-media">
-              <img src="{{ $ad->image_one }}" alt="{{ $ad->brand_name }} Campaign" decoding="async">
+              <img src="{{ $imgOne }}" alt="{{ $adTitle }}" decoding="async">
             </div>
           @endif
 
           @if($hasTwo)
             <div class="ci-ad-media">
-              <img src="{{ $ad->image_two }}" alt="{{ $ad->brand_name }} Showcase" decoding="async">
+              <img src="{{ $imgTwo }}" alt="{{ $adTitle }}" decoding="async">
             </div>
           @endif
 
           <div class="ci-ad-brand-panel">
             @if(!empty($ad->logo_image))
-              <img src="{{ $ad->logo_image }}" alt="{{ $ad->brand_name }}" class="ci-ad-logo">
+              <img src="{{ $ad->logo_image }}" alt="{{ $adTitle }}" class="ci-ad-logo">
             @else
-              <div class="ci-ad-wordmark">{{ $ad->brand_name }}</div>
+              <div class="ci-ad-wordmark">{{ $adTitle }}</div>
             @endif
 
-            @if(!empty($ad->caption))
-              <div class="ci-ad-caption">{{ $ad->caption }}</div>
+            @if(!empty($adCaption))
+              <div class="ci-ad-caption">{{ $adCaption }}</div>
             @endif
 
             <span class="ci-ad-cta">
-              {{ $ad->cta_label ?: 'Explore' }} &rarr;
+              {{ $adCta }} &rarr;
             </span>
           </div>
         </a>

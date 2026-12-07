@@ -77,13 +77,15 @@ class PersonController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:people,slug'],
-            'type' => ['required', 'in:icon,rising,voice'],
+            'type' => ['nullable', 'in:icon,rising,voice'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'bio' => ['nullable', 'string'],
             'profession' => ['nullable', 'string', 'max:255'],
             'organization' => ['nullable', 'string', 'max:255'],
             'city_id' => ['nullable', 'exists:cities,id'],
             'category_id' => ['nullable', 'exists:categories,id'],
+            'category_ids' => ['nullable', 'array'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
             'year' => ['nullable', 'integer', 'min:2020', 'max:2050'],
             'month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'edition_number' => ['nullable', 'integer', 'min:1'],
@@ -103,6 +105,12 @@ class PersonController extends Controller
             'factsheet_values' => ['nullable', 'array', 'max:30'],
             'factsheet_values.*' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $validated['type'] = $validated['type'] ?? 'icon';
+        $categoryIds = $request->has('category_ids')
+            ? array_values(array_unique(array_filter(array_map('intval', $request->input('category_ids', [])))))
+            : (!empty($validated['category_id']) ? [(int) $validated['category_id']] : []);
+        $validated['category_id'] = $categoryIds[0] ?? null;
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null, $request->has('city_id'));
         $canPublish = Auth::user()->hasPermission('people.publish');
@@ -135,10 +143,11 @@ class PersonController extends Controller
             $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['factsheet_labels'], $validated['factsheet_values']);
+        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
         $validated['factsheet'] = $this->extractFactsheet($request);
 
         $person = Person::create($validated);
+        $person->categories()->sync($categoryIds);
 
         if ($request->filled('tags')) {
             $person->tags()->sync($request->tags);
@@ -154,7 +163,7 @@ class PersonController extends Controller
 
     public function edit($id)
     {
-        $person = Person::with('tags')->findOrFail($id);
+        $person = Person::with(['categories', 'tags'])->findOrFail($id);
         $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
 
         $selectedCityId = $this->effectiveAdminCityId() ?: $person->city_id;
@@ -177,13 +186,15 @@ class PersonController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:people,slug,' . $person->id],
-            'type' => ['required', 'in:icon,rising,voice'],
+            'type' => ['nullable', 'in:icon,rising,voice'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'bio' => ['nullable', 'string'],
             'profession' => ['nullable', 'string', 'max:255'],
             'organization' => ['nullable', 'string', 'max:255'],
             'city_id' => ['nullable', 'exists:cities,id'],
             'category_id' => ['nullable', 'exists:categories,id'],
+            'category_ids' => ['nullable', 'array'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
             'year' => ['nullable', 'integer', 'min:2020', 'max:2050'],
             'month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'edition_number' => ['nullable', 'integer', 'min:1'],
@@ -203,6 +214,14 @@ class PersonController extends Controller
             'factsheet_values' => ['nullable', 'array', 'max:30'],
             'factsheet_values.*' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $validated['type'] = $validated['type'] ?? $person->type ?? 'icon';
+        $categoryIds = $request->has('category_ids')
+            ? array_values(array_unique(array_filter(array_map('intval', $request->input('category_ids', [])))))
+            : ($request->has('category_id')
+                ? (!empty($validated['category_id']) ? [(int) $validated['category_id']] : [])
+                : $person->categories()->pluck('categories.id')->all());
+        $validated['category_id'] = $categoryIds[0] ?? ($validated['category_id'] ?? null);
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $person->city_id, $request->has('city_id'));
         $canPublish = Auth::user()->hasPermission('people.publish');
@@ -239,12 +258,13 @@ class PersonController extends Controller
             $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['factsheet_labels'], $validated['factsheet_values']);
+        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
         if ($request->boolean('factsheet_submitted') || $request->has('factsheet_labels')) {
             $validated['factsheet'] = $this->extractFactsheet($request);
         }
 
         $person->update($validated);
+        $person->categories()->sync($categoryIds);
 
         if ($request->has('tags') || $request->boolean('tags_present')) {
             $person->tags()->sync($request->input('tags', []));

@@ -36,13 +36,14 @@
             <tr>
               <td>
                 <div style="display:flex; gap:6px;">
-                  @if($ad->image_one)
-                    <img src="{{ $ad->image_one }}" alt="" style="width:50px; height:42px; object-fit:cover; border-radius:4px;">
+                  @php $thumbOne = $ad->displayImageOne(); @endphp
+                  @if($thumbOne)
+                    <img src="{{ $thumbOne }}" alt="" style="width:50px; height:42px; object-fit:cover; border-radius:4px;">
                   @endif
                   @if($ad->image_two)
                     <img src="{{ $ad->image_two }}" alt="" style="width:50px; height:42px; object-fit:cover; border-radius:4px;">
                   @endif
-                  @if(!$ad->image_one && !$ad->image_two)
+                  @if(!$thumbOne && !$ad->image_two)
                     <div style="width:50px; height:42px; background:#f1f2f6; border-radius:4px; display:flex; align-items:center; justify-content:center; color:#999;">
                       <i class="fa-solid fa-image"></i>
                     </div>
@@ -50,12 +51,16 @@
                 </div>
               </td>
               <td>
-                <strong style="font-size:14px; color:var(--text-dark);">{{ $ad->brand_name }}</strong>
-                @if($ad->caption)
-                  <div style="font-size:12px; color:var(--text-muted);">{{ $ad->caption }}</div>
+                <strong style="font-size:14px; color:var(--text-dark);">{{ $ad->displayBrandName() }}</strong>
+                @if($ad->displayCaption())
+                  <div style="font-size:12px; color:var(--text-muted);">{{ \Illuminate\Support\Str::limit($ad->displayCaption(), 90) }}</div>
                 @endif
-                <div style="font-size:11px; color:var(--primary); margin-top:2px;">
-                  &rarr; {{ $ad->target_url ?: '/advertise (Default)' }}
+                <div style="font-size:11px; color:var(--primary); margin-top:3px; font-weight:600;">
+                  @if($ad->isPaidArticle())
+                    <span class="badge" style="background:#eff6ff; color:#1d4ed8;">Paid Article &rarr; {{ $ad->article?->title }}</span>
+                  @else
+                    <span class="badge" style="background:#fef2f2; color:#b91c1c;">Advertise With Us &rarr; /advertise</span>
+                  @endif
                 </div>
               </td>
               <td style="font-size:12px; color:var(--text-muted);">

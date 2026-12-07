@@ -1318,4 +1318,211 @@ class AppDesignAndAdminControlsTest extends TestCase
         $cityRes->assertDontSee('Beauty Guide');
         $cityRes->assertSee('#sec-featured-icons', false);
     }
+
+    public function test_admin_category_menu_toggle_drives_national_menu_while_keeping_city_menu_fixed(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+
+        $beauty = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'article', 'is_active' => true, 'show_in_menu' => false]);
+        $heritage = Category::create(['name' => 'Heritage', 'slug' => 'heritage', 'type' => 'article', 'is_active' => true, 'show_in_menu' => false]);
+
+        // Initially neither is in National Menu
+        $homeBefore = $this->get('/')->assertStatus(200);
+        $homeBefore->assertDontSee('/category/beauty', false);
+        $homeBefore->assertDontSee('/category/heritage', false);
+
+        // Admin toggles Beauty into National Main Menu
+        $this->actingAs($admin)->post("/admin/categories/{$beauty->id}/toggle-menu")->assertRedirect();
+        $beauty->refresh();
+        $this->assertTrue($beauty->show_in_menu);
+
+        $homeAfter = $this->get('/')->assertStatus(200);
+        $homeAfter->assertSee('/category/beauty', false);
+        $homeAfter->assertSee('Beauty');
+        $homeAfter->assertDontSee('/category/heritage', false);
+        $homeAfter->assertDontSee('class="ci-header-top-links"', false);
+
+        // City Edition keeps its fixed section navigation menu
+        $cityRes = $this->get('/bhavnagar')->assertStatus(200);
+        $cityRes->assertSee('#sec-featured-icons', false);
+        $cityRes->assertSee('#sec-stories', false);
+        $cityRes->assertSee('#sec-magazine', false);
+        $cityRes->assertDontSee('class="ci-header-top-links"', false);
+    }
+
+    public function test_category_hub_displays_multi_city_articles_blogs_icons_magazines_and_pdf_attachments(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $admin = User::factory()->create(['role' => 'super_admin']);
+
+        $jaipur = City::create(['name' => 'Jaipur', 'slug' => 'jaipur', 'state' => 'Rajasthan', 'is_active' => true]);
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
+
+        $beauty = Category::create([
+            'name' => 'Beauty',
+            'slug' => 'beauty',
+            'type' => 'article',
+            'description' => 'All-India botanical & craft beauty.',
+            'is_active' => true,
+            'show_in_menu' => true,
+        ]);
+        $heritage = Category::create(['name' => 'Heritage', 'slug' => 'heritage', 'type' => 'article', 'is_active' => true]);
+
+        // 1. Admin creates an Article with PDF upload & Beauty category
+        $articlePdf = \Illuminate\Http\UploadedFile::fake()->create('ayurveda-guide.pdf', 120, 'application/pdf');
+        $this->actingAs($admin)->post('/admin/articles', [
+            'title' => 'Jaipur Botanical Rituals Article',
+            'city_id' => $jaipur->id,
+            'category_id' => $beauty->id,
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'published',
+            'pdf_file' => $articlePdf,
+            'notify_subscribers' => '0',
+        ])->assertRedirect();
+
+        // 2. Beauty longform blog from Mumbai + Heritage article (for /stories category showcase)
+        Article::create([
+            'title' => 'Mumbai Atelier Journal Blog',
+            'slug' => 'mumbai-atelier-journal-blog',
+            'city_id' => $mumbai->id,
+            'category_id' => $beauty->id,
+            'type' => 'story',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+
+        Article::create([
+            'title' => 'Stepwells of Rajasthan Article',
+            'slug' => 'stepwells-of-rajasthan-article',
+            'city_id' => $jaipur->id,
+            'category_id' => $heritage->id,
+            'type' => 'article',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+
+        // 3. Beauty Icon across cities
+        Person::create([
+            'name' => 'Dr. Meera Kapoor',
+            'slug' => 'dr-meera-kapoor',
+            'city_id' => $mumbai->id,
+            'category_id' => $beauty->id,
+            'type' => 'icon',
+            'status' => 'published',
+        ]);
+
+        // 4. Admin uploads Magazine Edition attached to Beauty category
+        $magPdf = \Illuminate\Http\UploadedFile::fake()->create('beauty-issue-07.pdf', 200, 'application/pdf');
+        $this->actingAs($admin)->post('/admin/magazine-editions', [
+            'city_id' => $jaipur->id,
+            'category_id' => $beauty->id,
+            'issue_number' => 7,
+            'title' => 'Beauty Issue Vol 7',
+            'pdf_file' => $magPdf,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        // Verify /category/beauty renders all 4 distinct sections with mixed city items & Explore More buttons
+        $catPage = $this->get('/category/beauty')->assertStatus(200);
+        $catPage->assertSee('Articles');
+        $catPage->assertSee('Jaipur Botanical Rituals Article');
+        $catPage->assertSee('Blogs &amp; Stories', false);
+        $catPage->assertSee('Mumbai Atelier Journal Blog');
+        $catPage->assertSee('Icons &amp; Profiles', false);
+        $catPage->assertSee('Dr. Meera Kapoor');
+        $catPage->assertSee('Magazine Editions');
+        $catPage->assertSee('Beauty Issue Vol 7');
+        $catPage->assertSee('/stories?category=beauty&amp;type=article', false);
+        $catPage->assertSee('/stories?category=beauty&amp;type=story', false);
+        $catPage->assertSee('/icons?category=beauty', false);
+        $catPage->assertSee('/magazine?category=beauty', false);
+
+        // Verify Explore More destinations honor type & category filters
+        $articlesFeed = $this->get('/stories?category=beauty&type=article')->assertStatus(200);
+        $articlesFeed->assertSee('Jaipur Botanical Rituals Article');
+        $articlesFeed->assertDontSee('Mumbai Atelier Journal Blog');
+
+        $allArticlesByCat = $this->get('/stories?type=article')->assertStatus(200);
+        $allArticlesByCat->assertSee('Jaipur Botanical Rituals Article');
+        $allArticlesByCat->assertSee('Stepwells of Rajasthan Article');
+
+        $magFiltered = $this->get('/magazine?category=beauty')->assertStatus(200);
+        $magFiltered->assertSee('Beauty Issue Vol 7');
+
+        // Verify uploaded Article PDF shows on /article/{id}
+        $createdArticle = Article::where('title', 'Jaipur Botanical Rituals Article')->firstOrFail();
+        $this->assertNotNull($createdArticle->pdf_path);
+        $articlePage = $this->get("/article/{$createdArticle->id}")->assertStatus(200);
+        $articlePage->assertSee('Open PDF');
+    }
+
+    public function test_city_wise_pages_use_open_real_moments_styling_and_top_category_explore_pages(): void
+    {
+        $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+        $fashion = Category::create(['name' => 'Fashion', 'slug' => 'fashion', 'type' => 'article', 'is_active' => true]);
+        $heritage = Category::create(['name' => 'Heritage', 'slug' => 'heritage', 'type' => 'article', 'is_active' => true]);
+
+        Article::create([
+            'title' => 'Bhavnagar Indigo Dye Craft',
+            'slug' => 'bhavnagar-indigo-dye-craft',
+            'city_id' => $bhavnagar->id,
+            'category_id' => $fashion->id,
+            'type' => 'article',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+
+        Article::create([
+            'title' => 'Gaurishankar Lake Walks',
+            'slug' => 'gaurishankar-lake-walks',
+            'city_id' => $bhavnagar->id,
+            'category_id' => $heritage->id,
+            'type' => 'article',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+
+        Person::create([
+            'name' => 'Raghav Mehta',
+            'slug' => 'raghav-mehta',
+            'city_id' => $bhavnagar->id,
+            'category_id' => $fashion->id,
+            'type' => 'icon',
+            'status' => 'published',
+        ]);
+
+        Person::create([
+            'name' => 'Kavita Shah',
+            'slug' => 'kavita-shah',
+            'city_id' => $bhavnagar->id,
+            'category_id' => $heritage->id,
+            'type' => 'icon',
+            'status' => 'published',
+        ]);
+
+        // City homepage keeps fixed section nav inside drawer, zero horizontal navbar, and clean Explore links
+        $cityHome = $this->get('/bhavnagar')->assertStatus(200);
+        $cityHome->assertDontSee('class="ci-header-top-links"', false);
+        $cityHome->assertSee('#sec-featured-icons', false);
+        $cityHome->assertSee('#sec-stories', false);
+        $cityHome->assertSee('/bhavnagar/stories?type=article', false);
+        $cityHome->assertSee('/bhavnagar/icons', false);
+        $cityHome->assertSee('class="rm-explore-link"', false);
+
+        // Clicking Explore All Articles opens /bhavnagar/stories?type=article with ALL Bhavnagar articles & top category tabs
+        $cityArticles = $this->get('/bhavnagar/stories?type=article')->assertStatus(200);
+        $cityArticles->assertSee('rm-filter-pill', false);
+        $cityArticles->assertSee('Fashion');
+        $cityArticles->assertSee('Heritage');
+        $cityArticles->assertSee('Bhavnagar Indigo Dye Craft');
+        $cityArticles->assertSee('Gaurishankar Lake Walks');
+
+        // Clicking Explore All Icons opens /bhavnagar/icons with category sections & top category tabs
+        $cityIcons = $this->get('/bhavnagar/icons')->assertStatus(200);
+        $cityIcons->assertSee('rm-filter-pill', false);
+        $cityIcons->assertSee('Raghav Mehta');
+        $cityIcons->assertSee('Kavita Shah');
+    }
 }

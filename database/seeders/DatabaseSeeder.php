@@ -497,41 +497,7 @@ class DatabaseSeeder extends Seeder
             CityEditionsSeeder::class,
             MultiFieldDataSeeder::class,
             NavigationSeeder::class,
+            AdBannerSeeder::class,
         ]);
-
-        // 10. Default Vogue-style Rotating Advertisement Banners
-        if (\App\Models\AdBanner::count() === 0) {
-            foreach ([
-                [
-                    'brand_name' => 'NILAMBAGH PALACE',
-                    'caption' => 'Heritage Hospitality & Royal Architecture',
-                    'cta_label' => 'Partner With Us',
-                    'image_one' => '/storage/brands/BusDIYUCXnwkq7ULqD0Y0ErgrYNa9ftLjXBZY6Zb.png',
-                    'image_two' => '/storage/brands/FBiCxBcjLf5ZuEFGGm2BhlxVx2zMfWLu5jgPJxoS.png',
-                    'target_url' => '/advertise',
-                    'placement' => 'all',
-                ],
-                [
-                    'brand_name' => 'SAURASHTRA ATELIER',
-                    'caption' => 'Artisanal Textiles & Handloom Craft',
-                    'cta_label' => 'Explore Collaboration',
-                    'image_one' => '/storage/brands/i26zzuyWq5c9cCDzDmEIdSmBOVa3zRNMkAmybvf2.png',
-                    'image_two' => '/storage/brands/tYlAhnGaCaBfYt3WWc3gxJpHBydMJEcldEo3q41v.png',
-                    'target_url' => '/advertise',
-                    'placement' => 'all',
-                ],
-                [
-                    'brand_name' => 'CITYICONS STUDIO',
-                    'caption' => 'Bespoke Brand Storytelling Across India',
-                    'cta_label' => 'Request Media Kit',
-                    'image_one' => '/storage/cities/4maOzXdZXynAQNlmF2IAttTeaVpykK1xCDRA8Zqv.png',
-                    'image_two' => '/storage/cities/QosZXxilsuLda40iAJwj1dyKo6sibua3ivTeHt9c.png',
-                    'target_url' => '/advertise',
-                    'placement' => 'home',
-                ],
-            ] as $adRow) {
-                \App\Models\AdBanner::create(array_merge($adRow, ['is_active' => true]));
-            }
-        }
     }
 }

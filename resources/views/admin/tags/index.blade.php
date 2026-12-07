@@ -53,7 +53,7 @@
               >
                 <i class="fa-solid fa-pen"></i>
               </button>
-              <form action="{{ route('admin.tags.destroy', $t->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete #{{ $t->name }}?');">
+              <form action="{{ route('admin.tags.destroy', $t->id) }}" method="POST" style="display:inline;" data-confirm="Delete #{{ $t->name }}?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:10px; padding:0 2px;">

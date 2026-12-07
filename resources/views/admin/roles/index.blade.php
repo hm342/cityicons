@@ -82,7 +82,7 @@
                   <i class="fa-solid fa-sliders"></i> Configure
                 </a>
                 @if(!$role->is_system && !$role->is_super_admin)
-                  <form action="{{ route('admin.roles.destroy', $role->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete custom role {{ $role->name }}?');">
+                  <form action="{{ route('admin.roles.destroy', $role->id) }}" method="POST" style="display:inline;" data-confirm="Delete custom role {{ $role->name }}?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm" title="Delete role">

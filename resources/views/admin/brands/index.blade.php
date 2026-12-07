@@ -82,7 +82,7 @@
                   <a href="{{ route('admin.brands.edit', $brand->id) }}" class="btn btn-secondary btn-sm" title="Edit">
                     <i class="fa-solid fa-pen-to-square"></i>
                   </a>
-                  <form action="{{ route('admin.brands.destroy', $brand->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this brand partner?');">
+                  <form action="{{ route('admin.brands.destroy', $brand->id) }}" method="POST" style="display:inline;" data-confirm="Delete this brand partner?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm" title="Delete">

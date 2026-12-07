@@ -2116,4 +2116,31 @@ class AppDesignAndAdminControlsTest extends TestCase
         // 6. Tags nav is removed from Admin sidebar
         $this->actingAs($superAdmin)->get('/admin')->assertStatus(200)->assertDontSee(route('admin.tags.index'), false);
     }
+
+    public function test_custom_alert_and_confirm_dialogs_replace_native_popups(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $category = Category::create(['name' => 'Heritage Craft', 'slug' => 'heritage-craft']);
+
+        // Public portal includes custom editorial modal, toast stack, and flash bridge
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('id="ci-public-alert-modal"', false)
+            ->assertSee('id="ci-public-toast-stack"', false)
+            ->assertSee('id="ci-flash-bridge"', false);
+
+        // Admin views render custom modal + toast stack and use data-confirm instead of native confirm()
+        $adminCategoriesHtml = $this->actingAs($superAdmin)->get('/admin/categories')
+            ->assertStatus(200)
+            ->assertSee('id="ci-alert-modal"', false)
+            ->assertSee('id="ci-toast-stack"', false)
+            ->assertSee('data-confirm="Delete category ' . $category->name . '?"', false);
+        $adminCategoriesHtml->assertDontSee('return confirm(', false);
+
+        foreach (['/admin/articles', '/admin/people', '/admin/magazine-editions', '/admin/ad-banners'] as $adminUrl) {
+            $res = $this->actingAs($superAdmin)->get($adminUrl)->assertStatus(200);
+            $res->assertSee('id="ci-alert-modal"', false);
+            $res->assertDontSee('return confirm(', false);
+        }
+    }
 }

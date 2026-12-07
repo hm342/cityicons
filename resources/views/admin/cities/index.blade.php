@@ -92,7 +92,7 @@
                 <a href="{{ url('/' . $city->slug) }}" target="_blank" class="btn btn-secondary btn-sm" title="View Public City Page">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </a>
-                <form action="{{ route('admin.cities.destroy', $city->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete {{ $city->name }} edition? All content isolated to {{ $city->name }} will also be removed/trashed cleanly.');">
+                <form action="{{ route('admin.cities.destroy', $city->id) }}" method="POST" style="display:inline;" data-confirm="Delete {{ $city->name }} edition? All content isolated to {{ $city->name }} will also be removed/trashed cleanly.">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="btn btn-danger btn-sm" title="Delete City Edition">

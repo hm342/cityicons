@@ -5263,3 +5263,212 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
     order: -1;
   }
 }
+
+/* ── CUSTOM EDITORIAL ALERT / CONFIRM DIALOG & TOASTS ─────────── */
+.ci-pub-alert-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 12, 16, 0.58);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  z-index: 99999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.ci-pub-alert-backdrop.is-open {
+  display: flex;
+  opacity: 1;
+}
+
+.ci-pub-alert-box {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 17, 23, 0.12);
+  border-radius: 10px;
+  padding: 28px 26px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24);
+  text-align: center;
+  transform: translateY(10px) scale(0.98);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ci-pub-alert-backdrop.is-open .ci-pub-alert-box {
+  transform: translateY(0) scale(1);
+}
+
+body.rm-dark-theme .ci-pub-alert-box {
+  background: #14161c;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.ci-pub-alert-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  margin-bottom: 14px;
+}
+
+.ci-pub-alert-icon.is-danger {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.ci-pub-alert-icon.is-success {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.ci-pub-alert-icon.is-info {
+  background: #f4f4f6;
+  color: #111111;
+  border: 1px solid rgba(15, 17, 23, 0.14);
+}
+
+body.rm-dark-theme .ci-pub-alert-icon.is-info {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f5;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.ci-pub-alert-title {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0c0c0c;
+  margin: 0 0 8px;
+  line-height: 1.2;
+}
+
+body.rm-dark-theme .ci-pub-alert-title {
+  color: #ffffff;
+}
+
+.ci-pub-alert-message {
+  font-family: var(--font-main);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: #525866;
+  margin: 0 0 22px;
+}
+
+body.rm-dark-theme .ci-pub-alert-message {
+  color: #c2c6cf;
+}
+
+.ci-pub-alert-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.ci-pub-btn {
+  min-width: 112px;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-family: var(--font-main);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.ci-pub-btn--primary {
+  background: #0c0c0c;
+  color: #ffffff;
+  border: 1px solid #0c0c0c;
+}
+
+.ci-pub-btn--primary:hover {
+  opacity: 0.88;
+}
+
+.ci-pub-btn--danger {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+}
+
+.ci-pub-btn--secondary {
+  background: transparent;
+  color: #3a3f4b;
+  border: 1px solid rgba(15, 17, 23, 0.18);
+}
+
+body.rm-dark-theme .ci-pub-btn--primary {
+  background: #ffffff;
+  color: #0c0c0c;
+  border-color: #ffffff;
+}
+
+body.rm-dark-theme .ci-pub-btn--secondary {
+  color: #e2e4ea;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.ci-pub-toast-stack {
+  position: fixed;
+  top: 76px;
+  right: 22px;
+  z-index: 99990;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  max-width: 360px;
+}
+
+.ci-pub-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #111216;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.25);
+  font-family: var(--font-main);
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.45;
+  transform: translateX(18px);
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+.ci-pub-toast.is-visible {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.ci-pub-toast--success i { color: #34d399; margin-top: 2px; }
+.ci-pub-toast--error i { color: #f87171; margin-top: 2px; }
+.ci-pub-toast--info i { color: #93c5fd; margin-top: 2px; }
+
+.ci-pub-toast__close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.ci-pub-toast__close:hover {
+  color: #ffffff;
+}

@@ -85,7 +85,7 @@
                   <i class="fa-solid fa-pen-to-square"></i> Edit
                 </a>
                 @if($user->id !== Auth::id())
-                  <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this user account?');">
+                  <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" style="display:inline;" data-confirm="Delete this user account?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm">

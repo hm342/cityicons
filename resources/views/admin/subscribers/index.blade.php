@@ -108,7 +108,7 @@
                   <a href="{{ route('admin.subscribers.edit', $sub->id) }}" class="btn btn-secondary btn-sm" title="Edit">
                     <i class="fa-solid fa-pen-to-square"></i>
                   </a>
-                  <form action="{{ route('admin.subscribers.destroy', $sub->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Remove subscriber?');">
+                  <form action="{{ route('admin.subscribers.destroy', $sub->id) }}" method="POST" style="display:inline;" data-confirm="Remove subscriber?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm" title="Remove">

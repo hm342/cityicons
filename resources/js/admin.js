@@ -162,12 +162,117 @@ function initLocalImageUploads() {
   });
 }
 
+function showToast(message, type = 'success') {
+  const stack = document.getElementById('ci-toast-stack');
+  if (!stack || !message) return;
+
+  const toast = document.createElement('div');
+  toast.className = `ci-toast ci-toast--${type}`;
+  const iconClass = type === 'error'
+    ? 'fa-solid fa-triangle-exclamation'
+    : (type === 'info' ? 'fa-solid fa-circle-info' : 'fa-solid fa-circle-check');
+
+  toast.innerHTML = `<i class="${iconClass}"></i><span></span><button type="button" class="ci-toast__close" aria-label="Close">&times;</button>`;
+  toast.querySelector('span').textContent = message;
+
+  const dismiss = () => {
+    toast.classList.remove('is-visible');
+    window.setTimeout(() => toast.remove(), 220);
+  };
+  toast.querySelector('.ci-toast__close').addEventListener('click', dismiss);
+
+  stack.appendChild(toast);
+  window.requestAnimationFrame(() => toast.classList.add('is-visible'));
+  window.setTimeout(dismiss, 4500);
+}
+
+window.ciToast = showToast;
+
+function openCustomDialog(options = {}) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('ci-alert-modal');
+    if (!modal) {
+      resolve(true);
+      return;
+    }
+
+    const iconEl = document.getElementById('ci-alert-icon');
+    const titleEl = document.getElementById('ci-alert-title');
+    const msgEl = document.getElementById('ci-alert-message');
+    const cancelBtn = document.getElementById('ci-alert-cancel');
+    const confirmBtn = document.getElementById('ci-alert-confirm');
+
+    const mode = options.mode || 'confirm';
+    const variant = options.variant || 'danger';
+    titleEl.textContent = options.title || (mode === 'alert' ? 'Notice' : 'Confirm Action');
+    msgEl.textContent = options.message || 'Are you sure you want to continue?';
+
+    iconEl.className = `ci-alert-icon is-${variant}`;
+    iconEl.innerHTML = variant === 'success'
+      ? '<i class="fa-solid fa-circle-check"></i>'
+      : (variant === 'info' ? '<i class="fa-solid fa-circle-info"></i>' : '<i class="fa-solid fa-triangle-exclamation"></i>');
+
+    confirmBtn.textContent = options.confirmLabel || (mode === 'alert' ? 'OK' : 'Confirm');
+    confirmBtn.className = variant === 'danger' ? 'btn btn-danger' : 'btn btn-primary';
+    cancelBtn.style.display = mode === 'alert' ? 'none' : 'inline-flex';
+    cancelBtn.textContent = options.cancelLabel || 'Cancel';
+
+    const close = (result) => {
+      modal.classList.remove('is-open');
+      modal.setAttribute('aria-hidden', 'true');
+      cancelBtn.removeEventListener('click', onCancel);
+      confirmBtn.removeEventListener('click', onConfirm);
+      modal.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+
+    const onCancel = () => close(false);
+    const onConfirm = () => close(true);
+    const onBackdrop = (ev) => {
+      if (ev.target === modal) close(false);
+    };
+    const onKey = (ev) => {
+      if (ev.key === 'Escape') close(false);
+    };
+
+    cancelBtn.addEventListener('click', onCancel);
+    confirmBtn.addEventListener('click', onConfirm);
+    modal.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    confirmBtn.focus();
+  });
+}
+
+window.ciConfirm = (options) => {
+  const opts = typeof options === 'string' ? { message: options } : (options || {});
+  return openCustomDialog({ mode: 'confirm', variant: 'danger', confirmLabel: 'Yes, Continue', ...opts });
+};
+
+window.ciAlert = (options) => {
+  const opts = typeof options === 'string' ? { message: options } : (options || {});
+  return openCustomDialog({ mode: 'alert', variant: 'info', confirmLabel: 'OK', ...opts });
+};
+
 function initAdminPage() {
   window.initAdminQuill();
   initAdminTabs();
   initBulkSelect();
   initMobileSidebar();
   initLocalImageUploads();
+
+  document.querySelectorAll('.admin-content > .alert-success, .admin-content > .alert-error').forEach((banner) => {
+    if (!banner.dataset.toasted) {
+      banner.dataset.toasted = 'true';
+      const txt = banner.querySelector('span')?.textContent?.trim();
+      if (txt) {
+        showToast(txt, banner.classList.contains('alert-error') ? 'error' : 'success');
+      }
+    }
+  });
 
   document.querySelectorAll('.alert').forEach((alert) => {
     if (!alert.querySelector('.alert-close')) {
@@ -330,10 +435,32 @@ document.addEventListener('click', (e) => {
   loadAdminPage(targetUrl.href, true);
 });
 
-document.addEventListener('submit', (e) => {
+document.addEventListener('submit', async (e) => {
   if (e.defaultPrevented) return;
   const form = e.target.closest('form');
   if (!form) return;
+
+  const confirmMsg = form.getAttribute('data-confirm');
+  if (confirmMsg && form.dataset.ciConfirmed !== 'true') {
+    e.preventDefault();
+    const ok = await window.ciConfirm({
+      title: form.getAttribute('data-confirm-title') || 'Confirm Delete',
+      message: confirmMsg,
+      confirmLabel: form.getAttribute('data-confirm-btn') || 'Yes, Delete',
+      variant: 'danger',
+    });
+    if (ok) {
+      form.dataset.ciConfirmed = 'true';
+      if (typeof form.requestSubmit === 'function') {
+        form.requestSubmit();
+      } else {
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      }
+    }
+    return;
+  }
+  delete form.dataset.ciConfirmed;
+
   if (form.hasAttribute('data-no-pjax') || form.closest('[data-no-pjax]')) return;
   if (form.action.includes('logout')) return;
 

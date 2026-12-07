@@ -147,13 +147,16 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        subscribeFeedback.textContent = data.message || 'Subscribed! You will receive notifications when new stories are published.';
+        const okMsg = data.message || 'Subscribed! You will receive notifications when new stories are published.';
+        subscribeFeedback.textContent = okMsg;
         subscribeFeedback.className = 'ci-subscribe-feedback is-success';
         subscribeForm.reset();
+        window.ciToast?.(okMsg, 'success');
       } else {
         const errMsg = data?.errors?.email?.[0] || data?.message || 'Please enter a valid email address.';
         subscribeFeedback.textContent = errMsg;
         subscribeFeedback.className = 'ci-subscribe-feedback is-error';
+        window.ciToast?.(errMsg, 'error');
       }
     } catch (_) {
       subscribeForm.submit();
@@ -565,5 +568,155 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       window.addEventListener('load', scheduleAdReveals, { once: true });
     }
+  }
+
+  // ── 9. CUSTOM EDITORIAL ALERT / CONFIRM DIALOG & TOASTS ───────
+  function showPublicToast(message, type = 'success', duration = 4500) {
+    const stack = document.getElementById('ci-public-toast-stack');
+    if (!stack || !message) return;
+
+    const iconMap = {
+      success: 'fa-circle-check',
+      error: 'fa-circle-exclamation',
+      info: 'fa-circle-info',
+    };
+
+    const toast = document.createElement('div');
+    toast.className = `ci-pub-toast ci-pub-toast--${type}`;
+
+    const iconEl = document.createElement('i');
+    iconEl.className = `fas ${iconMap[type] || iconMap.info}`;
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = message;
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'ci-pub-toast__close';
+    closeBtn.setAttribute('aria-label', 'Dismiss');
+    closeBtn.textContent = '×';
+
+    const dismiss = () => {
+      toast.classList.remove('is-visible');
+      setTimeout(() => toast.remove(), 240);
+    };
+
+    closeBtn.addEventListener('click', dismiss);
+    toast.append(iconEl, msgSpan, closeBtn);
+    stack.appendChild(toast);
+
+    requestAnimationFrame(() => toast.classList.add('is-visible'));
+    if (duration > 0) setTimeout(dismiss, duration);
+  }
+
+  window.ciToast = showPublicToast;
+
+  function openPublicDialog({
+    title = 'Notice',
+    message = '',
+    confirmText = 'OK',
+    cancelText = 'Cancel',
+    variant = 'info',
+    showCancel = false,
+  }) {
+    const modal = document.getElementById('ci-public-alert-modal');
+    const titleEl = document.getElementById('ci-pub-alert-title');
+    const msgEl = document.getElementById('ci-pub-alert-message');
+    const iconWrap = document.getElementById('ci-pub-alert-icon');
+    const cancelBtn = document.getElementById('ci-pub-alert-cancel');
+    const confirmBtn = document.getElementById('ci-pub-alert-confirm');
+
+    if (!modal || !titleEl || !msgEl || !confirmBtn || !cancelBtn) {
+      return Promise.resolve(!showCancel);
+    }
+
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    confirmBtn.textContent = confirmText;
+    cancelBtn.textContent = cancelText;
+    cancelBtn.style.display = showCancel ? '' : 'none';
+    confirmBtn.className = `ci-pub-btn ${variant === 'danger' ? 'ci-pub-btn--danger' : 'ci-pub-btn--primary'}`;
+
+    if (iconWrap) {
+      const iconClass = variant === 'danger'
+        ? 'fa-triangle-exclamation'
+        : variant === 'success'
+          ? 'fa-circle-check'
+          : 'fa-circle-info';
+      iconWrap.className = `ci-pub-alert-icon is-${variant}`;
+      iconWrap.innerHTML = `<i class="fas ${iconClass}"></i>`;
+    }
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    confirmBtn.focus();
+
+    return new Promise((resolve) => {
+      const cleanup = (result) => {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        confirmBtn.removeEventListener('click', onConfirm);
+        cancelBtn.removeEventListener('click', onCancel);
+        modal.removeEventListener('click', onBackdrop);
+        document.removeEventListener('keydown', onKeyDown);
+        resolve(result);
+      };
+
+      const onConfirm = () => cleanup(true);
+      const onCancel = () => cleanup(false);
+      const onBackdrop = (e) => {
+        if (e.target === modal) cleanup(false);
+      };
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape') cleanup(false);
+      };
+
+      confirmBtn.addEventListener('click', onConfirm);
+      cancelBtn.addEventListener('click', onCancel);
+      modal.addEventListener('click', onBackdrop);
+      document.addEventListener('keydown', onKeyDown);
+    });
+  }
+
+  window.ciConfirm = (message, options = {}) => openPublicDialog({
+    title: options.title || 'Confirm Action',
+    message,
+    confirmText: options.confirmText || 'Continue',
+    cancelText: options.cancelText || 'Cancel',
+    variant: options.variant || 'danger',
+    showCancel: true,
+  });
+
+  window.ciAlert = (message, options = {}) => openPublicDialog({
+    title: options.title || 'Notice',
+    message,
+    confirmText: options.confirmText || 'OK',
+    variant: options.variant || 'info',
+    showCancel: false,
+  });
+
+  document.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const confirmMsg = form.dataset.confirm;
+    if (!confirmMsg || form.dataset.confirmed === 'true') return;
+
+    e.preventDefault();
+    const accepted = await window.ciConfirm(confirmMsg, {
+      title: form.dataset.confirmTitle || 'Confirm Action',
+      confirmText: form.dataset.confirmBtn || 'Continue',
+      variant: form.dataset.confirmVariant || 'danger',
+    });
+
+    if (accepted) {
+      form.dataset.confirmed = 'true';
+      form.submit();
+    }
+  });
+
+  const flashBridge = document.getElementById('ci-flash-bridge');
+  if (flashBridge) {
+    const successMsg = flashBridge.dataset.success;
+    const errorMsg = flashBridge.dataset.error || flashBridge.dataset.validationError;
+    if (successMsg) showPublicToast(successMsg, 'success', 5500);
+    if (errorMsg) showPublicToast(errorMsg, 'error', 6500);
   }
 });

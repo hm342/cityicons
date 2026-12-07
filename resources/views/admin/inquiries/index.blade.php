@@ -88,7 +88,7 @@
                 <a href="{{ route('admin.inquiries.show', $inq->id) }}" class="btn btn-primary btn-sm">
                   <i class="fa-solid fa-eye"></i> View
                 </a>
-                <form action="{{ route('admin.inquiries.destroy', $inq->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this inquiry?');">
+                <form action="{{ route('admin.inquiries.destroy', $inq->id) }}" method="POST" style="display:inline;" data-confirm="Delete this inquiry?">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>

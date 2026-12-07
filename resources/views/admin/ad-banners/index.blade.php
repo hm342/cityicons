@@ -88,7 +88,7 @@
                   <a href="{{ route('admin.ad-banners.edit', $ad->id) }}" class="btn btn-secondary btn-sm">
                     <i class="fa-solid fa-pen"></i> Edit
                   </a>
-                  <form action="{{ route('admin.ad-banners.destroy', $ad->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this ad banner?');">
+                  <form action="{{ route('admin.ad-banners.destroy', $ad->id) }}" method="POST" style="display:inline;" data-confirm="Delete this ad banner?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>

@@ -171,7 +171,7 @@
                   </button>
                 </form>
                 @if(!$field->is_core)
-                  <form action="{{ route('admin.nomination-fields.destroy', $field->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete field \"{{ $field->label }}\"?');">
+                  <form action="{{ route('admin.nomination-fields.destroy', $field->id) }}" method="POST" style="display:inline;" data-confirm="Delete field {{ $field->label }}?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm">

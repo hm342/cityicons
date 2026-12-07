@@ -300,6 +300,24 @@
     </main>
   </div>
 
+  <!-- Custom Editorial Alert & Confirm Box -->
+  <div class="ci-alert-backdrop" id="ci-alert-modal" role="dialog" aria-modal="true" aria-labelledby="ci-alert-title" aria-hidden="true">
+    <div class="ci-alert-box">
+      <div class="ci-alert-icon is-danger" id="ci-alert-icon">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="ci-alert-title" id="ci-alert-title">Confirm Action</h3>
+      <p class="ci-alert-message" id="ci-alert-message">Are you sure you want to continue?</p>
+      <div class="ci-alert-actions">
+        <button type="button" class="btn btn-secondary" id="ci-alert-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="ci-alert-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Floating Toast Notifications -->
+  <div class="ci-toast-stack" id="ci-toast-stack" aria-live="polite"></div>
+
   <!-- Quill WYSIWYG -->
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
   @stack('scripts')

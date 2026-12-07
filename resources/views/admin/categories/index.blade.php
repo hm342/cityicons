@@ -96,7 +96,7 @@
                   >
                     <i class="fa-solid fa-pen-to-square"></i>
                   </button>
-                  <form action="{{ route('admin.categories.destroy', $cat->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete category {{ addslashes($cat->name) }}?');">
+                  <form action="{{ route('admin.categories.destroy', $cat->id) }}" method="POST" style="display:inline;" data-confirm="Delete category {{ $cat->name }}?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm" title="Delete">

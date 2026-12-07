@@ -193,7 +193,7 @@
                       @csrf
                       <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-rotate-left"></i> Restore</button>
                     </form>
-                    <form action="{{ route('admin.people.force-destroy', $p->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Permanently delete this profile?');">
+                    <form action="{{ route('admin.people.force-destroy', $p->id) }}" method="POST" style="display:inline;" data-confirm="Permanently delete this profile?">
                       @csrf
                       @method('DELETE')
                       <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
@@ -209,7 +209,7 @@
                     </a>
                   @endif
                   @if($canDelete)
-                    <form action="{{ route('admin.people.destroy', $p->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Move this profile to trash?');">
+                    <form action="{{ route('admin.people.destroy', $p->id) }}" method="POST" style="display:inline;" data-confirm="Move this profile to trash?">
                       @csrf
                       @method('DELETE')
                       <button type="submit" class="btn btn-danger btn-sm" title="Move to Trash">

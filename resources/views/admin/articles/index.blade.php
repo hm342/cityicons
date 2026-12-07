@@ -192,7 +192,7 @@
                         <i class="fa-solid fa-rotate-left"></i> Restore
                       </button>
                     </form>
-                    <form action="{{ route('admin.articles.force-destroy', $art->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Permanently delete this story?');">
+                    <form action="{{ route('admin.articles.force-destroy', $art->id) }}" method="POST" style="display:inline;" data-confirm="Permanently delete this story?">
                       @csrf
                       @method('DELETE')
                       <button type="submit" class="btn btn-danger btn-sm" title="Delete Permanently">
@@ -210,7 +210,7 @@
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                   </a>
                   @if($canDelete)
-                    <form action="{{ route('admin.articles.destroy', $art->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Move this story to trash?');">
+                    <form action="{{ route('admin.articles.destroy', $art->id) }}" method="POST" style="display:inline;" data-confirm="Move this story to trash?">
                       @csrf
                       @method('DELETE')
                       <button type="submit" class="btn btn-danger btn-sm" title="Move to Trash">

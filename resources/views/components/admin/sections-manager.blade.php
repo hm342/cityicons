@@ -94,7 +94,7 @@
               >
                 <i class="fa-solid fa-pen"></i> Edit
               </button>
-              <form action="{{ $destroyUrl }}" method="POST" style="display:inline;" onsubmit="return confirm('Remove this section?');">
+              <form action="{{ $destroyUrl }}" method="POST" style="display:inline;" data-confirm="Remove this section?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger btn-sm" title="Delete Section">

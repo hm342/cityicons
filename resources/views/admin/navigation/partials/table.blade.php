@@ -80,7 +80,7 @@
               >
                 <i class="fa-solid fa-pen"></i> Edit
               </button>
-              <form action="{{ route('admin.navigation.destroy', $item->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Remove this navigation link?');">
+              <form action="{{ route('admin.navigation.destroy', $item->id) }}" method="POST" style="display:inline;" data-confirm="Remove this navigation link?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger btn-sm" title="Delete">

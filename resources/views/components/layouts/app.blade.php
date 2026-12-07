@@ -28,7 +28,7 @@
   <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
   <link rel="apple-touch-icon" href="{{ asset('images/logo-cityicons-square.png') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=20261207i">
+  <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=20261207j">
 
   <meta property="og:title" content="{{ $title ?? "{$siteBrand} — {$siteTagline}" }}">
   <meta property="og:description" content="{{ $description ?? $defaultMetaDesc }}">
@@ -90,9 +90,30 @@
     <i class="fas fa-arrow-up"></i>
   </button>
 
+  <div id="ci-flash-bridge" hidden
+    data-success="{{ session('success') }}"
+    data-error="{{ session('error') }}"
+    data-validation-error="{{ isset($errors) && $errors->any() ? $errors->first() : '' }}"></div>
+
+  <!-- Custom Editorial Alert & Confirm Dialog -->
+  <div class="ci-pub-alert-backdrop" id="ci-public-alert-modal" role="alertdialog" aria-modal="true" aria-labelledby="ci-pub-alert-title" aria-describedby="ci-pub-alert-message" aria-hidden="true">
+    <div class="ci-pub-alert-box">
+      <div class="ci-pub-alert-icon is-info" id="ci-pub-alert-icon">
+        <i class="fas fa-circle-info"></i>
+      </div>
+      <h3 class="ci-pub-alert-title" id="ci-pub-alert-title">Notice</h3>
+      <p class="ci-pub-alert-message" id="ci-pub-alert-message"></p>
+      <div class="ci-pub-alert-actions">
+        <button type="button" class="ci-pub-btn ci-pub-btn--secondary" id="ci-pub-alert-cancel">Cancel</button>
+        <button type="button" class="ci-pub-btn ci-pub-btn--primary" id="ci-pub-alert-confirm">OK</button>
+      </div>
+    </div>
+  </div>
+  <div class="ci-pub-toast-stack" id="ci-public-toast-stack" aria-live="polite"></div>
+
   <!-- Scripts -->
   @stack('modals')
-  <script src="{{ asset('js/app.js') }}?v=20261207e"></script>
+  <script src="{{ asset('js/app.js') }}?v=20261207f"></script>
   @stack('scripts')
 </body>
 </html>

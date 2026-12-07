@@ -208,7 +208,7 @@
               <a href="{{ route('admin.nominations.edit', $nomination->id) }}" class="btn btn-secondary btn-sm">
                 <i class="fa-solid fa-pen-to-square"></i> Edit Details
               </a>
-              <form action="{{ route('admin.nominations.destroy', $nomination->id) }}" method="POST" onsubmit="return confirm('Permanently delete this nomination?');">
+              <form action="{{ route('admin.nominations.destroy', $nomination->id) }}" method="POST" data-confirm="Permanently delete this nomination?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger btn-sm">

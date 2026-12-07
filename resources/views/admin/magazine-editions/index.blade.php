@@ -91,7 +91,7 @@
                   <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </a>
                 @if($canManageMagazine)
-                  <form action="{{ route('admin.magazine-editions.destroy', $ed->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this magazine edition?');">
+                  <form action="{{ route('admin.magazine-editions.destroy', $ed->id) }}" method="POST" style="display:inline;" data-confirm="Delete this magazine edition?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm" title="Delete">

@@ -71,7 +71,7 @@
         <a href="{{ route('admin.inquiries.index') }}" class="btn btn-secondary btn-sm">
           <i class="fa-solid fa-arrow-left"></i> All Inquiries
         </a>
-        <form action="{{ route('admin.inquiries.destroy', $inquiry->id) }}" method="POST" onsubmit="return confirm('Delete this inquiry?');">
+        <form action="{{ route('admin.inquiries.destroy', $inquiry->id) }}" method="POST" data-confirm="Delete this inquiry?">
           @csrf
           @method('DELETE')
           <button type="submit" class="btn btn-danger btn-sm">Delete</button>

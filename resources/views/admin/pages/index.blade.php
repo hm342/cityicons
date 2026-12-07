@@ -65,7 +65,7 @@
                 <a href="{{ $p->resolveUrl() }}" target="_blank" class="btn btn-secondary btn-sm" title="View Live">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </a>
-                <form action="{{ route('admin.pages.destroy', $p->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete custom page {{ $p->title }}?');">
+                <form action="{{ route('admin.pages.destroy', $p->id) }}" method="POST" style="display:inline;" data-confirm="Delete custom page {{ $p->title }}?">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="btn btn-danger btn-sm" title="Delete">

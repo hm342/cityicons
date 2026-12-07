@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\City;
 use App\Models\Role;
@@ -14,6 +15,8 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    use ScopesToAllowedCities;
+
     public const ROLES = [
         'super_admin' => 'Super Admin (Full Control)',
         'editor' => 'Editor (Content & Publishing)',
@@ -22,6 +25,7 @@ class UserController extends Controller
 
     public function index()
     {
+        $this->ensureAllCitiesAccess();
         Role::ensureDefaults();
 
         $users = User::with(['assignedRole.cities', 'cities'])
@@ -36,9 +40,11 @@ class UserController extends Controller
 
     public function create()
     {
+        $this->ensureAllCitiesAccess();
         Role::ensureDefaults();
 
         $rolesList = Role::with('cities')
+            ->when(!Auth::user()?->isSuperAdmin(), fn ($q) => $q->where('is_super_admin', false))
             ->orderByDesc('is_super_admin')
             ->orderByDesc('is_system')
             ->orderBy('name')
@@ -50,6 +56,7 @@ class UserController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         Role::ensureDefaults();
 
         $validated = $request->validate([
@@ -66,6 +73,9 @@ class UserController extends Controller
         $role = $this->resolveSelectedRole($validated);
         if (!$role) {
             return back()->withErrors(['role_id' => 'Please choose a valid role.'])->withInput();
+        }
+        if ($role->is_super_admin && !Auth::user()?->isSuperAdmin()) {
+            abort(403, 'Only a Super Admin can assign the Super Admin role.');
         }
 
         $cityScope = $validated['city_scope'] ?? 'inherit';
@@ -90,10 +100,16 @@ class UserController extends Controller
 
     public function edit(int $id)
     {
+        $this->ensureAllCitiesAccess();
         Role::ensureDefaults();
 
         $user = User::with(['assignedRole.cities', 'cities'])->findOrFail($id);
+        if ($user->isSuperAdmin() && !Auth::user()?->isSuperAdmin()) {
+            abort(403, 'Only a Super Admin can manage Super Admin accounts.');
+        }
+
         $rolesList = Role::with('cities')
+            ->when(!Auth::user()?->isSuperAdmin(), fn ($q) => $q->where('is_super_admin', false))
             ->orderByDesc('is_super_admin')
             ->orderByDesc('is_system')
             ->orderBy('name')
@@ -105,9 +121,13 @@ class UserController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         Role::ensureDefaults();
 
         $user = User::findOrFail($id);
+        if ($user->isSuperAdmin() && !Auth::user()?->isSuperAdmin()) {
+            abort(403, 'Only a Super Admin can update Super Admin accounts.');
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -123,6 +143,9 @@ class UserController extends Controller
         $role = $this->resolveSelectedRole($validated);
         if (!$role) {
             return back()->withErrors(['role_id' => 'Please choose a valid role.'])->withInput();
+        }
+        if ($role->is_super_admin && !Auth::user()?->isSuperAdmin()) {
+            abort(403, 'Only a Super Admin can assign the Super Admin role.');
         }
 
         if ($user->id === Auth::id() && !$role->is_super_admin && $role->slug !== 'super_admin') {
@@ -155,13 +178,22 @@ class UserController extends Controller
 
     public function destroy(int $id): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $user = User::findOrFail($id);
 
         if ($user->id === Auth::id()) {
             return back()->with('error', 'You cannot delete your own active account.');
         }
 
-        if ($user->isSuperAdmin() && User::where('role', 'super_admin')->count() <= 1) {
+        if ($user->isSuperAdmin() && !Auth::user()?->isSuperAdmin()) {
+            abort(403, 'Only a Super Admin can delete a Super Admin account.');
+        }
+
+        $superAdminsCount = User::where('role', 'super_admin')
+            ->orWhereHas('assignedRole', fn ($q) => $q->where('is_super_admin', true))
+            ->count();
+
+        if ($user->isSuperAdmin() && $superAdminsCount <= 1) {
             return back()->with('error', 'Cannot delete the last remaining Super Admin account.');
         }
 

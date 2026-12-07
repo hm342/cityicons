@@ -188,8 +188,8 @@ class PersonController extends Controller
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $person->city_id);
 
-        if (!Auth::user()->hasPermission('people.publish') && $validated['status'] === 'published' && $person->status !== 'published') {
-            $validated['status'] = $person->status ?: 'draft';
+        if (!Auth::user()->hasPermission('people.publish')) {
+            $validated['status'] = $person->status === 'published' ? 'published' : 'draft';
         }
 
         $validated['slug'] = SlugGenerator::unique(

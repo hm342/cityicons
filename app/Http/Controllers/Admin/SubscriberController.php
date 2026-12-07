@@ -115,7 +115,7 @@ class SubscriberController extends Controller
         Subscriber::create([
             'email' => strtolower(trim($validated['email'])),
             'name' => $validated['name'] ?? null,
-            'city_id' => $this->resolveSubmittedCityId($validated['city_id'] ?? null),
+            'city_id' => $this->resolveSubmittedCityId($validated['city_id'] ?? null, $request->has('city_id')),
             'source' => $validated['source'],
             'is_active' => $isActive,
             'unsubscribe_token' => Str::random(48),
@@ -151,7 +151,7 @@ class SubscriberController extends Controller
         ]);
 
         $isActive = $request->boolean('is_active');
-        $resolvedCityId = $this->resolveSubmittedCityId($validated['city_id'] ?? $subscriber->city_id);
+        $resolvedCityId = $this->resolveSubmittedCityId($validated['city_id'] ?? $subscriber->city_id, $request->has('city_id'));
 
         $subscriber->update([
             'email' => strtolower(trim($validated['email'])),

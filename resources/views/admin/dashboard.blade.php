@@ -23,9 +23,11 @@
       </h1>
       <p class="admin-hero-banner__desc">
         @if($activeAdminCity)
-          Managing isolated editorial content, directories, partners, and page sections strictly for <strong>{{ $activeAdminCity->name }}</strong>.
+          Managing isolated stories, profiles, categories, and sections for <strong>{{ $activeAdminCity->name }}</strong>.
+        @elseif($user && $user->isSuperAdmin())
+          All-India portal controls, city editions, custom pages, editorial desks, and team access.
         @else
-          Central Super Admin command for the All-India landing portal, isolated city editions, custom menu pages, and role permissions.
+          Managing editorial content across {{ $accessibleCities->count() }} assigned city {{ $accessibleCities->count() === 1 ? 'edition' : 'editions' }}.
         @endif
       </p>
     </div>
@@ -53,7 +55,7 @@
       @endif
       @if($canAllCities && $user && $user->hasPermission('cities.manage'))
         <a href="{{ route('admin.cities.create') }}" class="btn btn-secondary btn-sm">
-          <i class="fa-solid fa-city"></i> Add Clean City
+          <i class="fa-solid fa-city"></i> Add City Edition
         </a>
       @endif
       @if($canAllCities && $user && $user->hasPermission('roles.manage'))
@@ -157,7 +159,7 @@
         </div>
         @if($user->hasPermission('cities.manage'))
           <a href="{{ route('admin.cities.create') }}" class="btn btn-primary btn-sm">
-            <i class="fa-solid fa-plus"></i> Add Clean City
+            <i class="fa-solid fa-plus"></i> Add City Edition
           </a>
         @endif
       </div>
@@ -183,7 +185,7 @@
                 </td>
                 <td>
                   @if($vol === 0)
-                    <span class="badge badge-info">Clean / Empty</span>
+                    <span class="badge badge-info">No content yet</span>
                   @else
                     <span style="font-size:12px; font-weight:600;">
                       {{ $cHealth->articles_count }} Stories · {{ $cHealth->people_count }} People
@@ -198,14 +200,22 @@
                   @endif
                 </td>
                 <td>
-                  <a href="{{ route('admin.city-sections.index', ['city_id' => $cHealth->id]) }}" class="btn btn-secondary btn-sm">
-                    <i class="fa-solid fa-layer-group"></i> Sections
-                  </a>
+                  @if($user->hasPermission('city_sections.manage'))
+                    <a href="{{ route('admin.city-sections.index', ['city_id' => $cHealth->id]) }}" class="btn btn-secondary btn-sm">
+                      <i class="fa-solid fa-layer-group"></i> Sections
+                    </a>
+                  @else
+                    <span style="font-size:12px; color:var(--text-muted);">&mdash;</span>
+                  @endif
                 </td>
                 <td style="text-align:right; white-space:nowrap;">
-                  <a href="{{ route('admin.switch-city', $cHealth->id) }}" class="btn btn-sm" style="background:#e0f2fe; color:#0369a1;">
-                    <i class="fa-solid fa-arrow-right-arrow-left"></i> Workspace
-                  </a>
+                  @if(!$activeAdminCity || $activeAdminCity->id !== $cHealth->id)
+                    <a href="{{ route('admin.switch-city', $cHealth->id) }}" class="btn btn-sm" style="background:#e0f2fe; color:#0369a1;">
+                      <i class="fa-solid fa-arrow-right-arrow-left"></i> Switch
+                    </a>
+                  @else
+                    <span class="badge badge-success" style="margin-right:4px;">Active</span>
+                  @endif
                   <a href="{{ url('/' . $cHealth->slug) }}" target="_blank" class="btn btn-secondary btn-sm" title="View Live">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                   </a>
@@ -362,27 +372,30 @@
         </div>
       @endif
 
-      <!-- Clear Role & Permissions Card for Current User -->
+      <!-- Compact Account & City Scope Card -->
       <div class="card" style="margin-bottom:0;">
         <div class="card-header">
-          <h2 class="card-title"><i class="fa-solid fa-user-check" style="color:var(--primary); margin-right:8px;"></i> Your Active Role &amp; Access</h2>
+          <h2 class="card-title"><i class="fa-solid fa-user-check" style="color:var(--primary); margin-right:8px;"></i> Your Access Scope</h2>
           <span class="badge {{ $canAllCities ? 'badge-success' : 'badge-danger' }}">
             {{ $canAllCities ? 'All Cities' : 'City Locked' }}
           </span>
         </div>
 
-        <div style="display:flex; flex-direction:column; gap:10px;">
-          @foreach($roleCapabilityGroups ?? [] as $capGroup)
-            <div style="padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:#fafbfd;">
-              <div style="font-size:12px; font-weight:800; color:var(--text-dark); margin-bottom:4px;">
-                <i class="{{ $capGroup['icon'] }}" style="color:var(--primary); margin-right:6px;"></i> {{ $capGroup['label'] }}
-              </div>
-              <div style="font-size:11px; color:var(--text-muted); line-height:1.5;">
-                {{ implode(' · ', $capGroup['items']) }}
-              </div>
-            </div>
-          @endforeach
-        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">
+          Signed in as <strong style="color:var(--text-dark);">{{ $user?->roleDisplayName() }}</strong>
+          with access to <strong>{{ $canAllCities ? 'National & All City Editions' : ($accessibleCities->pluck('name')->join(', ') ?: 'Assigned Cities') }}</strong>.
+        </p>
+
+        @if(!empty($roleCapabilityGroups))
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            @foreach($roleCapabilityGroups as $capGroup)
+              <span class="badge" style="background:#f4f5f8; color:var(--text-dark); font-size:11px; padding:5px 10px;">
+                <i class="{{ $capGroup['icon'] }}" style="color:var(--primary); margin-right:4px;"></i>
+                {{ $capGroup['label'] }} ({{ count($capGroup['items']) }})
+              </span>
+            @endforeach
+          </div>
+        @endif
       </div>
     </div>
 

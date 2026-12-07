@@ -213,8 +213,8 @@ class ArticleController extends Controller
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $article->city_id);
 
-        if (!Auth::user()->hasPermission('articles.publish') && $validated['status'] === 'published' && $article->status !== 'published') {
-            $validated['status'] = $article->status ?: 'draft';
+        if (!Auth::user()->hasPermission('articles.publish')) {
+            $validated['status'] = $article->status === 'published' ? 'published' : 'draft';
         }
 
         $validated['slug'] = SlugGenerator::unique(

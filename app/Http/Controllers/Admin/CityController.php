@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Brand;
@@ -17,8 +18,12 @@ use Illuminate\Support\Str;
 
 class CityController extends Controller
 {
+    use ScopesToAllowedCities;
+
     public function index()
     {
+        $this->ensureAllCitiesAccess();
+
         $cities = City::withCount(['articles', 'people', 'brands', 'magazineEditions', 'categories'])
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -29,11 +34,14 @@ class CityController extends Controller
 
     public function create()
     {
+        $this->ensureAllCitiesAccess();
+
         return view('admin.cities.create');
     }
 
     public function store(Request $request)
     {
+        $this->ensureAllCitiesAccess();
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:cities,slug'],
@@ -86,6 +94,7 @@ class CityController extends Controller
 
     public function edit($id)
     {
+        $this->ensureAllCitiesAccess();
         $city = City::findOrFail($id);
 
         return view('admin.cities.edit', compact('city'));
@@ -93,6 +102,7 @@ class CityController extends Controller
 
     public function update(Request $request, $id)
     {
+        $this->ensureAllCitiesAccess();
         $city = City::findOrFail($id);
 
         $validated = $request->validate([
@@ -138,6 +148,7 @@ class CityController extends Controller
 
     public function destroy($id)
     {
+        $this->ensureAllCitiesAccess();
         $city = City::findOrFail($id);
 
         // Keep each city completely isolated: trash city-owned articles & people so deleted city content does not bleed into National feeds
@@ -164,10 +175,15 @@ class CityController extends Controller
             ->with('success', "City edition \"{$cityName}\" and its isolated city workspace were removed cleanly.");
     }
 
-    public function switchCity($id = null)
+    public function switchCity(Request $request, $id = null)
     {
         $user = Auth::user();
         $fallback = route('admin.dashboard');
+        $previous = url()->previous();
+        // Avoid dropping a user back into a city-locked /edit page after switching cities
+        $target = ($previous && $previous !== $request->fullUrl() && !str_contains($previous, '/edit'))
+            ? $previous
+            : $fallback;
 
         if (empty($id) || $id === 'all') {
             if ($user && !$user->hasAllCitiesAccess()) {
@@ -176,7 +192,7 @@ class CityController extends Controller
 
             session()->forget('admin_city_id');
 
-            return redirect()->back()->with('success', 'Switched to National / All Cities view.')->with('fallback', $fallback);
+            return redirect()->to($target)->with('success', 'Switched to All Cities (National) workspace.');
         }
 
         $city = City::findOrFail($id);
@@ -186,7 +202,7 @@ class CityController extends Controller
 
         session(['admin_city_id' => $city->id]);
 
-        return redirect()->back()->with('success', "Active workspace switched to {$city->name} Icons.")->with('fallback', $fallback);
+        return redirect()->to($target)->with('success', "Switched workspace to {$city->name}.");
     }
 
     private function clearCityCaches(): void

@@ -152,8 +152,7 @@
 
   <div class="login-container">
     <div class="login-brand">
-      <img src="{{ asset('images/logo-cityicons-white.png') }}" alt="City Icons" style="height:52px; width:auto; display:block; margin:0 auto 16px; object-fit:contain;">
-      <h1 class="login-title">CITYICONS</h1>
+      <img src="{{ asset('images/logo-cityicons-white.png') }}" alt="City Icons" style="height:52px; width:auto; display:block; margin:0 auto 12px; object-fit:contain;">
       <div class="login-subtitle">Editorial Administration</div>
     </div>
 

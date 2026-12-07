@@ -42,10 +42,6 @@
   <aside class="admin-sidebar">
     <a href="{{ route('admin.dashboard') }}" class="admin-brand">
       <img src="{{ asset('images/logo-cityicons-white.png') }}" alt="City Icons" class="admin-brand__img">
-      <div class="admin-brand__text">
-        <span class="admin-brand__title">CITYICONS</span>
-        <span class="admin-brand__sub">{{ $canAllCities ? 'Super Control' : 'City Workspace' }}</span>
-      </div>
     </a>
 
     <nav class="admin-nav">
@@ -179,24 +175,12 @@
         @endif
       @endif
 
-      <span class="nav-label">Public Portal</span>
+      <span class="nav-label">Public Site</span>
       <a href="{{ $livePortalUrl }}" target="_blank" class="nav-item">
         <i class="fa-solid fa-arrow-up-right-from-square"></i>
         <span>{{ $livePortalLabel }}</span>
       </a>
     </nav>
-
-    <div class="admin-sidebar-footer">
-      <div class="sidebar-user-card">
-        <div class="sidebar-user-card__avatar">{{ strtoupper(substr($currentUser->name ?? 'A', 0, 1)) }}</div>
-        <div class="sidebar-user-card__meta">
-          <div class="sidebar-user-card__name">{{ $currentUser->name ?? 'Admin' }}</div>
-          <div class="sidebar-user-card__role">
-            {{ $roleDisplay }} · {{ $canAllCities ? 'All Cities' : ($citiesCollection->pluck('name')->join(', ') ?: 'Scoped') }}
-          </div>
-        </div>
-      </div>
-    </div>
   </aside>
 
   <!-- Main Content -->
@@ -216,17 +200,15 @@
         @if(!$canAllCities && $citiesCollection->count() <= 1)
           @php $lockedCity = $activeAdminCity ?? $citiesCollection->first(); @endphp
           @if($lockedCity)
-            <div class="city-scope-lock-pill" title="Your role is scoped exclusively to {{ $lockedCity->name }}">
+            <div class="city-scope-lock-pill" title="Scoped exclusively to {{ $lockedCity->name }}">
               <i class="fa-solid fa-lock"></i>
-              <span>{{ $lockedCity->name }} Only</span>
+              <span>{{ $lockedCity->name }}</span>
             </div>
           @endif
         @else
-          <div style="display:flex; align-items:center; gap:8px;">
-            <label for="admin-city-switcher" style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.5px; display:flex; align-items:center; gap:4px;">
-              <i class="fa-solid fa-location-dot" style="color:var(--primary);"></i> City:
-            </label>
-            <select id="admin-city-switcher" onchange="if(window.switchAdminCity) { window.switchAdminCity(this.value); } else { window.location.href=this.value; }" style="padding:6px 12px; border-radius:20px; font-weight:600; font-size:12px; border:1px solid {{ $activeAdminCity ? 'var(--primary)' : 'var(--border-color)' }}; background:{{ $activeAdminCity ? 'var(--primary-light)' : '#ffffff' }}; color:{{ $activeAdminCity ? 'var(--primary-dark)' : 'var(--text-dark)' }}; cursor:pointer; outline:none; transition:all 0.2s;">
+          <div class="admin-city-switcher-wrap">
+            <i class="fa-solid fa-location-dot" style="color:var(--primary); font-size:12px;"></i>
+            <select id="admin-city-switcher" aria-label="Workspace City Switcher" onchange="if(window.switchAdminCity) { window.switchAdminCity(this.value); } else { window.location.href=this.value; }" style="padding:6px 12px; border-radius:20px; font-weight:600; font-size:12px; border:1px solid {{ $activeAdminCity ? 'var(--primary)' : 'var(--border-color)' }}; background:{{ $activeAdminCity ? 'var(--primary-light)' : '#ffffff' }}; color:{{ $activeAdminCity ? 'var(--primary-dark)' : 'var(--text-dark)' }}; cursor:pointer; outline:none; transition:all 0.2s;">
               @if($canAllCities)
                 <option value="{{ route('admin.switch-city', 'all') }}" {{ !$activeAdminCity ? 'selected' : '' }}>
                   All Cities (National)
@@ -235,22 +217,22 @@
               <optgroup label="{{ $canAllCities ? 'City Editions' : 'Assigned Cities' }}">
                 @foreach($citiesCollection as $cOption)
                   <option value="{{ route('admin.switch-city', $cOption->id) }}" {{ $activeAdminCity && $activeAdminCity->id === $cOption->id ? 'selected' : '' }}>
-                    {{ $cOption->name }} ({{ $cOption->state }})
+                    {{ $cOption->name }}
                   </option>
                 @endforeach
               </optgroup>
             </select>
             @if($canAllCities && $activeAdminCity)
-              <a href="{{ route('admin.switch-city', 'all') }}" title="Clear city filter & view all cities" style="font-size:11px; color:#ef4444; text-decoration:none; display:flex; align-items:center; gap:2px; font-weight:600; padding:4px 8px; background:#fee2e2; border-radius:12px;">
-                <i class="fa-solid fa-xmark"></i> Reset
+              <a href="{{ route('admin.switch-city', 'all') }}" title="Reset to All Cities" style="font-size:11px; color:#dc2626; text-decoration:none; display:inline-flex; align-items:center; gap:3px; font-weight:700; padding:4px 8px; background:#fee2e2; border-radius:12px; white-space:nowrap;">
+                <i class="fa-solid fa-xmark"></i>
               </a>
             @endif
           </div>
         @endif
 
-        @if($currentUser && $currentUser->hasPermission('articles.create'))
-          <a href="{{ route('admin.articles.create') }}" class="btn btn-primary btn-sm">
-            <i class="fa-solid fa-plus"></i> New Story
+        @if($currentUser && $currentUser->hasPermission('articles.create') && !request()->routeIs('admin.articles.create'))
+          <a href="{{ route('admin.articles.create') }}" class="btn btn-primary btn-sm" style="white-space:nowrap;">
+            <i class="fa-solid fa-plus"></i> New Article
           </a>
         @endif
 
@@ -262,7 +244,7 @@
 
         <form action="{{ route('admin.logout') }}" method="POST" data-no-pjax style="display:inline;">
           @csrf
-          <button type="submit" class="btn btn-secondary btn-sm" title="Log out">
+          <button type="submit" class="btn btn-secondary btn-sm" title="Log out" style="white-space:nowrap;">
             <i class="fa-solid fa-arrow-right-from-bracket"></i>
             <span>Logout</span>
           </button>
@@ -296,24 +278,17 @@
         </div>
       @endif
 
-      @if($activeAdminCity)
-        <div class="alert alert-info" style="justify-content:space-between; margin-bottom:22px;">
+      @if($activeAdminCity && $canAllCities)
+        <div class="alert alert-info" style="justify-content:space-between; margin-bottom:20px;">
           <div style="display:flex; align-items:center; gap:10px;">
             <i class="fa-solid fa-location-dot" style="color:#2563eb;"></i>
             <span>
-              Active Workspace: <strong>{{ $activeAdminCity->name }} Icons</strong>
-              @if(!$canAllCities)
-                (Locked City Scope — Only {{ $activeAdminCity->name }} data is visible or editable by your role)
-              @else
-                — All stories, profiles, categories, and submissions shown are isolated to {{ $activeAdminCity->name }}.
-              @endif
+              Viewing <strong>{{ $activeAdminCity->name }}</strong> workspace &mdash; lists and new items default to {{ $activeAdminCity->name }}.
             </span>
           </div>
-          @if($canAllCities)
-            <a href="{{ route('admin.switch-city', 'all') }}" style="color:#1e40af; font-weight:700; text-decoration:underline; font-size:12px; white-space:nowrap;">
-              Exit City Filter &rarr;
-            </a>
-          @endif
+          <a href="{{ route('admin.switch-city', 'all') }}" style="color:#1e40af; font-weight:700; text-decoration:underline; font-size:12px; white-space:nowrap;">
+            Back to All Cities &rarr;
+          </a>
         </div>
       @endif
 

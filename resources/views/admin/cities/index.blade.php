@@ -14,7 +14,7 @@
       </div>
       <div>
         <a href="{{ route('admin.cities.create') }}" class="btn btn-primary btn-sm">
-          <i class="fa-solid fa-plus"></i> Add New Clean City
+          <i class="fa-solid fa-plus"></i> Add City Edition
         </a>
       </div>
     </div>

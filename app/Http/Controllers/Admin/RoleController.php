@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\City;
 use App\Models\Role;
@@ -13,8 +14,11 @@ use Illuminate\Validation\Rule;
 
 class RoleController extends Controller
 {
+    use ScopesToAllowedCities;
+
     public function index()
     {
+        $this->ensureAllCitiesAccess();
         Role::ensureDefaults();
 
         $roles = Role::with('cities')
@@ -31,6 +35,7 @@ class RoleController extends Controller
 
     public function create()
     {
+        $this->ensureAllCitiesAccess();
         $permissionGroups = AdminPermissions::groups();
         $cities = City::orderBy('sort_order')->orderBy('name')->get();
 
@@ -39,6 +44,7 @@ class RoleController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $validPermissions = AdminPermissions::allKeys();
 
         $validated = $request->validate([
@@ -85,6 +91,7 @@ class RoleController extends Controller
 
     public function edit(int $id)
     {
+        $this->ensureAllCitiesAccess();
         $role = Role::with('cities')->findOrFail($id);
         $permissionGroups = AdminPermissions::groups();
         $cities = City::orderBy('sort_order')->orderBy('name')->get();
@@ -94,6 +101,7 @@ class RoleController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $role = Role::findOrFail($id);
         $validPermissions = AdminPermissions::allKeys();
 
@@ -151,6 +159,7 @@ class RoleController extends Controller
 
     public function destroy(int $id): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $role = Role::withCount('users')->findOrFail($id);
 
         if ($role->is_system || $role->is_super_admin) {

@@ -99,9 +99,20 @@ trait ScopesToAllowedCities
     }
 
     /**
+     * Abort with 403 if the user does not have All-Cities access (for National/System modules).
+     */
+    protected function ensureAllCitiesAccess(): void
+    {
+        $user = Auth::user();
+        if (!$user || !$user->hasAllCitiesAccess()) {
+            abort(403, 'This section is restricted to All-Cities administrators.');
+        }
+    }
+
+    /**
      * Resolve and authorize target city_id on create/update requests.
      */
-    protected function resolveSubmittedCityId(mixed $requestedCityId): ?int
+    protected function resolveSubmittedCityId(mixed $requestedCityId, bool $respectExplicitEmpty = false): ?int
     {
         $allowed = $this->allowedCityIds();
         $activeCityId = $this->effectiveAdminCityId();
@@ -118,10 +129,18 @@ trait ScopesToAllowedCities
             return $candidate;
         }
 
+        if ($requestedCityId !== null && $requestedCityId !== '') {
+            return (int) $requestedCityId;
+        }
+
+        if ($respectExplicitEmpty) {
+            return null;
+        }
+
         if ($activeCityId) {
             return $activeCityId;
         }
 
-        return $requestedCityId !== null && $requestedCityId !== '' ? (int) $requestedCityId : null;
+        return null;
     }
 }

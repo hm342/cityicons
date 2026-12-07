@@ -20,6 +20,23 @@ class DashboardController extends Controller
     public function index()
     {
         $user = Auth::user();
+        if ($user && !$user->hasPermission('dashboard.view')) {
+            foreach ([
+                'articles.view' => 'admin.articles.index',
+                'people.view' => 'admin.people.index',
+                'nominations.view' => 'admin.nominations.index',
+                'categories.view' => 'admin.categories.index',
+                'magazine.view' => 'admin.magazine-editions.index',
+                'brands.view' => 'admin.brands.index',
+                'subscribers.view' => 'admin.subscribers.index',
+            ] as $perm => $routeName) {
+                if ($user->hasPermission($perm)) {
+                    return redirect()->route($routeName);
+                }
+            }
+            abort(403, 'You do not have permission to view the admin dashboard.');
+        }
+
         $allowedCityIds = $this->allowedCityIds();
         $cityId = $this->effectiveAdminCityId();
 
@@ -68,7 +85,9 @@ class DashboardController extends Controller
             'pending_nominations' => (clone $nominationsQuery)->where('status', 'pending')->count(),
             'subscribers_count' => (clone $subscribersQuery)->count(),
             'cities_count' => $accessibleCities->count(),
-            'pages_count' => CustomPage::when($cityId, fn ($q) => $q->where('city_id', $cityId))->count(),
+            'pages_count' => CustomPage::when($cityId, fn ($q) => $q->where('city_id', $cityId))
+                ->when(!$cityId && $allowedCityIds !== null, fn ($q) => $q->whereIn('city_id', $allowedCityIds))
+                ->count(),
         ];
 
         // Clear role permission matrix summary for the logged-in user

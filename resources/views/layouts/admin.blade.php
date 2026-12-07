@@ -154,6 +154,10 @@
             <i class="fa-solid fa-rectangle-ad"></i>
             <span>Ad Banners</span>
           </a>
+          <a href="{{ route('admin.media-kits.index') }}" class="nav-item {{ request()->routeIs('admin.media-kits.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-file-pdf"></i>
+            <span>Media Kits</span>
+          </a>
         @endif
         @if($currentUser->hasPermission('magazine.view'))
           <a href="{{ route('admin.magazine-editions.index') }}" class="nav-item {{ request()->routeIs('admin.magazine-editions.*') ? 'active' : '' }}">

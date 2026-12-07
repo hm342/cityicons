@@ -5126,3 +5126,140 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
     height: 122px;
   }
 }
+
+/* ==========================================================================
+   FORBES-STYLE MEDIA KIT HORIZONTAL ROWS (/advertise)
+   ========================================================================== */
+.ci-media-kit-list {
+  border-top: 1px solid var(--vogue-border);
+}
+
+.ci-media-kit-section--dark .ci-media-kit-list {
+  border-top-color: var(--border-dark);
+}
+
+.ci-media-kit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 390px);
+  gap: 40px;
+  align-items: center;
+  padding: 36px 0;
+  border-bottom: 1px solid var(--vogue-border);
+}
+
+.ci-media-kit-section--dark .ci-media-kit-row {
+  border-bottom-color: var(--border-dark);
+}
+
+.ci-media-kit-row__copy {
+  max-width: 560px;
+}
+
+.ci-media-kit-row__title {
+  font-family: var(--font-main);
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--vogue-black);
+  margin: 0 0 12px;
+}
+
+.ci-media-kit-section--dark .ci-media-kit-row__title {
+  color: #ffffff;
+}
+
+.ci-media-kit-row__desc {
+  font-size: 0.98rem;
+  line-height: 1.66;
+  color: var(--vogue-muted);
+  margin: 0 0 22px;
+}
+
+.ci-media-kit-section--dark .ci-media-kit-row__desc {
+  color: var(--text-muted);
+}
+
+.ci-media-kit-row__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #111111;
+  color: #ffffff;
+  font-family: var(--font-main);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 13px 26px;
+  border-radius: 7px;
+  text-decoration: none;
+  transition: background-color 0.2s var(--ease-editorial), transform 0.2s var(--ease-editorial);
+}
+
+.ci-media-kit-row__btn:hover {
+  background-color: var(--vogue-red);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.ci-media-kit-section--dark .ci-media-kit-row__btn {
+  background-color: #ffffff;
+  color: #111111;
+}
+
+.ci-media-kit-section--dark .ci-media-kit-row__btn:hover {
+  background-color: var(--vogue-red);
+  color: #ffffff;
+}
+
+.ci-media-kit-row__frame {
+  display: block;
+  background-color: #f2f2f3;
+  padding: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  transition: transform 0.28s var(--ease-editorial), box-shadow 0.28s var(--ease-editorial);
+}
+
+.ci-media-kit-section--dark .ci-media-kit-row__frame {
+  background-color: #202024;
+}
+
+.ci-media-kit-row__frame img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s var(--ease-editorial);
+}
+
+.ci-media-kit-row__frame:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.08);
+}
+
+.ci-media-kit-row__frame:hover img {
+  transform: scale(1.02);
+}
+
+.ci-media-kit-row__frame--empty {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-main);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--vogue-muted);
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .ci-media-kit-row {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 28px 0;
+  }
+  .ci-media-kit-row__preview {
+    order: -1;
+  }
+}

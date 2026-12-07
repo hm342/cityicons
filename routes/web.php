@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\HomepageSectionController;
 use App\Http\Controllers\Admin\InquiryController as AdminInquiryController;
 use App\Http\Controllers\Admin\MagazineEditionController;
+use App\Http\Controllers\Admin\MediaKitController;
 use App\Http\Controllers\Admin\NavigationController;
 use App\Http\Controllers\Admin\NominationController;
 use App\Http\Controllers\Admin\NominationFieldController;
@@ -67,6 +68,7 @@ Route::post('/contact', [PublicInquiryController::class, 'storeContact'])->name(
 Route::get('/advertise', [PublicInquiryController::class, 'advertise'])->name('advertise');
 Route::get('/advertise-with-us', [PublicInquiryController::class, 'advertise'])->name('advertise.alias');
 Route::post('/advertise', [PublicInquiryController::class, 'storeAdvertise'])->name('advertise.submit')->middleware('throttle:10,1');
+Route::get('/media-kit/{id}/download', [PublicInquiryController::class, 'downloadMediaKit'])->whereNumber('id')->name('media-kit.download');
 Route::get('/ad/{id}', [PublicAdController::class, 'redirect'])->whereNumber('id')->name('ad.redirect');
 
 Route::get('/search', [SearchFrontendController::class, 'search'])->name('search');
@@ -206,15 +208,18 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::delete('/tags/{id}', [TagController::class, 'destroy'])->name('tags.destroy');
         });
 
-        // Brands (Featured Partners) & Editorial Advertisement Banners
+        // Brands (Featured Partners), Ad Banners & Media Kits
         Route::middleware(['permission:brands.view'])->group(function (): void {
             Route::get('/brands', [BrandController::class, 'index'])->name('brands.index');
             Route::get('/ad-banners', [AdBannerController::class, 'index'])->name('ad-banners.index');
+            Route::get('/media-kits', [MediaKitController::class, 'index'])->name('media-kits.index');
         });
         Route::middleware(['permission:brands.manage'])->group(function (): void {
             Route::resource('brands', BrandController::class)->except(['index']);
             Route::resource('ad-banners', AdBannerController::class)->except(['index', 'show']);
             Route::post('/ad-banners/{id}/toggle', [AdBannerController::class, 'toggle'])->whereNumber('id')->name('ad-banners.toggle');
+            Route::resource('media-kits', MediaKitController::class)->except(['index', 'show']);
+            Route::post('/media-kits/{id}/toggle', [MediaKitController::class, 'toggle'])->whereNumber('id')->name('media-kits.toggle');
         });
 
         // Magazine Editions

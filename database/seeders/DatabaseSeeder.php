@@ -498,6 +498,7 @@ class DatabaseSeeder extends Seeder
             MultiFieldDataSeeder::class,
             NavigationSeeder::class,
             AdBannerSeeder::class,
+            MediaKitSeeder::class,
         ]);
     }
 }

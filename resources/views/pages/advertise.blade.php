@@ -36,7 +36,6 @@
   $inkColor = $isCity ? '#ffffff' : 'var(--vogue-ink)';
   $mutedColor = $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)';
   $borderColor = $isCity ? 'var(--border-dark)' : 'var(--vogue-border)';
-  $kitSurface = $isCity ? '#1c1c20' : '#f7f6f3';
   $cardSurface = $isCity ? '#18181c' : '#ffffff';
 @endphp
 
@@ -91,8 +90,34 @@
         </div>
       @endif
 
-      <!-- Structured CityIcons Media Kit Section -->
-      <section style="margin-bottom:56px;">
+      <!-- Forbes-Style CityIcons Media Kits (Horizontal Split Rows with Right Cover Previews) -->
+      @php
+        $kitsList = isset($mediaKits) ? $mediaKits : collect();
+        if ($kitsList->isEmpty()) {
+            $kitsList = collect([
+                (object) [
+                    'id' => null,
+                    'title' => '2026 CityIcons Media Kit',
+                    'description' => "Explore CityIcons' flagship city portfolios, editorial franchises, print & digital launches, and key commercial opportunities—all in one place.",
+                    'button_label' => $kitUrl ? 'Download Now' : 'Request Now',
+                    'fallback_url' => $kitUrl ?: '#advertise-inquiry-form',
+                    'cover_url' => asset('samples/media-kits/all-india-kit-cover.jpg'),
+                    'has_pdf' => (bool) $kitUrl,
+                ],
+                (object) [
+                    'id' => null,
+                    'title' => '2026 City Editions Media Kit',
+                    'description' => 'City edition print schedules, digital launches, architectural spotlights, cultural salons, and regional partnership rates.',
+                    'button_label' => 'Download Now',
+                    'fallback_url' => '#advertise-inquiry-form',
+                    'cover_url' => asset('samples/media-kits/city-editions-kit-cover.jpg'),
+                    'has_pdf' => false,
+                ],
+            ]);
+        }
+      @endphp
+
+      <section class="ci-media-kit-section {{ $isCity ? 'ci-media-kit-section--dark' : '' }}" style="margin-bottom:56px;">
         <div style="max-width:740px; margin-bottom:28px;">
           <h2 style="font-family:var(--font-main); font-size:clamp(1.55rem, 2.6vw, 2.05rem); font-weight:700; letter-spacing:-0.02em; color:{{ $inkColor }}; margin:0 0 10px;">
             CityIcons Media Kit
@@ -102,68 +127,56 @@
           </p>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:24px; align-items:stretch;">
-          <div style="background:{{ $kitSurface }}; border:1px solid {{ $borderColor }}; border-radius:6px; padding:28px; display:flex; flex-direction:column;">
-            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; color:{{ $inkColor }}; margin:0 0 10px;">
-              All-India Edition Media Kit
-            </h3>
-            <p style="font-size:0.94rem; line-height:1.65; color:{{ $mutedColor }}; margin:0 0 18px;">
-              Explore CityIcons’ flagship city portfolios, seasonal category guides, print &amp; digital magazine opportunities, and bespoke brand studio formats.
-            </p>
-            <ul style="list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:8px; font-size:0.9rem; color:{{ $inkColor }};">
-              <li style="display:flex; gap:8px; align-items:flex-start;">
-                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
-                <span>Flagship national &amp; multi-city reader overview</span>
-              </li>
-              <li style="display:flex; gap:8px; align-items:flex-start;">
-                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
-                <span>Quarterly magazine flipbook &amp; print inventory</span>
-              </li>
-              <li style="display:flex; gap:8px; align-items:flex-start;">
-                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
-                <span>Display leaderboards &amp; branded storytelling specs</span>
-              </li>
-            </ul>
-            <div style="margin-top:auto;">
-              @if($kitUrl)
-                <a href="{{ $kitUrl }}" target="_blank" rel="noopener noreferrer" class="vogue-btn-outline" style="display:inline-flex; padding:11px 20px; border-radius:3px;">
-                  Download Media Kit &rarr;
-                </a>
-              @else
-                <a href="#advertise-inquiry-form" class="vogue-btn-outline" style="display:inline-flex; padding:11px 20px; border-radius:3px;">
-                  Request Media Kit &rarr;
-                </a>
-              @endif
-            </div>
-          </div>
+        <div class="ci-media-kit-list">
+          @foreach($kitsList as $idx => $kit)
+            @php
+              $isModel = $kit instanceof \App\Models\MediaKit;
+              $hasPdf = $isModel ? $kit->hasDownloadFile() : (bool) ($kit->has_pdf ?? false);
+              $coverSrc = $isModel ? $kit->resolvedCoverUrl() : ($kit->cover_url ?? null);
+              $href = $isModel
+                  ? ($hasPdf ? route('media-kit.download', $kit->id) : ($idx === 0 && $kitUrl ? $kitUrl : '#advertise-inquiry-form'))
+                  : ($kit->fallback_url ?? '#advertise-inquiry-form');
+              $openBlank = $isModel ? ($hasPdf || ($idx === 0 && !empty($kitUrl))) : $hasPdf;
+              $btnText = $kit->button_label ?: 'Download Now';
+            @endphp
 
-          <div style="background:{{ $kitSurface }}; border:1px solid {{ $borderColor }}; border-radius:6px; padding:28px; display:flex; flex-direction:column;">
-            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; color:{{ $inkColor }}; margin:0 0 10px;">
-              {{ $isCity ? "{$cName} Local Collaborations" : 'Regional City Collaborations' }}
-            </h3>
-            <p style="font-size:0.94rem; line-height:1.65; color:{{ $mutedColor }}; margin:0 0 18px;">
-              Dedicated schedules for local heritage partners, hospitality ateliers, cultural institutions, and quarterly city magazine issues.
-            </p>
-            <ul style="list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:8px; font-size:0.9rem; color:{{ $inkColor }};">
-              <li style="display:flex; gap:8px; align-items:flex-start;">
-                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
-                <span>City-specific editorial calendar &amp; cultural seasons</span>
-              </li>
-              <li style="display:flex; gap:8px; align-items:flex-start;">
-                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
-                <span>Architectural, craft &amp; hospitality patron spotlights</span>
-              </li>
-              <li style="display:flex; gap:8px; align-items:flex-start;">
-                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
-                <span>Salon co-hosting &amp; local edition distributions</span>
-              </li>
-            </ul>
-            <div style="margin-top:auto;">
-              <a href="{{ $brandsUrl }}" class="vogue-btn-outline" style="display:inline-flex; padding:11px 20px; border-radius:3px;">
-                View Featured Brands &rarr;
-              </a>
-            </div>
-          </div>
+            <article class="ci-media-kit-row">
+              <div class="ci-media-kit-row__copy">
+                <h3 class="ci-media-kit-row__title">{{ $kit->title }}</h3>
+                @if(!empty($kit->description))
+                  <p class="ci-media-kit-row__desc">{{ $kit->description }}</p>
+                @endif
+                <a
+                  href="{{ $href }}"
+                  class="ci-media-kit-row__btn"
+                  @if($openBlank) target="_blank" rel="noopener noreferrer" @endif
+                >
+                  {{ $btnText }}
+                </a>
+              </div>
+
+              <div class="ci-media-kit-row__preview">
+                @if($coverSrc)
+                  <a
+                    href="{{ $href }}"
+                    class="ci-media-kit-row__frame"
+                    @if($openBlank) target="_blank" rel="noopener noreferrer" @endif
+                    aria-label="{{ $kit->title }}"
+                  >
+                    <img src="{{ $coverSrc }}" alt="{{ $kit->title }} Cover Preview" loading="lazy">
+                  </a>
+                @else
+                  <a
+                    href="{{ $href }}"
+                    class="ci-media-kit-row__frame ci-media-kit-row__frame--empty"
+                    @if($openBlank) target="_blank" rel="noopener noreferrer" @endif
+                  >
+                    <span>CITYICONS · {{ strtoupper($kit->title) }}</span>
+                  </a>
+                @endif
+              </div>
+            </article>
+          @endforeach
         </div>
       </section>
 

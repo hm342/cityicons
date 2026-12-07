@@ -28,7 +28,7 @@
   <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
   <link rel="apple-touch-icon" href="{{ asset('images/logo-cityicons-square.png') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=20261207h">
+  <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=20261207i">
 
   <meta property="og:title" content="{{ $title ?? "{$siteBrand} — {$siteTagline}" }}">
   <meta property="og:description" content="{{ $description ?? $defaultMetaDesc }}">

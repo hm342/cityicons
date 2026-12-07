@@ -11,8 +11,10 @@ use App\Models\Person;
 use App\Models\Subscriber;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AppDesignAndAdminControlsTest extends TestCase
@@ -1980,5 +1982,50 @@ class AppDesignAndAdminControlsTest extends TestCase
         // Pausing an ad stops it from displaying
         $this->actingAs($superAdmin)->post("/admin/ad-banners/{$firstAd->id}/toggle")->assertRedirect();
         $this->get('/')->assertDontSee('ATELIER PATOLA');
+    }
+
+    public function test_admin_can_upload_media_kit_pdf_and_cover_image_and_advertise_renders_forbes_rows(): void
+    {
+        Storage::fake('public');
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+
+        $pdf = UploadedFile::fake()->create('cityicons-2026-kit.pdf', 250, 'application/pdf');
+        $cover = UploadedFile::fake()->image('kit-cover.jpg', 1040, 620);
+
+        $this->actingAs($superAdmin)->post('/admin/media-kits', [
+            'title' => '2026 Flagship Media Kit',
+            'description' => 'Explore flagship city portfolios, high-impact franchises, and sponsorships.',
+            'button_label' => 'Download Now',
+            'sort_order' => 1,
+            'is_active' => '1',
+            'pdf_file' => $pdf,
+            'cover_image_file' => $cover,
+        ])->assertRedirect(route('admin.media-kits.index'));
+
+        $kit = \App\Models\MediaKit::firstOrFail();
+        $this->assertNotNull($kit->pdf_path);
+        $this->assertNotNull($kit->cover_image);
+
+        // Public /advertise displays Forbes-style row with Download Now -> /media-kit/{id}/download
+        $page = $this->get('/advertise')->assertStatus(200);
+        $page->assertSee('ci-media-kit-row', false);
+        $page->assertSee('2026 Flagship Media Kit');
+        $page->assertSee('Download Now');
+        $page->assertSee('/media-kit/' . $kit->id . '/download', false);
+        $page->assertSee($kit->cover_image, false);
+
+        // Clicking Download increments downloads_count and redirects to uploaded PDF URL
+        $this->get('/media-kit/' . $kit->id . '/download')
+            ->assertRedirect($kit->resolvedDownloadUrl());
+        $this->assertSame(1, $kit->fresh()->downloads_count);
+
+        // Admin index renders uploaded Media Kit cleanly and toggle pauses it
+        $this->actingAs($superAdmin)->get('/admin/media-kits')
+            ->assertStatus(200)
+            ->assertSee('2026 Flagship Media Kit')
+            ->assertSee('PDF Ready');
+
+        $this->actingAs($superAdmin)->post("/admin/media-kits/{$kit->id}/toggle")->assertRedirect();
+        $this->get('/advertise')->assertDontSee('2026 Flagship Media Kit');
     }
 }

@@ -462,7 +462,12 @@
             <textarea id="contact_response_notice" name="contact_response_notice" rows="2" class="form-control">{{ old('contact_response_notice', $settings['contact_response_notice'] ?? 'Editorial communications and nominations are reviewed systematically. Due to submission volume, we may not be able to respond individually to every pitch.') }}</textarea>
           </div>
 
-          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; color:var(--primary); margin:24px 0 12px; border-top:1px solid var(--border-color); padding-top:18px;">Advertise With Us Page (/advertise)</h3>
+          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; color:var(--primary); margin:24px 0 12px; border-top:1px solid var(--border-color); padding-top:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <span>Advertise With Us Page (/advertise)</span>
+            <a href="{{ route('admin.media-kits.index') }}" class="btn btn-secondary btn-sm" style="text-transform:none; letter-spacing:normal;">
+              <i class="fa-solid fa-file-pdf"></i> Manage Media Kit PDFs &amp; Covers &rarr;
+            </a>
+          </h3>
           <div class="admin-grid-2">
             <div class="form-group">
               <label class="form-label" for="advertise_hero_title">Advertise Page Headline</label>

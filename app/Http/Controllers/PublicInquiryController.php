@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\City;
 use App\Models\Inquiry;
+use App\Models\MediaKit;
 use App\Models\Subscriber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class PublicInquiryController extends Controller
@@ -18,10 +20,37 @@ class PublicInquiryController extends Controller
             $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
         }
 
+        $mediaKits = Schema::hasTable('media_kits')
+            ? MediaKit::active()
+                ->when(
+                    $city,
+                    fn ($q) => $q->where(fn ($sub) => $sub->whereNull('city_id')->orWhere('city_id', $city->id)),
+                    fn ($q) => $q->whereNull('city_id')
+                )
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+            : collect();
+
         return view('pages.advertise', [
             'active' => 'advertise',
             'city' => $city,
+            'mediaKits' => $mediaKits,
         ]);
+    }
+
+    public function downloadMediaKit(int $id): RedirectResponse
+    {
+        $kit = MediaKit::active()->findOrFail($id);
+        MediaKit::whereKey($kit->id)->increment('downloads_count');
+
+        if ($kit->hasDownloadFile() && ($url = $kit->resolvedDownloadUrl())) {
+            return redirect()->away($url);
+        }
+
+        $target = $kit->city ? url('/' . $kit->city->slug . '/advertise#advertise-inquiry-form') : url('/advertise#advertise-inquiry-form');
+
+        return redirect($target);
     }
 
     public function storeAdvertise(Request $request): RedirectResponse

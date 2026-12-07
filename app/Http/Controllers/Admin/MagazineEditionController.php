@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\MagazineEdition;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +18,7 @@ class MagazineEditionController extends Controller
     public function index()
     {
         $activeCityId = $this->effectiveAdminCityId();
-        $query = MagazineEdition::with('city')->orderBy('issue_number', 'desc');
+        $query = MagazineEdition::with(['city', 'category'])->orderBy('issue_number', 'desc');
         $this->applyCityReadScope($query);
         $editions = $query->get();
 
@@ -28,8 +29,9 @@ class MagazineEditionController extends Controller
     {
         $cities = $this->accessibleCities();
         $selectedCityId = $this->effectiveAdminCityId();
+        $categories = Category::forCity($selectedCityId)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
 
-        return view('admin.magazine-editions.create', compact('cities', 'selectedCityId'));
+        return view('admin.magazine-editions.create', compact('cities', 'selectedCityId', 'categories'));
     }
 
     public function store(Request $request)
@@ -38,6 +40,7 @@ class MagazineEditionController extends Controller
 
         $validated = $request->validate([
             'city_id' => [$cityId ? 'nullable' : 'required', 'exists:cities,id'],
+            'category_id' => ['nullable', 'exists:categories,id'],
             'issue_number' => [
                 'required',
                 'integer',
@@ -70,13 +73,14 @@ class MagazineEditionController extends Controller
 
     public function edit($id)
     {
-        $edition = MagazineEdition::with('city')->findOrFail($id);
+        $edition = MagazineEdition::with(['city', 'category'])->findOrFail($id);
         $this->authorizeCityAccess($edition->city_id ? (int) $edition->city_id : null);
 
         $cities = $this->accessibleCities();
         $selectedCityId = $edition->city_id;
+        $categories = Category::forCity($selectedCityId)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
 
-        return view('admin.magazine-editions.edit', compact('edition', 'cities', 'selectedCityId'));
+        return view('admin.magazine-editions.edit', compact('edition', 'cities', 'selectedCityId', 'categories'));
     }
 
     public function update(Request $request, $id)
@@ -88,6 +92,7 @@ class MagazineEditionController extends Controller
 
         $validated = $request->validate([
             'city_id' => ['nullable', 'exists:cities,id'],
+            'category_id' => ['nullable', 'exists:categories,id'],
             'issue_number' => [
                 'required',
                 'integer',

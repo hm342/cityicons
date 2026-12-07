@@ -95,6 +95,7 @@ class ArticleController extends Controller
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'cover_image_file' => ['nullable', 'image', 'max:5120'],
+            'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
             'author_avatar_file' => ['nullable', 'image', 'max:2048'],
             'gallery_images_files' => ['nullable', 'array'],
             'gallery_images_files.*' => ['image', 'max:5120'],
@@ -123,6 +124,10 @@ class ArticleController extends Controller
             $path = $request->file('cover_image_file')->store('articles', 'public');
             $validated['cover_image'] = '/storage/' . $path;
         }
+        if ($request->hasFile('pdf_file')) {
+            $pdfPath = $request->file('pdf_file')->store('articles/pdfs', 'public');
+            $validated['pdf_path'] = '/storage/' . $pdfPath;
+        }
         if ($request->hasFile('author_avatar_file')) {
             $path = $request->file('author_avatar_file')->store('articles/avatars', 'public');
             $validated['author_avatar'] = '/storage/' . $path;
@@ -139,7 +144,7 @@ class ArticleController extends Controller
             $validated['published_at'] = now();
         }
 
-        unset($validated['cover_image_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['tags']);
+        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['tags']);
 
         $article = Article::create($validated);
 
@@ -198,6 +203,7 @@ class ArticleController extends Controller
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'cover_image_file' => ['nullable', 'image', 'max:5120'],
+            'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
             'author_avatar_file' => ['nullable', 'image', 'max:2048'],
             'gallery_images_files' => ['nullable', 'array'],
             'gallery_images_files.*' => ['image', 'max:5120'],
@@ -228,6 +234,12 @@ class ArticleController extends Controller
         } elseif ($request->boolean('remove_cover_image_file')) {
             $validated['cover_image'] = null;
         }
+        if ($request->hasFile('pdf_file')) {
+            $pdfPath = $request->file('pdf_file')->store('articles/pdfs', 'public');
+            $validated['pdf_path'] = '/storage/' . $pdfPath;
+        } elseif ($request->boolean('remove_pdf_file')) {
+            $validated['pdf_path'] = null;
+        }
         if ($request->hasFile('author_avatar_file')) {
             $path = $request->file('author_avatar_file')->store('articles/avatars', 'public');
             $validated['author_avatar'] = '/storage/' . $path;
@@ -246,7 +258,7 @@ class ArticleController extends Controller
             $validated['published_at'] = now();
         }
 
-        unset($validated['cover_image_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['tags']);
+        unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['tags']);
 
         $article->update($validated);
 

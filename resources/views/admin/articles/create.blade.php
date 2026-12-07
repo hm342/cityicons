@@ -212,6 +212,16 @@
           />
         </div>
 
+        <!-- Optional PDF Attachment -->
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:12px;">PDF Document (Optional)</h2>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="pdf_file">Upload PDF</label>
+            <input type="file" id="pdf_file" name="pdf_file" accept="application/pdf" class="form-control">
+            <div class="form-text">Attach a downloadable/readable PDF directly to this story &amp; its selected category (max 50 MB).</div>
+          </div>
+        </div>
+
       </div>
 
     </div>

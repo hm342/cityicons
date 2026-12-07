@@ -8,7 +8,7 @@
   <div style="display:grid; grid-template-columns:{{ $canManageCats ? '1.8fr 1fr' : '1fr' }}; gap:24px; align-items:start;">
     
     <!-- Left: Categories List -->
-    <div class="card">
+    <div class="card" style="min-width:0;">
       <div class="card-header">
         <h2 class="card-title">Existing Categories</h2>
         <span style="font-size:12px; color:var(--text-muted);">{{ $categories->count() }} Categories</span>
@@ -23,6 +23,7 @@
               <th>City Scope</th>
               <th>Type</th>
               <th>Usage</th>
+              <th>National Menu</th>
               <th style="text-align:right;">Actions</th>
             </tr>
           </thead>
@@ -59,6 +60,24 @@
                     {{ $cat->articles_count }} Articles · {{ $cat->people_count }} People
                   </span>
                 </td>
+                <td>
+                  @if($canManageCats)
+                    <form action="{{ route('admin.categories.toggle-menu', $cat->id) }}" method="POST" style="display:inline;">
+                      @csrf
+                      <button
+                        type="submit"
+                        class="btn btn-sm {{ $cat->show_in_menu ? 'btn-primary' : 'btn-secondary' }}"
+                        style="font-size:11px; padding:4px 10px;"
+                        title="Toggle category visibility in National Main Menu"
+                      >
+                        <i class="fa-solid {{ $cat->show_in_menu ? 'fa-check' : 'fa-minus' }}"></i>
+                        {{ $cat->show_in_menu ? 'In Menu' : 'Hidden' }}
+                      </button>
+                    </form>
+                  @else
+                    <span class="badge">{{ $cat->show_in_menu ? 'In Menu' : 'Hidden' }}</span>
+                  @endif
+                </td>
                 <td style="text-align:right; white-space:nowrap;">
                   @if($canManageCats)
                     @php
@@ -70,6 +89,7 @@
                         'description' => $cat->description ?? '',
                         'sort_order' => (int) ($cat->sort_order ?? 0),
                         'is_active' => (bool) $cat->is_active,
+                        'show_in_menu' => (bool) $cat->show_in_menu,
                         'is_global' => $cat->city_id === null,
                       ];
                     @endphp
@@ -157,10 +177,14 @@
           <input type="number" id="sort_order" name="sort_order" value="0" class="form-control">
         </div>
 
-        <div class="form-group">
+        <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
           <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;">
             <input type="checkbox" name="is_active" value="1" checked style="accent-color:var(--primary);">
             <span>Active on Public Site</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;">
+            <input type="checkbox" name="show_in_menu" value="1" style="accent-color:var(--primary);">
+            <span>Show in National Main Menu</span>
           </label>
         </div>
 
@@ -212,6 +236,11 @@
                 <input type="checkbox" id="edit-cat-active" name="is_active" value="1" style="accent-color:var(--primary);">
                 <span>Active</span>
               </label>
+              <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;">
+                <input type="hidden" name="show_in_menu" value="0">
+                <input type="checkbox" id="edit-cat-menu" name="show_in_menu" value="1" style="accent-color:var(--primary);">
+                <span>Show in Main Menu</span>
+              </label>
               @if($userHasAllCities ?? true)
                 <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;">
                   <input type="hidden" name="is_global" value="0">
@@ -239,6 +268,7 @@
         document.getElementById('edit-cat-desc').value = data.description || '';
         document.getElementById('edit-cat-order').value = data.sort_order ?? 0;
         document.getElementById('edit-cat-active').checked = !!data.is_active;
+        document.getElementById('edit-cat-menu').checked = !!data.show_in_menu;
         const gEl = document.getElementById('edit-cat-global');
         if (gEl) gEl.checked = !!data.is_global;
         modal.style.display = 'flex';

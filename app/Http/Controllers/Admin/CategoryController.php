@@ -46,6 +46,7 @@ class CategoryController extends Controller
             'sort_order' => ['nullable', 'integer'],
             'city_id' => ['nullable', 'exists:cities,id'],
             'is_active' => ['boolean'],
+            'show_in_menu' => ['boolean'],
         ]);
 
         $user = Auth::user();
@@ -59,6 +60,7 @@ class CategoryController extends Controller
 
         $validated['slug'] = SlugGenerator::unique(Category::class, $validated['name']);
         $validated['is_active'] = $request->boolean('is_active', true);
+        $validated['show_in_menu'] = $request->boolean('show_in_menu', false);
         Category::create($validated);
 
         Cache::forget('all_categories');
@@ -82,6 +84,7 @@ class CategoryController extends Controller
             'sort_order' => ['nullable', 'integer'],
             'city_id' => ['nullable', 'exists:cities,id'],
             'is_active' => ['boolean'],
+            'show_in_menu' => ['boolean'],
         ]);
 
         $user = Auth::user();
@@ -94,12 +97,32 @@ class CategoryController extends Controller
 
         $validated['slug'] = SlugGenerator::unique(Category::class, $validated['name'], $category->id);
         $validated['is_active'] = $request->boolean('is_active', $category->is_active);
+        $validated['show_in_menu'] = $request->has('show_in_menu')
+            ? $request->boolean('show_in_menu')
+            : (bool) $category->show_in_menu;
         $category->update($validated);
 
         Cache::forget('all_categories');
         Cache::forget('site_navigation');
 
         return back()->with('success', 'Category updated successfully.');
+    }
+
+    public function toggleMenu($id)
+    {
+        $category = Category::findOrFail($id);
+        if (!Auth::user()->hasAllCitiesAccess()) {
+            $this->authorizeCityAccess($category->city_id ? (int) $category->city_id : null);
+        }
+
+        $category->update(['show_in_menu' => !$category->show_in_menu]);
+
+        Cache::forget('all_categories');
+        Cache::forget('site_navigation');
+
+        $state = $category->show_in_menu ? 'added to' : 'removed from';
+
+        return back()->with('success', "'{$category->name}' {$state} National Main Menu.");
     }
 
     public function destroy($id)

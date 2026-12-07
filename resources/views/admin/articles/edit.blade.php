@@ -221,6 +221,27 @@
           />
         </div>
 
+        <!-- Optional PDF Attachment -->
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:12px;">PDF Document (Optional)</h2>
+          @if($article->pdf_path)
+            <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:6px; padding:10px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <a href="{{ asset(ltrim($article->pdf_path, '/')) }}" target="_blank" style="font-size:12px; font-weight:600; color:var(--primary); text-decoration:underline;">
+                <i class="fa-solid fa-file-pdf"></i> Current PDF Attached
+              </a>
+              <label style="display:flex; align-items:center; gap:6px; font-size:11px; cursor:pointer; color:#b91c1c;">
+                <input type="checkbox" name="remove_pdf_file" value="1">
+                <span>Remove</span>
+              </label>
+            </div>
+          @endif
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="pdf_file">{{ $article->pdf_path ? 'Replace PDF' : 'Upload PDF' }}</label>
+            <input type="file" id="pdf_file" name="pdf_file" accept="application/pdf" class="form-control">
+            <div class="form-text">Attach a PDF directly to this story &amp; its selected category (max 50 MB).</div>
+          </div>
+        </div>
+
       </div>
 
     </div>

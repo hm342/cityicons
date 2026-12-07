@@ -49,6 +49,11 @@
                 <span class="badge" style="background:#111; color:#fff; font-size:10px; margin-bottom:4px;">
                   ISSUE #{{ str_pad($ed->issue_number, 2, '0', STR_PAD_LEFT) }}
                 </span>
+                @if($ed->category)
+                  <span class="badge" style="background:#f3f4f6; color:#111; font-size:10px; margin-bottom:4px;">
+                    {{ $ed->category->name }}
+                  </span>
+                @endif
                 @if($ed->pdf_path)
                   <span class="badge badge-info" style="font-size:10px; margin-bottom:4px;">
                     <i class="fa-solid fa-book-open"></i> PDF Flipbook{{ $ed->page_count ? ' · ' . $ed->page_count . ' Pages' : '' }}

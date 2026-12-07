@@ -169,6 +169,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware(['permission:categories.manage'])->group(function (): void {
             Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
             Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
+            Route::post('/categories/{id}/toggle-menu', [CategoryController::class, 'toggleMenu'])->whereNumber('id')->name('categories.toggle-menu');
             Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
         });
 

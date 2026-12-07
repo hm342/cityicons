@@ -55,9 +55,24 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="published_date">Publication Date</label>
-          <input type="date" id="published_date" name="published_date" value="{{ old('published_date', $edition->published_date ? $edition->published_date->format('Y-m-d') : '') }}" class="form-control">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label class="form-label" for="category_id">Primary Category</label>
+            <select id="category_id" name="category_id" class="form-control">
+              <option value="">All / General Issue</option>
+              @foreach($categories as $cat)
+                <option value="{{ $cat->id }}" {{ old('category_id', $edition->category_id) == $cat->id ? 'selected' : '' }}>
+                  {{ $cat->name }}
+                </option>
+              @endforeach
+            </select>
+            <div class="form-text">Automatically attaches this magazine book to the selected Category page.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="published_date">Publication Date</label>
+            <input type="date" id="published_date" name="published_date" value="{{ old('published_date', $edition->published_date ? $edition->published_date->format('Y-m-d') : '') }}" class="form-control">
+          </div>
         </div>
 
         <div class="form-group">

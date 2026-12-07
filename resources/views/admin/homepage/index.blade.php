@@ -11,11 +11,45 @@
       <a href="{{ url('/') }}" target="_blank" class="btn btn-secondary btn-sm">
         <i class="fa-solid fa-arrow-up-right-from-square"></i> Preview Homepage
       </a>
+      <a href="{{ route('admin.categories.index') }}" class="btn btn-secondary btn-sm">
+        <i class="fa-solid fa-tags"></i> Manage Categories
+      </a>
       <a href="{{ route('admin.settings.index') }}" class="btn btn-secondary btn-sm">
         <i class="fa-solid fa-sliders"></i> Brand &amp; Cities Settings
       </a>
     </div>
   </div>
+
+  <!-- National Category Main Menu Selector -->
+  @php $globalMenuCats = $categories->whereNull('city_id'); @endphp
+  @if($globalMenuCats->isNotEmpty())
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <h2 class="card-title">National Main Menu Categories</h2>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+            Toggle which categories appear in the All-India navigation menu. Clicking a category opens its multi-section hub (Articles, Blogs, Icons &amp; Magazine Editions across all cities).
+          </div>
+        </div>
+        <span style="font-size:12px; font-weight:700; color:var(--primary);">{{ $globalMenuCats->where('show_in_menu', true)->count() }} Active in Menu</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        @foreach($globalMenuCats as $mCat)
+          <form action="{{ route('admin.categories.toggle-menu', $mCat->id) }}" method="POST" style="display:inline;">
+            @csrf
+            <button
+              type="submit"
+              class="btn btn-sm {{ $mCat->show_in_menu ? 'btn-primary' : 'btn-secondary' }}"
+              style="font-size:12px; gap:6px;"
+            >
+              <i class="fa-solid {{ $mCat->show_in_menu ? 'fa-check' : 'fa-plus' }}"></i>
+              {{ $mCat->name }}
+            </button>
+          </form>
+        @endforeach
+      </div>
+    </div>
+  @endif
 
   <x-admin.sections-manager
     :sections="$sections"

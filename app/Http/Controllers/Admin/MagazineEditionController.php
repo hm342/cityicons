@@ -29,9 +29,10 @@ class MagazineEditionController extends Controller
     {
         $cities = $this->accessibleCities();
         $selectedCityId = $this->effectiveAdminCityId();
-        $categories = Category::forCity($selectedCityId)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $categories = Category::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $nextIssueNumber = (int) (MagazineEdition::when($selectedCityId, fn ($q) => $q->where('city_id', $selectedCityId))->max('issue_number') ?? 0) + 1;
 
-        return view('admin.magazine-editions.create', compact('cities', 'selectedCityId', 'categories'));
+        return view('admin.magazine-editions.create', compact('cities', 'selectedCityId', 'categories', 'nextIssueNumber'));
     }
 
     public function store(Request $request)

@@ -61,9 +61,13 @@ class PersonController extends Controller
     public function create()
     {
         $selectedCityId = $this->effectiveAdminCityId();
-        $categories = Category::forCity($selectedCityId)->orderBy('name')->get();
+        $categories = Category::where('is_active', true)
+            ->orderByRaw("CASE WHEN type = 'person' THEN 0 ELSE 1 END")
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
         $cities = $this->accessibleCities();
-        $tags = Tag::forCity($selectedCityId)->orderBy('name')->get();
+        $tags = Tag::orderBy('name')->get();
 
         return view('admin.people.create', compact('categories', 'cities', 'tags', 'selectedCityId'));
     }
@@ -96,9 +100,10 @@ class PersonController extends Controller
             'tags.*' => ['exists:tags,id'],
         ]);
 
-        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null);
+        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null, $request->has('city_id'));
+        $canPublish = Auth::user()->hasPermission('people.publish');
 
-        if (!Auth::user()->hasPermission('people.publish') && $validated['status'] === 'published') {
+        if (!$canPublish) {
             $validated['status'] = 'draft';
         }
 
@@ -111,7 +116,7 @@ class PersonController extends Controller
         }
         $validated['website'] = HtmlSanitizer::safeUrl($validated['website'] ?? null);
         $validated['social_linkedin'] = HtmlSanitizer::safeUrl($validated['social_linkedin'] ?? null);
-        $validated['is_featured'] = $request->boolean('is_featured');
+        $validated['is_featured'] = $canPublish && $request->boolean('is_featured');
 
         if ($request->hasFile('portrait_image_file')) {
             $path = $request->file('portrait_image_file')->store('people', 'public');
@@ -148,9 +153,13 @@ class PersonController extends Controller
         $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
 
         $selectedCityId = $this->effectiveAdminCityId() ?: $person->city_id;
-        $categories = Category::forCity($selectedCityId)->orderBy('name')->get();
+        $categories = Category::where('is_active', true)
+            ->orderByRaw("CASE WHEN type = 'person' THEN 0 ELSE 1 END")
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
         $cities = $this->accessibleCities();
-        $tags = Tag::forCity($selectedCityId)->orderBy('name')->get();
+        $tags = Tag::orderBy('name')->get();
 
         return view('admin.people.edit', compact('person', 'categories', 'cities', 'tags', 'selectedCityId'));
     }
@@ -186,9 +195,10 @@ class PersonController extends Controller
             'tags.*' => ['exists:tags,id'],
         ]);
 
-        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $person->city_id);
+        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $person->city_id, $request->has('city_id'));
+        $canPublish = Auth::user()->hasPermission('people.publish');
 
-        if (!Auth::user()->hasPermission('people.publish')) {
+        if (!$canPublish) {
             $validated['status'] = $person->status === 'published' ? 'published' : 'draft';
         }
 
@@ -202,7 +212,7 @@ class PersonController extends Controller
         }
         $validated['website'] = HtmlSanitizer::safeUrl($validated['website'] ?? null);
         $validated['social_linkedin'] = HtmlSanitizer::safeUrl($validated['social_linkedin'] ?? null);
-        $validated['is_featured'] = $request->boolean('is_featured');
+        $validated['is_featured'] = $canPublish ? $request->boolean('is_featured') : (bool) $person->is_featured;
 
         if ($request->hasFile('portrait_image_file')) {
             $path = $request->file('portrait_image_file')->store('people', 'public');
@@ -224,8 +234,8 @@ class PersonController extends Controller
 
         $person->update($validated);
 
-        if ($request->has('tags')) {
-            $person->tags()->sync($request->tags ?? []);
+        if ($request->has('tags') || $request->boolean('tags_present')) {
+            $person->tags()->sync($request->input('tags', []));
         }
 
         return redirect()->route('admin.people.index')->with('success', 'Profile updated successfully.');

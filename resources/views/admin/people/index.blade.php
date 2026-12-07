@@ -44,16 +44,17 @@
       <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name, profession, organization..." class="form-control" style="flex:1; min-width:200px;">
 
       <select name="type" class="form-control" style="width:180px;">
-        <option value="">All Tiers (Icons / Rising)</option>
-        <option value="icon" {{ request('type') === 'icon' ? 'selected' : '' }}>Icons (Flagship)</option>
+        <option value="">All Tiers</option>
+        <option value="icon" {{ request('type') === 'icon' ? 'selected' : '' }}>Icons (Established)</option>
         <option value="rising" {{ request('type') === 'rising' ? 'selected' : '' }}>Rising Stars</option>
+        <option value="voice" {{ request('type') === 'voice' ? 'selected' : '' }}>Voices</option>
       </select>
 
-      @if($canAllCities)
+      @if($canAllCities && !$activeCityId)
         <select name="city_id" class="form-control" style="width:180px;">
-          <option value="">{{ $activeCityId ? 'Active: ' . ($cities->firstWhere('id', $activeCityId)->name ?? '') : 'All Cities' }}</option>
+          <option value="">All Cities</option>
           @foreach($cities as $city)
-            <option value="{{ $city->id }}" {{ (request('city_id') ?? $activeCityId) == $city->id ? 'selected' : '' }}>
+            <option value="{{ $city->id }}" {{ request('city_id') == $city->id ? 'selected' : '' }}>
               {{ $city->name }}
             </option>
           @endforeach
@@ -199,6 +200,9 @@
                     </form>
                   @endif
                 @else
+                  <a href="{{ url('/person/' . ($p->slug ?: $p->id)) }}" target="_blank" class="btn btn-secondary btn-sm" title="View Live Profile">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
                   @if($canEdit)
                     <a href="{{ route('admin.people.edit', $p->id) }}" class="btn btn-secondary btn-sm" title="Edit Profile">
                       <i class="fa-solid fa-pen-to-square"></i>

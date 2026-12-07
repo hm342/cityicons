@@ -6,7 +6,7 @@
 <div class="form-group" style="border:1px dashed var(--border-color); border-radius:8px; padding:18px; background:#fafafc; margin-top:16px;" data-admin-pdf-uploader>
   <label class="form-label" for="pdf_file" style="display:flex; align-items:center; gap:8px;">
     <i class="fa-solid fa-file-pdf" style="color:#dc2626;"></i>
-    <span>Magazine Issue PDF (Auto-Converts to Interactive Flipbook) *</span>
+    <span>Magazine Issue PDF (Auto-Converts to Interactive Flipbook)</span>
   </label>
 
   @if($existingPdf)

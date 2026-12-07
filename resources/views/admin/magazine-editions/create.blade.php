@@ -16,37 +16,17 @@
       <form action="{{ route('admin.magazine-editions.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
 
-        <div class="form-group">
-          <label class="form-label" for="city_id">City Edition *</label>
-          @if($activeAdminCity)
-            <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between;">
-              <div>
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#991b1b; letter-spacing:0.5px;">Locked by City Switcher</div>
-                <div style="font-size:13px; font-weight:700; color:#1a1a1e; margin-top:2px;">
-                  <i class="fas fa-city" style="color:var(--primary); margin-right:4px;"></i> {{ $activeAdminCity->name }} ({{ $activeAdminCity->state }})
-                </div>
-              </div>
-              <input type="hidden" name="city_id" value="{{ $activeAdminCity->id }}">
-              @if($userHasAllCities ?? true)
-                <a href="{{ route('admin.switch-city', 'all') }}" style="font-size:11px; color:#2563eb; font-weight:600; text-decoration:underline;">Switch City</a>
-              @endif
-            </div>
-          @else
-            <select id="city_id" name="city_id" required class="form-control">
-              <option value="">Select City</option>
-              @foreach($cities as $c)
-                <option value="{{ $c->id }}" {{ old('city_id', $selectedCityId ?? '') == $c->id ? 'selected' : '' }}>
-                  {{ $c->name }} ({{ $c->state }})
-                </option>
-              @endforeach
-            </select>
-          @endif
-        </div>
+        <x-admin.city-field
+          :cities="$cities"
+          :selectedCityId="$selectedCityId ?? null"
+          :allowNational="false"
+          :required="true"
+        />
 
         <div style="display:grid; grid-template-columns:1fr 2fr; gap:16px;">
           <div class="form-group">
             <label class="form-label" for="issue_number">Issue Number *</label>
-            <input type="number" id="issue_number" name="issue_number" value="{{ old('issue_number', 2) }}" min="1" required class="form-control" placeholder="e.g. 2">
+            <input type="number" id="issue_number" name="issue_number" value="{{ old('issue_number', $nextIssueNumber ?? 1) }}" min="1" required class="form-control" placeholder="e.g. 1">
           </div>
           <div class="form-group">
             <label class="form-label" for="title">Edition Title *</label>

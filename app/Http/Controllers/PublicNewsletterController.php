@@ -31,7 +31,7 @@ class PublicNewsletterController extends Controller
         }
 
         $rawSource = strtolower((string) ($validated['source'] ?? 'footer'));
-        $allowedSources = ['homepage', 'article', 'nominate', 'footer', 'other'];
+        $allowedSources = ['homepage', 'article', 'nominate', 'advertise', 'footer', 'other'];
         $source = in_array($rawSource, $allowedSources, true)
             ? $rawSource
             : ($rawSource === 'header' ? 'homepage' : 'other');

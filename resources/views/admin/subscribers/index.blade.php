@@ -34,6 +34,7 @@
         <option value="footer" {{ request('source') === 'footer' ? 'selected' : '' }}>Footer Signup</option>
         <option value="article" {{ request('source') === 'article' ? 'selected' : '' }}>Article Reader</option>
         <option value="nominate" {{ request('source') === 'nominate' ? 'selected' : '' }}>Nomination Opt-in</option>
+        <option value="advertise" {{ request('source') === 'advertise' ? 'selected' : '' }}>Advertise Opt-in</option>
         <option value="other" {{ request('source') === 'other' ? 'selected' : '' }}>Manual / Other</option>
       </select>
 

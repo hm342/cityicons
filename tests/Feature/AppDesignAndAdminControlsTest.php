@@ -1759,7 +1759,7 @@ class AppDesignAndAdminControlsTest extends TestCase
         $this->get('/mumbai/advertise')->assertStatus(200)->assertSee('Partner With Mumbai Icons');
         $this->get('/')->assertSee(url('/advertise'), false);
 
-        // Submit Advertising inquiry
+        // Submit Advertising inquiry (including newsletter opt-in)
         $this->post('/advertise', [
             'first_name' => 'Rohan',
             'last_name' => 'Kapoor',
@@ -1769,7 +1769,10 @@ class AppDesignAndAdminControlsTest extends TestCase
             'country_or_city' => 'Mumbai, India',
             'topic' => 'Brand Storytelling & Studio',
             'message' => 'Interested in Mumbai Edition magazine placement.',
+            'opt_in_updates' => '1',
         ])->assertRedirect();
+
+        $this->assertDatabaseHas('subscribers', ['email' => 'rohan@brandstudio.in', 'source' => 'advertise']);
 
         // 2. Admin edits About, Contact & Advertise copy via Settings
         $this->actingAs($superAdmin)->post('/admin/settings', [

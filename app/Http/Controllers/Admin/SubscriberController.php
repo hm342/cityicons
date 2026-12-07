@@ -19,6 +19,7 @@ class SubscriberController extends Controller
         'footer' => 'Footer Signup',
         'article' => 'Article Reader',
         'nominate' => 'Nomination Opt-in',
+        'advertise' => 'Advertise Opt-in',
         'other' => 'Manual / Other',
     ];
 

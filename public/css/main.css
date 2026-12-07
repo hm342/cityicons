@@ -30,12 +30,14 @@
   --border-dark:       #2b2b2b;
   --border-light:      rgba(255, 255, 255, 0.16);
 
-  /* Typography */
-  --font-didot:        'Bodoni Moda', 'Playfair Display', Georgia, serif;
-  --font-garamond:     'Cormorant Garamond', Georgia, serif;
-  --font-italic-cat:   'Cormorant Garamond', Georgia, serif;
-  --font-sans:         'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-script:       'Caveat', cursive, serif;
+  /* Typography: 1 Main UI & Editorial Font (Plus Jakarta Sans) + 1 Quote Font (Lora) */
+  --font-main:         'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-quote:        'Lora', Georgia, serif;
+  --font-sans:         var(--font-main);
+  --font-didot:        var(--font-main);
+  --font-garamond:     var(--font-quote);
+  --font-italic-cat:   var(--font-quote);
+  --font-script:       var(--font-quote);
 
   /* Layout & Spacing Scale (4px multiples) */
   --container:         1320px;
@@ -1076,20 +1078,22 @@ button {
 }
 
 .editorial-page-header__title {
-  font-family: var(--font-didot);
-  font-size: clamp(2.25rem, 4.2vw, 3.5rem);
-  font-weight: 500;
-  line-height: 1.1;
+  font-family: var(--font-main);
+  font-size: clamp(2.15rem, 4vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
   margin: 8px 0 12px;
   color: var(--vogue-black);
 }
 
 .editorial-page-header__dek {
-  font-family: var(--font-garamond);
-  font-size: clamp(1.2rem, 1.7vw, 1.45rem);
-  line-height: 1.45;
+  font-family: var(--font-main);
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  font-weight: 400;
+  line-height: 1.65;
   color: var(--vogue-muted);
-  max-width: 780px;
+  max-width: 760px;
 }
 
 .editorial-light-panel {
@@ -1105,18 +1109,28 @@ button {
 }
 
 .editorial-policy-prose {
-  font-family: var(--font-garamond);
-  font-size: 1.2rem;
-  line-height: 1.75;
+  font-family: var(--font-main);
+  font-size: 1.04rem;
+  line-height: 1.8;
   color: #222222;
 }
 
 .editorial-policy-prose h3 {
-  font-family: var(--font-didot);
-  font-size: 1.45rem;
-  font-weight: 500;
+  font-family: var(--font-main);
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin: 28px 0 12px;
   color: var(--vogue-black);
+}
+
+blockquote,
+.ci-quote {
+  font-family: var(--font-quote);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.12rem, 1.55vw, 1.36rem);
+  line-height: 1.65;
 }
 
 .editorial-policy-prose p {
@@ -2977,10 +2991,11 @@ section[id^="sec-"] {
   align-items: center;
   justify-content: space-between;
   padding: clamp(12px, 1.7vh, 18px) 10px;
-  font-family: var(--font-didot, 'Bodoni Moda', Georgia, serif);
-  font-size: clamp(1.55rem, 2.8vw, 2.25rem);
-  font-weight: 400;
-  line-height: 1.15;
+  font-family: var(--font-main);
+  font-size: clamp(1.45rem, 2.5vw, 2.05rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
   color: var(--ci-nav-text);
   border-bottom: 1px solid var(--ci-nav-border);
   border-radius: 6px;
@@ -3210,18 +3225,18 @@ section[id^="sec-"] {
 }
 
 .ci-footer-tagline {
-  font-family: var(--font-garamond, Georgia, serif);
-  font-size: 1.1rem;
+  font-family: var(--font-main);
+  font-size: 0.96rem;
   color: rgba(255, 255, 255, 0.85);
   margin-bottom: 4px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .ci-footer-subline {
-  font-family: var(--font-garamond, Georgia, serif);
+  font-family: var(--font-quote);
   font-size: 0.95rem;
   font-style: italic;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.62);
   margin-bottom: 18px;
 }
 

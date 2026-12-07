@@ -100,9 +100,6 @@
 
         <aside style="display:flex; flex-direction:column; gap:24px;">
           <div style="border-top:1px solid {{ $borderColor }}; padding-top:22px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
-              Editorial Submissions
-            </span>
             <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 10px; color:{{ $inkColor }};">
               Recommend a Story
             </h3>
@@ -115,9 +112,9 @@
           </div>
 
           <div style="border-top:1px solid {{ $borderColor }}; padding-top:22px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:{{ $mutedColor }}; margin-bottom:8px;">
+            <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 10px; color:{{ $inkColor }};">
               Partnerships &amp; Standards
-            </span>
+            </h3>
             <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 14px;">
               General &amp; story correspondence: <a href="mailto:{{ $contactEmail }}" style="font-weight:700; text-decoration:underline;">{{ $contactEmail }}</a>
             </p>
@@ -139,11 +136,8 @@
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:32px;">
           @foreach($pillars as $pillar)
             <div style="border-top:1px solid {{ $borderColor }}; padding-top:18px;">
-              <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.14em; color:var(--vogue-red); margin-bottom:8px;">
-                {{ $pillar['num'] }}
-              </span>
               <h3 style="font-family:var(--font-main); font-size:1.18rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
-                {{ $pillar['title'] }}
+                <span style="color:var(--vogue-red); margin-right:6px;">{{ $pillar['num'] }}.</span>{{ $pillar['title'] }}
               </h3>
               <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0;">
                 {{ $pillar['body'] }}
@@ -181,9 +175,6 @@
 
         @if($activeCitiesList->isNotEmpty())
           <div style="border-top:1px solid {{ $inkColor }}; padding-top:22px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
-              Regional Network
-            </span>
             <h3 style="font-family:var(--font-main); font-size:1.3rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 14px; color:{{ $inkColor }};">
               Active City Editions
             </h3>

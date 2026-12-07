@@ -18,11 +18,8 @@
         <h1 class="rm-page-header-title">In {{ $cName }}</h1>
         <p class="rm-page-header-sub">The city, as it happens.</p>
         <p class="rm-page-header-desc">
-          Selective coverage of notable events, performances, exhibitions, conversations and cultural moments across {{ $cName }}. Documented through an independent editorial lens.
+          Selective coverage of notable events, performances, exhibitions, conversations and cultural moments across {{ $cName }}, documented through an independent editorial lens with paid associations clearly disclosed.
         </p>
-        <div style="font-size:0.75rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--vogue-red); margin-top:8px;">
-          Paid associations are clearly disclosed.
-        </div>
       </div>
 
       <!-- Search & Category Filters Bar -->

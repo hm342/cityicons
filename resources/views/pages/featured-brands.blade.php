@@ -22,11 +22,8 @@
           <h1 class="rm-page-header-title">Featured Brands</h1>
           <p class="rm-page-header-sub">Professional storytelling for brands with something meaningful to communicate.</p>
           <p class="rm-page-header-desc">
-            Featured Brands presents paid collaborations with participating businesses, founders, institutions, organisations and events. Every commercial collaboration is clearly disclosed and remains separate from independent editorial categories.
+            Featured Brands presents paid collaborations with participating businesses, founders, institutions, organisations and events. Every commercial collaboration is clearly disclosed and does not influence selection for Icons or Rising.
           </p>
-          <div style="font-size:0.75rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--vogue-red); margin-top:8px;">
-            Commercial participation does not influence selection for Icons or Rising.
-          </div>
         </div>
       @else
         <div class="editorial-page-header">

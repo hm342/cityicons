@@ -36,6 +36,8 @@
   $inkColor = $isCity ? '#ffffff' : 'var(--vogue-ink)';
   $mutedColor = $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)';
   $borderColor = $isCity ? 'var(--border-dark)' : 'var(--vogue-border)';
+  $kitSurface = $isCity ? '#1c1c20' : '#f7f6f3';
+  $cardSurface = $isCity ? '#18181c' : '#ffffff';
 @endphp
 
 <x-layouts.app :title="'Advertise With Us — ' . ($isCity ? $cName . ' Icons' : 'CityIcons') . ' · CITYICONS'" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
@@ -47,14 +49,11 @@
   <div style="padding: 40px 0 88px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
-      <!-- Editorial Hero -->
-      <section style="padding: 16px 0 48px; border-bottom: 1px solid {{ $borderColor }}; margin-bottom: 52px;">
+      <!-- Editorial Hero (Zero Eyebrows) -->
+      <section style="padding: 16px 0 40px; border-bottom: 1px solid {{ $borderColor }}; margin-bottom: 48px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:24px;">
           <div style="max-width:740px;">
-            <span style="display:block; font-size:0.74rem; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:12px;">
-              Media Kit &amp; Brand Partnerships
-            </span>
-            <h1 style="font-family:var(--font-main); font-size:clamp(2.1rem, 4vw, 3.15rem); font-weight:700; letter-spacing:-0.028em; line-height:1.14; color:{{ $inkColor }}; margin:0 0 16px;">
+            <h1 style="font-family:var(--font-main); font-size:clamp(2.1rem, 4vw, 3.15rem); font-weight:700; letter-spacing:-0.028em; line-height:1.14; color:{{ $inkColor }}; margin:0 0 14px;">
               {{ $advHeadline }}
             </h1>
             <p style="font-size:1.05rem; line-height:1.68; color:{{ $mutedColor }}; margin:0;">
@@ -92,9 +91,9 @@
         </div>
       @endif
 
-      <!-- Media Kit Offerings (Open Unboxed Hairline Layout) -->
-      <section style="margin-bottom:56px; padding-bottom:48px; border-bottom:1px solid {{ $borderColor }};">
-        <div style="max-width:720px; margin-bottom:32px;">
+      <!-- Structured CityIcons Media Kit Section -->
+      <section style="margin-bottom:56px;">
+        <div style="max-width:740px; margin-bottom:28px;">
           <h2 style="font-family:var(--font-main); font-size:clamp(1.55rem, 2.6vw, 2.05rem); font-weight:700; letter-spacing:-0.02em; color:{{ $inkColor }}; margin:0 0 10px;">
             CityIcons Media Kit
           </h2>
@@ -103,53 +102,79 @@
           </p>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:32px;">
-          <div style="border-top:1px solid {{ $inkColor }}; padding-top:20px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
-              National &amp; Network Kit
-            </span>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:24px; align-items:stretch;">
+          <div style="background:{{ $kitSurface }}; border:1px solid {{ $borderColor }}; border-radius:6px; padding:28px; display:flex; flex-direction:column;">
             <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; color:{{ $inkColor }}; margin:0 0 10px;">
               All-India Edition Media Kit
             </h3>
-            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 18px;">
+            <p style="font-size:0.94rem; line-height:1.65; color:{{ $mutedColor }}; margin:0 0 18px;">
               Explore CityIcons’ flagship city portfolios, seasonal category guides, print &amp; digital magazine opportunities, and bespoke brand studio formats.
             </p>
-            @if($kitUrl)
-              <a href="{{ $kitUrl }}" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
-                Download Media Kit &rarr;
-              </a>
-            @else
-              <a href="#advertise-inquiry-form" style="font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
-                Request Media Kit &rarr;
-              </a>
-            @endif
+            <ul style="list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:8px; font-size:0.9rem; color:{{ $inkColor }};">
+              <li style="display:flex; gap:8px; align-items:flex-start;">
+                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
+                <span>Flagship national &amp; multi-city reader overview</span>
+              </li>
+              <li style="display:flex; gap:8px; align-items:flex-start;">
+                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
+                <span>Quarterly magazine flipbook &amp; print inventory</span>
+              </li>
+              <li style="display:flex; gap:8px; align-items:flex-start;">
+                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
+                <span>Display leaderboards &amp; branded storytelling specs</span>
+              </li>
+            </ul>
+            <div style="margin-top:auto;">
+              @if($kitUrl)
+                <a href="{{ $kitUrl }}" target="_blank" rel="noopener noreferrer" class="vogue-btn-outline" style="display:inline-flex; padding:11px 20px; border-radius:3px;">
+                  Download Media Kit &rarr;
+                </a>
+              @else
+                <a href="#advertise-inquiry-form" class="vogue-btn-outline" style="display:inline-flex; padding:11px 20px; border-radius:3px;">
+                  Request Media Kit &rarr;
+                </a>
+              @endif
+            </div>
           </div>
 
-          <div style="border-top:1px solid {{ $inkColor }}; padding-top:20px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
-              City Editions &amp; Salons
-            </span>
+          <div style="background:{{ $kitSurface }}; border:1px solid {{ $borderColor }}; border-radius:6px; padding:28px; display:flex; flex-direction:column;">
             <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; color:{{ $inkColor }}; margin:0 0 10px;">
               {{ $isCity ? "{$cName} Local Collaborations" : 'Regional City Collaborations' }}
             </h3>
-            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 18px;">
+            <p style="font-size:0.94rem; line-height:1.65; color:{{ $mutedColor }}; margin:0 0 18px;">
               Dedicated schedules for local heritage partners, hospitality ateliers, cultural institutions, and quarterly city magazine issues.
             </p>
-            <a href="{{ $brandsUrl }}" style="font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
-              View Featured Brands &rarr;
-            </a>
+            <ul style="list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:8px; font-size:0.9rem; color:{{ $inkColor }};">
+              <li style="display:flex; gap:8px; align-items:flex-start;">
+                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
+                <span>City-specific editorial calendar &amp; cultural seasons</span>
+              </li>
+              <li style="display:flex; gap:8px; align-items:flex-start;">
+                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
+                <span>Architectural, craft &amp; hospitality patron spotlights</span>
+              </li>
+              <li style="display:flex; gap:8px; align-items:flex-start;">
+                <span style="color:var(--vogue-red); font-weight:700;">&bull;</span>
+                <span>Salon co-hosting &amp; local edition distributions</span>
+              </li>
+            </ul>
+            <div style="margin-top:auto;">
+              <a href="{{ $brandsUrl }}" class="vogue-btn-outline" style="display:inline-flex; padding:11px 20px; border-radius:3px;">
+                View Featured Brands &rarr;
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Partnership Formats (Forbes Editorial Calendars Pattern) -->
-      <section style="margin-bottom:56px; padding-bottom:48px; border-bottom:1px solid {{ $borderColor }};">
-        <h2 style="font-family:var(--font-main); font-size:clamp(1.55rem, 2.6vw, 2.05rem); font-weight:700; letter-spacing:-0.02em; color:{{ $inkColor }}; margin:0 0 28px;">
+      <!-- Partnership Formats -->
+      <section style="margin-bottom:56px;">
+        <h2 style="font-family:var(--font-main); font-size:clamp(1.55rem, 2.6vw, 2.05rem); font-weight:700; letter-spacing:-0.02em; color:{{ $inkColor }}; margin:0 0 24px;">
           Partnership Opportunities
         </h2>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:28px;">
-          <div style="border-top:1px solid {{ $borderColor }}; padding-top:18px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:22px;">
+          <div style="background:{{ $cardSurface }}; border:1px solid {{ $borderColor }}; border-radius:6px; padding:24px;">
             <h3 style="font-family:var(--font-main); font-size:1.15rem; font-weight:700; letter-spacing:-0.01em; color:{{ $inkColor }}; margin:0 0 8px;">
               Brand Storytelling Studio
             </h3>
@@ -158,7 +183,7 @@
             </p>
           </div>
 
-          <div style="border-top:1px solid {{ $borderColor }}; padding-top:18px;">
+          <div style="background:{{ $cardSurface }}; border:1px solid {{ $borderColor }}; border-radius:6px; padding:24px;">
             <h3 style="font-family:var(--font-main); font-size:1.15rem; font-weight:700; letter-spacing:-0.01em; color:{{ $inkColor }}; margin:0 0 8px;">
               CityIcons Magazine
             </h3>
@@ -167,7 +192,7 @@
             </p>
           </div>
 
-          <div style="border-top:1px solid {{ $borderColor }}; padding-top:18px;">
+          <div style="background:{{ $cardSurface }}; border:1px solid {{ $borderColor }}; border-radius:6px; padding:24px;">
             <h3 style="font-family:var(--font-main); font-size:1.15rem; font-weight:700; letter-spacing:-0.01em; color:{{ $inkColor }}; margin:0 0 8px;">
               City Salons &amp; Gatherings
             </h3>

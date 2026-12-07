@@ -129,9 +129,9 @@
           </div>
 
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px;">
-            <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
+            <h3 style="font-family:var(--font-sans); font-size:1.1rem; font-weight:700; color:#fff; margin:0 0 8px;">
               Know a Story Worth Documenting?
-            </div>
+            </h3>
             <p style="font-size:0.9rem; line-height:1.6; color:var(--text-muted); margin-bottom:18px;">
               Nominate yourself or someone whose work, journey or contribution deserves editorial consideration.
             </p>

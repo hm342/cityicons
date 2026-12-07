@@ -23,11 +23,8 @@
           <h1 class="rm-page-header-title">{{ $cName }} Icons</h1>
           <p class="rm-page-header-sub">Established work. Proven impact. Lasting relevance.</p>
           <p class="rm-page-header-desc">
-            Icons documents individuals with a credible connection to {{ $cName }} and an established body of work in their field. Selection is based on verifiable achievement, contribution, influence and long-term editorial relevance.
+            Icons documents individuals with a credible connection to {{ $cName }} and an established body of work in their field. Selection is based on verifiable achievement, contribution, influence and long-term editorial relevance. Recognition cannot be purchased.
           </p>
-          <div style="font-size:0.75rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--vogue-red); margin-top:8px;">
-            Recognition cannot be purchased.
-          </div>
         </div>
       @else
         <div class="editorial-page-header">

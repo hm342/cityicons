@@ -23,11 +23,8 @@
           <h1 class="rm-page-header-title">{{ $cName }} Rising</h1>
           <p class="rm-page-header-sub">The names building what comes next.</p>
           <p class="rm-page-header-desc">
-            Rising documents emerging individuals with genuine achievement, credible potential and a growing body of work. Documenting the future changemakers, artists, creators, and entrepreneurs of {{ $cName }}.
+            Rising documents emerging individuals with genuine achievement, credible potential and a growing body of work. Documenting the future changemakers, artists, creators, and entrepreneurs of {{ $cName }} with independent editorial selection.
           </p>
-          <div style="font-size:0.75rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--vogue-red); margin-top:8px;">
-            Editorial Selection · Zero Commercial Influence
-          </div>
         </div>
       @else
         <div class="editorial-page-header">

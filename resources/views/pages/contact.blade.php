@@ -87,11 +87,8 @@
       <div class="editorial-split-2col" style="margin-top:8px;">
         <!-- Left Column: Open Architectural Contact Form -->
         <section style="border-top:2px solid {{ $inkColor }}; padding-top:24px;">
-          <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
-            Direct Correspondence
-          </span>
           <h2 style="font-family:var(--font-main); font-size:1.65rem; font-weight:700; letter-spacing:-0.02em; margin:0 0 8px; color:{{ $inkColor }};">
-            Send a Message
+            Direct Correspondence
           </h2>
           <p style="font-size:0.95rem; color:{{ $mutedColor }}; line-height:1.65; margin:0 0 28px;">
             Write directly to our editorial desk. Inquiries are logged and reviewed cleanly by our city editors.
@@ -153,9 +150,6 @@
         <!-- Right Column: Matching Open Hairline Editorial & Commercial Desks -->
         <aside style="display:flex; flex-direction:column; gap:28px;">
           <div style="border-top:2px solid {{ $inkColor }}; padding-top:24px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:6px;">
-              Editorial Inquiries
-            </span>
             <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
               General &amp; Story Desk
             </h3>
@@ -174,9 +168,6 @@
           </div>
 
           <div style="border-top:1px solid {{ $borderColor }}; padding-top:22px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:{{ $mutedColor }}; margin-bottom:6px;">
-              Commercial &amp; Partnerships
-            </span>
             <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
               Advertise With Us
             </h3>

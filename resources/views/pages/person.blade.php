@@ -135,9 +135,9 @@
 
           <!-- Official Standards Notice -->
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:24px 28px; border-radius:4px; margin-top:36px;">
-            <div style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
+            <h3 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 8px;">
               Editorial Independence Notice
-            </div>
+            </h3>
             <p style="font-size:0.95rem; line-height:1.6; color:var(--text-muted); margin:0;">
               Icons documents individuals with a credible connection to {{ $cName }} and an established body of work in their field. Selection is based on verifiable achievement, contribution, influence and long-term editorial relevance. <strong>Recognition cannot be purchased.</strong>
             </p>
@@ -154,15 +154,12 @@
           <!-- Wikipedia-Style Infobox Factsheet -->
           <div style="background:#202024; border:1px solid rgba(255,255,255,0.12); border-radius:4px; overflow:hidden; margin-bottom:32px;">
             <div style="background:#17171a; padding:16px 20px; border-bottom:1px solid rgba(255,255,255,0.1); text-align:center;">
-              <div style="font-size:0.65rem; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; color:#ff7b82; margin-bottom:4px;">
-                Profile Factsheet
-              </div>
               <div style="font-family:var(--font-main); font-size:1.15rem; font-weight:700; color:#ffffff;">
                 {{ $person->name }}
               </div>
-              @if($person->profession)
-                <div style="font-size:0.78rem; color:var(--text-dim); margin-top:2px;">{{ $person->profession }}</div>
-              @endif
+              <div style="font-size:0.78rem; color:var(--text-dim); margin-top:3px;">
+                Profile Factsheet{{ $person->profession ? ' · ' . $person->profession : '' }}
+              </div>
             </div>
 
             <div style="padding:6px 20px 18px;">
@@ -250,9 +247,9 @@
 
           <!-- Nomination Box -->
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px; margin-bottom:32px;">
-            <div style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
+            <h3 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 8px;">
               Know a Story Worth Documenting?
-            </div>
+            </h3>
             <p style="font-size:0.95rem; line-height:1.55; color:var(--text-muted); margin-bottom:18px;">
               Nominate yourself or someone whose work, journey or contribution deserves editorial consideration.
             </p>
@@ -264,9 +261,9 @@
           <!-- Related Stories -->
           @if($relatedArticles && $relatedArticles->count() > 0)
             <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:24px; border-radius:4px;">
-              <div style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#ffffff; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:10px; margin-bottom:16px;">
+              <h3 style="font-family:var(--font-main); font-size:1rem; font-weight:700; color:#ffffff; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:10px; margin:0 0 16px;">
                 Related Editorial Stories
-              </div>
+              </h3>
               <div style="display:flex; flex-direction:column; gap:16px;">
                 @foreach($relatedArticles as $art)
                   <a href="{{ url('/article/' . $art->id) }}" style="display:flex; gap:12px; align-items:center; text-decoration:none;">

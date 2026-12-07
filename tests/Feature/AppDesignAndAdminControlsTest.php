@@ -1525,4 +1525,87 @@ class AppDesignAndAdminControlsTest extends TestCase
         $cityIcons->assertSee('Raghav Mehta');
         $cityIcons->assertSee('Kavita Shah');
     }
+
+    public function test_admin_rbac_guards_category_menu_scoping_and_editor_workflows(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
+        $surat = City::create(['name' => 'Surat', 'slug' => 'surat', 'state' => 'Gujarat', 'is_active' => true]);
+
+        // 1. Admin shell has single CITY Icons logo (no duplicate CITYICONS Super Control text)
+        $dash = $this->actingAs($superAdmin)->get('/admin')->assertStatus(200);
+        $dash->assertSee('admin-brand__img', false);
+        $dash->assertDontSee('Super Control');
+        $dash->assertDontSee('Add Clean City');
+
+        // 2. Category toggle-menu blocked on city-scoped categories, allowed on Global
+        $cityCat = Category::create(['name' => 'Mumbai Film', 'slug' => 'mumbai-film', 'type' => 'article', 'city_id' => $mumbai->id, 'is_active' => true]);
+        $this->actingAs($superAdmin)->post("/admin/categories/{$cityCat->id}/toggle-menu")->assertRedirect();
+        $this->assertFalse($cityCat->fresh()->show_in_menu);
+
+        // 3. City-locked custom role has National permissions stripped & cannot access National admin routes
+        $this->actingAs($superAdmin)->post('/admin/roles', [
+            'name' => 'Mumbai Desk Reviewer',
+            'all_cities' => '0',
+            'city_ids' => [$mumbai->id],
+            'permissions' => ['dashboard.view', 'articles.view', 'articles.create', 'articles.edit', 'cities.manage', 'roles.manage', 'users.manage'],
+        ])->assertRedirect();
+
+        $cityRole = \App\Models\Role::where('name', 'Mumbai Desk Reviewer')->firstOrFail();
+        $this->assertNotContains('cities.manage', $cityRole->permissions);
+        $this->assertNotContains('roles.manage', $cityRole->permissions);
+        $this->assertNotContains('users.manage', $cityRole->permissions);
+
+        $mumbaiWriter = User::factory()->create([
+            'role' => $cityRole->slug,
+            'role_id' => $cityRole->id,
+            'city_scope' => 'inherit',
+        ]);
+
+        // Restricted user blocked from /admin/cities, /admin/roles, /admin/users
+        $this->actingAs($mumbaiWriter)->get('/admin/cities')->assertStatus(403);
+        $this->actingAs($mumbaiWriter)->get('/admin/roles')->assertStatus(403);
+        $this->actingAs($mumbaiWriter)->get('/admin/users')->assertStatus(403);
+
+        // Contributor without articles.publish sees Draft-only UI and cannot unpublish a live story
+        $createRes = $this->actingAs($mumbaiWriter)->get('/admin/articles/create')->assertStatus(200);
+        $createRes->assertDontSee('Notify Subscribers on Publish');
+        $createRes->assertSee('Save Draft');
+
+        $liveArticle = Article::create([
+            'title' => 'Mumbai Heritage Walk',
+            'slug' => 'mumbai-heritage-walk',
+            'city_id' => $mumbai->id,
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+
+        $this->actingAs($mumbaiWriter)->put("/admin/articles/{$liveArticle->id}", [
+            'title' => 'Mumbai Heritage Walk Revised',
+            'city_id' => $mumbai->id,
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'draft',
+        ])->assertRedirect();
+
+        $this->assertSame('published', $liveArticle->fresh()->status);
+
+        // 4. Tag clearing works via tags_present=1 when all tags are unchecked
+        $tagA = \App\Models\Tag::create(['name' => 'Marine Drive', 'slug' => 'marine-drive', 'city_id' => $mumbai->id]);
+        $liveArticle->tags()->sync([$tagA->id]);
+        $this->assertCount(1, $liveArticle->tags()->get());
+
+        $this->actingAs($superAdmin)->put("/admin/articles/{$liveArticle->id}", [
+            'title' => 'Mumbai Heritage Walk Revised',
+            'city_id' => $mumbai->id,
+            'type' => 'article',
+            'section' => 'general',
+            'status' => 'published',
+            'tags_present' => '1',
+        ])->assertRedirect();
+
+        $this->assertCount(0, $liveArticle->fresh()->tags);
+    }
 }

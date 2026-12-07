@@ -25,7 +25,6 @@
         <thead>
           <tr>
             <th>Member</th>
-            <th>Email</th>
             <th>Role</th>
             <th>City Scope</th>
             <th>Joined</th>
@@ -42,13 +41,15 @@
               $isOverride = !$user->isSuperAdmin() && in_array($user->city_scope ?? 'inherit', ['all', 'selected'], true);
             @endphp
             <tr>
-              <td style="white-space:nowrap;">
-                <strong>{{ $user->name }}</strong>
-                @if($user->id === Auth::id())
-                  <span class="badge badge-info" style="margin-left:6px;">You</span>
-                @endif
+              <td>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <strong style="color:var(--text-dark);">{{ $user->name }}</strong>
+                  @if($user->id === Auth::id())
+                    <span class="badge badge-info">You</span>
+                  @endif
+                </div>
+                <div style="font-size:12px; color:var(--text-muted);">{{ $user->email }}</div>
               </td>
-              <td>{{ $user->email }}</td>
               <td style="white-space:nowrap;">
                 @if($user->isSuperAdmin())
                   <span class="badge badge-danger">{{ $roleName }}</span>
@@ -61,18 +62,22 @@
                 @endif
               </td>
               <td>
-                @if($hasAll)
-                  <span class="badge badge-success" style="white-space:nowrap;">All Cities</span>
-                @elseif($allowedNames->isNotEmpty())
-                  @foreach($allowedNames as $cName)
-                    <span class="badge" style="background:var(--primary-light); color:var(--primary-dark); margin-right:4px; white-space:nowrap;">{{ $cName }}</span>
-                  @endforeach
-                @else
-                  <span class="badge badge-warning">No Cities</span>
-                @endif
-                @if($isOverride)
-                  <span style="font-size:10px; color:var(--text-muted); margin-left:4px; white-space:nowrap;">(Custom Override)</span>
-                @endif
+                <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                  @if($hasAll)
+                    <span class="badge badge-success" style="white-space:nowrap;">All Cities</span>
+                  @elseif($allowedNames->isNotEmpty())
+                    @foreach($allowedNames as $cName)
+                      <span class="badge" style="background:var(--primary-light); color:var(--primary-dark); white-space:nowrap;">{{ $cName }}</span>
+                    @endforeach
+                  @else
+                    <span class="badge badge-warning">No Cities</span>
+                  @endif
+                  @if(!$user->isSuperAdmin())
+                    <span style="font-size:10px; color:var(--text-muted); white-space:nowrap;">
+                      {{ $isOverride ? 'Override' : 'Inherited' }}
+                    </span>
+                  @endif
+                </div>
               </td>
               <td style="white-space:nowrap;">{{ $user->created_at?->format('M d, Y') }}</td>
               <td style="text-align:right; white-space:nowrap;">

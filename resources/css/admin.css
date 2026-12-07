@@ -309,8 +309,19 @@
 }
 
 @media (max-width: 820px) {
-  .header-actions {
+  .admin-header {
     flex-wrap: wrap;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .admin-header-left {
+    flex: 1 1 100%;
+  }
+  .header-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
   }
   .user-pill .user-name {
     display: none;

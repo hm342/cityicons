@@ -1920,4 +1920,60 @@ class AppDesignAndAdminControlsTest extends TestCase
             ->assertSee('Direct Correspondence')
             ->assertDontSee('editorial-light-card', false);
     }
+
+    public function test_vogue_style_ad_banners_rotate_in_multiple_landing_slots_and_redirect_to_advertise(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true, 'show_on_home' => true]);
+        $cat = Category::create(['name' => 'Culture', 'slug' => 'culture', 'type' => 'article', 'is_active' => true]);
+
+        foreach (['Story One', 'Story Two', 'Story Three', 'Story Four'] as $idx => $title) {
+            Article::create([
+                'title' => $title,
+                'slug' => 'story-' . ($idx + 1),
+                'city_id' => $mumbai->id,
+                'category_id' => $cat->id,
+                'status' => 'published',
+                'published_at' => now()->subMinutes($idx + 1),
+            ]);
+        }
+
+        // Admin creates 2 active Advertisement Banners via /admin/ad-banners
+        $this->actingAs($superAdmin)->post('/admin/ad-banners', [
+            'brand_name' => 'ATELIER PATOLA',
+            'caption' => 'Heritage Weaves Showcase',
+            'cta_label' => 'Explore Campaign',
+            'target_url' => '/advertise',
+            'placement' => 'all',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.ad-banners.index'));
+
+        $this->actingAs($superAdmin)->post('/admin/ad-banners', [
+            'brand_name' => 'BOMBAY HOUSE',
+            'caption' => 'Architectural Design Studio',
+            'cta_label' => 'Partner With Us',
+            'target_url' => '/advertise',
+            'placement' => 'home',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.ad-banners.index'));
+
+        $banners = \App\Models\AdBanner::all();
+        $this->assertCount(2, $banners);
+
+        // Landing page renders multiple Vogue-style ad bands cleanly
+        $home = $this->get('/')->assertStatus(200);
+        $home->assertSee('ci-ad-band', false);
+        $home->assertSee('Advertisement');
+        $home->assertSee('ATELIER PATOLA');
+        $home->assertSee('BOMBAY HOUSE');
+
+        // Clicking an ad increments clicks_count and redirects to /advertise
+        $firstAd = $banners->first();
+        $this->get('/ad/' . $firstAd->id)->assertRedirect(url('/advertise'));
+        $this->assertSame(1, $firstAd->fresh()->clicks_count);
+
+        // Pausing an ad stops it from displaying
+        $this->actingAs($superAdmin)->post("/admin/ad-banners/{$firstAd->id}/toggle")->assertRedirect();
+        $this->get('/')->assertDontSee('ATELIER PATOLA');
+    }
 }

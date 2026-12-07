@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
 use App\Models\City;
 use App\Models\NavigationItem;
 use App\Models\Nomination;
@@ -104,11 +105,27 @@ class AppServiceProvider extends ServiceProvider
             });
             $siteNavigation = NavigationItem::hydrate($navItemRows)->groupBy('group');
 
+            $menuCategoryRows = Cache::remember('menu_categories', 3600, function (): array {
+                if (!Schema::hasTable('categories') || !Schema::hasColumn('categories', 'show_in_menu')) {
+                    return [];
+                }
+
+                return Category::whereNull('city_id')
+                    ->where('is_active', true)
+                    ->where('show_in_menu', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get()
+                    ->toArray();
+            });
+            $menuCategories = Category::hydrate($menuCategoryRows);
+
             $view->with([
                 'siteSettings' => $siteSettings,
                 'navCities' => $navCities,
                 'navBoxCities' => $navBoxCities,
                 'siteNavigation' => $siteNavigation,
+                'menuCategories' => $menuCategories,
             ]);
         });
 

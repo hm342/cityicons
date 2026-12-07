@@ -50,6 +50,16 @@
               <span style="color:var(--vogue-red);">{{ $article->city->name }}</span>
             @endif
           </div>
+          @if($article->pdf_path)
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <a href="{{ asset(ltrim($article->pdf_path, '/')) }}" target="_blank" rel="noopener" class="btn-pill" style="background:var(--vogue-red); margin-top:0; padding:8px 16px; font-size:0.72rem;">
+                <i class="fa-solid fa-file-pdf"></i> Open PDF
+              </a>
+              <a href="{{ asset(ltrim($article->pdf_path, '/')) }}" download class="btn-pill" style="background:#333; margin-top:0; padding:8px 16px; font-size:0.72rem;">
+                Download PDF
+              </a>
+            </div>
+          @endif
         </div>
       </header>
 
@@ -88,6 +98,24 @@
 
         <!-- Sidebar -->
         <aside style="display:flex; flex-direction:column; gap:24px;">
+          @if($article->pdf_path)
+            <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px;">
+              <h3 style="font-family:var(--font-sans); font-size:1.25rem; font-weight:700; color:#fff; margin-bottom:10px;">
+                Attached PDF Feature
+              </h3>
+              <p style="font-size:0.88rem; line-height:1.6; color:var(--text-muted); margin-bottom:16px;">
+                Read or download the full archival PDF document for this {{ $article->category ? strtolower($article->category->name) . ' ' : '' }}feature.
+              </p>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <a href="{{ asset(ltrim($article->pdf_path, '/')) }}" target="_blank" rel="noopener" class="btn-pill" style="background:var(--vogue-red); margin-top:0;">
+                  Open PDF &rarr;
+                </a>
+                <a href="{{ asset(ltrim($article->pdf_path, '/')) }}" download class="btn-pill" style="background:#333; margin-top:0;">
+                  Download
+                </a>
+              </div>
+            </div>
+          @endif
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px;">
             <h3 style="font-family:var(--font-sans); font-size:1.35rem; font-weight:700; color:#fff; margin-bottom:10px;">
               {{ $hasCity ? $cName . ' Icons Edition' : 'CityIcons Network' }}

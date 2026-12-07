@@ -18,13 +18,32 @@
       $policyLinks = \App\Support\EditorialLinks::permanentPolicyLinks($city, $filterScope($navGroups->get('policies', collect())));
   } else {
       $dbMain = $filterScope($navGroups->get('main', collect()));
-      $mainLinks = $hasConfiguredMain
+      $adminMenuCats = collect($menuCategories ?? collect())->map(fn ($cat): object => (object) [
+          'label' => $cat->name,
+          'url' => url('/category/' . $cat->slug),
+          'new_tab' => false,
+      ]);
+
+      $baseMainLinks = $hasConfiguredMain
           ? $dbMain->map(fn ($item): object => (object) [
               'label' => $item->label,
               'url' => $item->resolveUrl(null),
               'new_tab' => (bool) ($item->open_in_new_tab ?? false),
           ])->values()
-          : \App\Support\EditorialLinks::permanentMainLinks($dbMain);
+          : ($adminMenuCats->isNotEmpty()
+              ? collect([(object) ['label' => 'Home', 'url' => url('/'), 'new_tab' => false]])
+              : \App\Support\EditorialLinks::permanentMainLinks($dbMain));
+
+      $seenDrawerPaths = [];
+      $mainLinks = collect();
+      foreach ($baseMainLinks->concat($adminMenuCats) as $dLink) {
+          $pKey = strtolower(rtrim(parse_url($dLink->url, PHP_URL_PATH) ?: '/', '/') ?: '/');
+          if (isset($seenDrawerPaths[$pKey])) {
+              continue;
+          }
+          $seenDrawerPaths[$pKey] = true;
+          $mainLinks->push($dLink);
+      }
 
       $dbPub = $filterScope($navGroups->get('publication', collect()));
       $publicationLinks = $hasConfiguredPub

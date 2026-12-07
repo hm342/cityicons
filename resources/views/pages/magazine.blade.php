@@ -34,6 +34,21 @@
         </div>
       @endif
 
+      @if(isset($categories) && $categories->isNotEmpty())
+        @php $magBaseUrl = $isCity ? url('/' . $cSlug . '/magazine') : url('/magazine'); @endphp
+        <div class="rm-filter-bar" style="margin-bottom:28px; justify-content:flex-start;">
+          <a href="{{ $magBaseUrl }}" class="{{ $isCity ? 'rm-filter-pill' : 'editorial-filter-pill' }} {{ !request('category') ? 'is-active' : '' }}">
+            All Volumes
+          </a>
+          @foreach($categories->unique('slug')->take(10) as $cat)
+            <a href="{{ $magBaseUrl . '?category=' . $cat->slug }}"
+               class="{{ $isCity ? 'rm-filter-pill' : 'editorial-filter-pill' }} {{ request('category') === $cat->slug ? 'is-active' : '' }}">
+              {{ $cat->name }}
+            </a>
+          @endforeach
+        </div>
+      @endif
+
       @if($allEditions->count() > 0)
         <section class="ci-bookshelf-showcase" aria-label="Magazine Collection Bookshelf">
           <div class="ci-bookshelf-showcase__head">

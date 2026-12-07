@@ -50,7 +50,13 @@ class DirectoryController extends Controller
      */
     protected function renderDirectory(string $tier, ?City $city, Request $request)
     {
-        $categories = Category::forCity($city?->id)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $categories = Category::forCity($city?->id)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->unique('slug')
+            ->values();
 
         $query = Person::with(['category', 'city', 'tags'])
             ->published()
@@ -67,7 +73,28 @@ class DirectoryController extends Controller
         $people = $query->paginate(12)->withQueryString();
         $lead = $people->first();
 
-        return view($tier === 'icons' ? 'pages.icons' : 'pages.rising', compact('city', 'people', 'lead', 'categories'));
+        $categoryGroups = collect();
+        if (!$request->filled('category') && (int) $request->input('page', 1) === 1) {
+            $categoryGroups = $categories->map(function (Category $cat) use ($city, $tier) {
+                $catIds = Category::where('slug', $cat->slug)->where('is_active', true)->pluck('id');
+                $items = Person::with(['category', 'city'])
+                    ->published()
+                    ->whereIn('category_id', $catIds)
+                    ->when($city, fn ($q) => $q->where('city_id', $city->id))
+                    ->when($tier === 'icons', fn ($q) => $q->icons(), fn ($q) => $q->rising())
+                    ->orderBy('sort_order')
+                    ->latest()
+                    ->take(6)
+                    ->get();
+
+                return (object) [
+                    'category' => $cat,
+                    'items' => $items,
+                ];
+            })->filter(fn ($group) => $group->items->isNotEmpty())->values();
+        }
+
+        return view($tier === 'icons' ? 'pages.icons' : 'pages.rising', compact('city', 'people', 'lead', 'categories', 'categoryGroups'));
     }
 
     /**

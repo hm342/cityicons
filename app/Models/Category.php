@@ -6,10 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class Category extends Model
 {
     use HasFactory, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        $flush = static function (): void {
+            Cache::forget('menu_categories');
+            Cache::forget('all_categories');
+            Cache::forget('site_navigation');
+        };
+
+        static::saved($flush);
+        static::deleted($flush);
+    }
 
     protected $fillable = [
         'city_id',
@@ -20,12 +33,14 @@ class Category extends Model
         'description',
         'sort_order',
         'is_active',
+        'show_in_menu',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'show_in_menu' => 'boolean',
             'deleted_at' => 'datetime',
         ];
     }

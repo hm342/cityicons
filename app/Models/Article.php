@@ -17,7 +17,7 @@ class Article extends Model
         'title', 'slug', 'excerpt', 'body',
         'author_name', 'author_bio', 'author_avatar',
         'category_id', 'city_id',
-        'cover_image', 'gallery_images',
+        'cover_image', 'pdf_path', 'gallery_images',
         'type', 'section', 'status',
         'is_cover', 'is_featured',
         'read_time', 'meta_title', 'meta_description',

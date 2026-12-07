@@ -12,6 +12,7 @@ class MagazineEdition extends Model
 
     protected $fillable = [
         'city_id',
+        'category_id',
         'title',
         'issue_number',
         'cover_image',
@@ -33,6 +34,11 @@ class MagazineEdition extends Model
     public function city()
     {
         return $this->belongsTo(City::class);
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
     }
 
     public function getMonthNameAttribute(): string

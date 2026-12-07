@@ -4797,3 +4797,177 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   VOGUE-STYLE EDITORIAL ADVERTISEMENT LEADERBOARD BANNERS
+   ========================================================================== */
+.ci-ad-band {
+  padding: 28px 0;
+}
+
+.ci-ad-kicker {
+  font-family: var(--font-main);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #71717a;
+  margin-bottom: 8px;
+}
+
+.ci-ad-band--dark .ci-ad-kicker {
+  color: var(--text-dim);
+}
+
+.ci-ad-card {
+  max-width: 980px;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  align-items: stretch;
+  padding: 14px;
+  background-color: #ffffff;
+  border: 1px solid #18181b;
+  color: #111111;
+  text-decoration: none;
+  transition: transform 0.28s var(--ease-editorial), box-shadow 0.28s var(--ease-editorial), border-color 0.28s var(--ease-editorial);
+}
+
+.ci-ad-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+  border-color: #000000;
+}
+
+.ci-ad-card--diptych {
+  grid-template-columns: 1fr 1fr 1.15fr;
+}
+
+.ci-ad-card--single {
+  grid-template-columns: 1.45fr 1.15fr;
+}
+
+.ci-ad-card--textonly {
+  grid-template-columns: 1fr;
+}
+
+.ci-ad-media {
+  position: relative;
+  overflow: hidden;
+  background-color: #f4f4f5;
+  height: 170px;
+}
+
+.ci-ad-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+  transition: transform 0.45s var(--ease-editorial);
+}
+
+.ci-ad-card:hover .ci-ad-media img {
+  transform: scale(1.035);
+}
+
+.ci-ad-brand-panel {
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px 22px;
+}
+
+.ci-ad-logo {
+  max-height: 44px;
+  max-width: 210px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.ci-ad-wordmark {
+  font-family: var(--font-main);
+  font-size: clamp(1.25rem, 2.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: #111111;
+}
+
+.ci-ad-caption {
+  font-family: var(--font-quote);
+  font-size: 0.96rem;
+  color: #3f3f46;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+.ci-ad-cta {
+  display: inline-block;
+  margin-top: 10px;
+  font-family: var(--font-main);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #52525b;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.ci-ad-card:hover .ci-ad-cta {
+  color: var(--vogue-red, #b51622);
+  border-bottom-color: var(--vogue-red, #b51622);
+}
+
+.ci-ad-band--dark .ci-ad-card {
+  background-color: #1c1c20;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.ci-ad-band--dark .ci-ad-brand-panel {
+  background-color: #1c1c20;
+}
+
+.ci-ad-band--dark .ci-ad-wordmark {
+  color: #ffffff;
+}
+
+.ci-ad-band--dark .ci-ad-caption {
+  color: var(--text-muted);
+}
+
+.ci-ad-band--dark .ci-ad-cta {
+  color: var(--text-dim);
+}
+
+@media (max-width: 767px) {
+  .ci-ad-band {
+    padding: 20px 0;
+  }
+  .ci-ad-card--diptych {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 10px;
+  }
+  .ci-ad-card--diptych .ci-ad-brand-panel {
+    grid-column: 1 / -1;
+    padding: 12px 10px 6px;
+  }
+  .ci-ad-card--single {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 10px;
+  }
+  .ci-ad-media {
+    height: 122px;
+  }
+}

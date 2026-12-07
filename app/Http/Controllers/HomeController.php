@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdBanner;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\City;
@@ -121,6 +122,14 @@ class HomeController extends Controller
             ];
         })->values();
 
-        return view('home', compact('cities', 'homepageSections', 'homeCitySections'));
+        $adBanners = Schema::hasTable('ad_banners')
+            ? AdBanner::active()
+                ->whereNull('city_id')
+                ->whereIn('placement', ['all', 'home'])
+                ->inRandomOrder()
+                ->get()
+            : collect();
+
+        return view('home', compact('cities', 'homepageSections', 'homeCitySections', 'adBanners'));
     }
 }

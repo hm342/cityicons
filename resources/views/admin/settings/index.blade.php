@@ -15,6 +15,7 @@
         <button type="button" class="admin-tab-btn" data-tab-target="nav-theme">Fullscreen Nav Theme</button>
         <button type="button" class="admin-tab-btn" data-tab-target="homepage">Homepage &amp; Cities</button>
         <button type="button" class="admin-tab-btn" data-tab-target="footer">Footer &amp; Buttons</button>
+        <button type="button" class="admin-tab-btn" data-tab-target="pages-copy">About, Contact &amp; Advertise</button>
         <button type="button" class="admin-tab-btn" data-tab-target="alerts">Notifications &amp; Analytics</button>
       </div>
 
@@ -281,7 +282,7 @@
           <div class="admin-grid-2">
             <div class="form-group">
               <label class="form-label" for="footer_advertise_url">Advertise Button Destination URL</label>
-              <input type="text" id="footer_advertise_url" name="footer_advertise_url" value="{{ old('footer_advertise_url', $settings['footer_advertise_url'] ?? '/contact?topic=advertise') }}" class="form-control">
+              <input type="text" id="footer_advertise_url" name="footer_advertise_url" value="{{ old('footer_advertise_url', $settings['footer_advertise_url'] ?? '/advertise') }}" class="form-control">
             </div>
             <div class="form-group">
               <label class="form-label" for="footer_copyright">Bottom Legal Note</label>
@@ -354,7 +355,104 @@
         </div>
       </div>
 
-      <!-- Tab 5: Notifications & Analytics -->
+      <!-- Tab 5: About, Contact & Advertise Copy -->
+      <div class="admin-tab-panel" data-tab-panel="pages-copy">
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:20px;">
+            <i class="fa-solid fa-file-pen" style="color:var(--primary); margin-right:8px;"></i> Editable About, Contact &amp; Advertise Pages
+          </h2>
+
+          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; color:var(--primary); margin-bottom:12px;">About Page (/about)</h3>
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="about_page_title">About Heading</label>
+              <input type="text" id="about_page_title" name="about_page_title" value="{{ old('about_page_title', $settings['about_page_title'] ?? 'About CityIcons') }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="about_mission_heading">Purpose Section Heading</label>
+              <input type="text" id="about_mission_heading" name="about_mission_heading" value="{{ old('about_mission_heading', $settings['about_mission_heading'] ?? 'Our Editorial Purpose') }}" class="form-control">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="about_page_dek">About Subtitle / Lead Copy</label>
+            <textarea id="about_page_dek" name="about_page_dek" rows="2" class="form-control">{{ old('about_page_dek', $settings['about_page_dek'] ?? 'An independent city-first editorial platform across India documenting credible people, meaningful work, and stories worth remembering.') }}</textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="about_mission_body">Editorial Manifesto / Body Paragraphs</label>
+            <textarea id="about_mission_body" name="about_mission_body" rows="5" class="form-control">{{ old('about_mission_body', $settings['about_mission_body'] ?? "CityIcons India documents the thinkers, designers, institutions, and civic leaders shaping India's cities.\n\nWe prioritize research, human context, and verifiable contribution over viral volume. Every profile and narrative is crafted to form part of a city's lasting record.") }}</textarea>
+          </div>
+
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="about_principles_heading">Principles Heading</label>
+              <input type="text" id="about_principles_heading" name="about_principles_heading" value="{{ old('about_principles_heading', $settings['about_principles_heading'] ?? 'What Guides Every Story') }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="about_principles_body">Principles Summary</label>
+              <input type="text" id="about_principles_body" name="about_principles_body" value="{{ old('about_principles_body', $settings['about_principles_body'] ?? 'Editorial independence is non-negotiable. Recognition on CityIcons cannot be bought.') }}" class="form-control">
+            </div>
+          </div>
+
+          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; color:var(--primary); margin:24px 0 12px; border-top:1px solid var(--border-color); padding-top:18px;">Contact Page (/contact)</h3>
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="contact_page_title">Contact Heading</label>
+              <input type="text" id="contact_page_title" name="contact_page_title" value="{{ old('contact_page_title', $settings['contact_page_title'] ?? 'Contact CityIcons') }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact_office_address">Desk Location / Office Line</label>
+              <input type="text" id="contact_office_address" name="contact_office_address" value="{{ old('contact_office_address', $settings['contact_office_address'] ?? 'India · Independent Editorial Network') }}" class="form-control">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="contact_page_dek">Contact Lead Copy</label>
+            <textarea id="contact_page_dek" name="contact_page_dek" rows="2" class="form-control">{{ old('contact_page_dek', $settings['contact_page_dek'] ?? 'Reach out to the CityIcons editorial team for story submissions, corrections, collaborations, and inquiries.') }}</textarea>
+          </div>
+
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="contact_editorial_note">Editorial Desk Note</label>
+              <textarea id="contact_editorial_note" name="contact_editorial_note" rows="2" class="form-control">{{ old('contact_editorial_note', $settings['contact_editorial_note'] ?? 'For story inquiries, corrections, editorial questions and nomination assistance.') }}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact_advertise_note">Commercial Desk Note</label>
+              <textarea id="contact_advertise_note" name="contact_advertise_note" rows="2" class="form-control">{{ old('contact_advertise_note', $settings['contact_advertise_note'] ?? 'For brand partnerships, sponsored storytelling and featured collaborations.') }}</textarea>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="contact_response_notice">Response Window Notice</label>
+            <textarea id="contact_response_notice" name="contact_response_notice" rows="2" class="form-control">{{ old('contact_response_notice', $settings['contact_response_notice'] ?? 'Editorial communications and nominations are reviewed systematically. Due to submission volume, we may not be able to respond individually to every pitch.') }}</textarea>
+          </div>
+
+          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; color:var(--primary); margin:24px 0 12px; border-top:1px solid var(--border-color); padding-top:18px;">Advertise With Us Page (/advertise)</h3>
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="advertise_hero_title">Advertise Page Headline</label>
+              <input type="text" id="advertise_hero_title" name="advertise_hero_title" value="{{ old('advertise_hero_title', $settings['advertise_hero_title'] ?? 'Partner With CityIcons India') }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="advertise_media_kit_url">Media Kit PDF / Download URL (Optional)</label>
+              <input type="text" id="advertise_media_kit_url" name="advertise_media_kit_url" value="{{ old('advertise_media_kit_url', $settings['advertise_media_kit_url'] ?? '') }}" placeholder="https://... or /storage/..." class="form-control">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="advertise_hero_dek">Advertise Subtitle Copy</label>
+            <textarea id="advertise_hero_dek" name="advertise_hero_dek" rows="2" class="form-control">{{ old('advertise_hero_dek', $settings['advertise_hero_dek'] ?? 'Connect your brand with discerning readers, civic patrons, design studios, and cultural leaders across India.') }}</textarea>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="advertise_kit_intro">Media Kit Intro Copy</label>
+            <textarea id="advertise_kit_intro" name="advertise_kit_intro" rows="2" class="form-control">{{ old('advertise_kit_intro', $settings['advertise_kit_intro'] ?? 'Discover how bespoke storytelling, quarterly magazine placements, and curated city gatherings can elevate your brand with editorial integrity.') }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 6: Notifications & Analytics -->
       <div class="admin-tab-panel" data-tab-panel="alerts">
         <div class="card">
           <h2 class="card-title" style="margin-bottom:20px;">

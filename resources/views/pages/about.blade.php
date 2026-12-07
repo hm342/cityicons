@@ -1,68 +1,101 @@
 @php
-  $siteName = $siteSettings['site_name'] ?? 'CityIcons';
+  $isCity = !empty($city);
+  $cName = $isCity ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons';
+  $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
+
+  $aboutTitle = !empty($siteSettings['about_page_title']) ? $siteSettings['about_page_title'] : 'About CityIcons';
+  $aboutDek = !empty($siteSettings['about_page_dek'])
+      ? $siteSettings['about_page_dek']
+      : 'An independent city-first editorial platform across India documenting credible people, meaningful work, and stories worth remembering.';
+  $missionHeading = !empty($siteSettings['about_mission_heading']) ? $siteSettings['about_mission_heading'] : 'Our Editorial Purpose';
+  $missionBody = !empty($siteSettings['about_mission_body'])
+      ? $siteSettings['about_mission_body']
+      : "CityIcons India serves as the nation's multi-city portal, uniting regional editions into one cultural chronicle of thinkers, creators, civic patrons, and institution builders.\n\nWe prioritize research, human context, and verifiable contribution over speed or volume. Every feature, interview, and archival listing is authored to preserve a city's living memory.";
+  $principlesHeading = !empty($siteSettings['about_principles_heading']) ? $siteSettings['about_principles_heading'] : 'What Guides Every Story';
+  $principlesBody = !empty($siteSettings['about_principles_body'])
+      ? $siteSettings['about_principles_body']
+      : 'Editorial independence is non-negotiable. Recognition on CityIcons cannot be bought, and commercial collaborations are clearly separated from editorial curation.';
+
   $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
-  $pageTitle = "About {$siteName} — All-India Editorial Publishing Network · {$siteName}";
+  $nominateUrl = $isCity ? url('/' . $cSlug . '/nominate') : url('/nominate');
+  $advertiseUrl = $isCity ? url('/' . $cSlug . '/advertise') : url('/advertise');
+  $contactUrl = $isCity ? url('/' . $cSlug . '/contact') : url('/contact');
+
+  $paragraphs = array_values(array_filter(array_map('trim', preg_split('/\R+/', (string) $missionBody) ?: [])));
 @endphp
 
-<x-layouts.app :title="$pageTitle">
+<x-layouts.app :title="$aboutTitle . ' — Editorial Platform · CITYICONS'" active="about" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
 
-  <main style="padding: 40px 0 80px;">
-    <div class="vogue-container">
+  @if($isCity)
+    <x-city-header :city="$city" active="about" />
+  @endif
 
-      <div class="editorial-page-header">
-        <div class="editorial-page-header__top" style="justify-content:flex-end;">
-          <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
-            &larr; Back to All-India Home
-          </a>
-        </div>
-        <h1 class="editorial-page-header__title">About CityIcons</h1>
-        <p class="editorial-page-header__dek">
-          An independent city-focused editorial publishing network documenting credible people, meaningful journeys and cultural milestones across India.
-        </p>
+  <main style="padding: 40px 0 88px;">
+    <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
+
+      <div class="{{ $isCity ? 'rm-page-header' : 'editorial-page-header' }}">
+        @if(!$isCity)
+          <div class="editorial-page-header__top" style="justify-content:flex-end;">
+            <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
+              &larr; Back to All-India Home
+            </a>
+          </div>
+        @endif
+        <h1 class="{{ $isCity ? 'rm-page-header-title' : 'editorial-page-header__title' }}">{{ $aboutTitle }}</h1>
+        <p class="{{ $isCity ? 'rm-page-header-desc' : 'editorial-page-header__dek' }}">{{ $aboutDek }}</p>
       </div>
 
-      <div class="editorial-split-2col">
-        <div class="editorial-policy-prose">
-          <p>
-            <strong>CityIcons</strong> is an independent editorial platform dedicated to documenting credible people, meaningful journeys and lasting contributions connected to cities across India.
-          </p>
-          <p>
-            We believe recognition should be supported by work, evidence and impact. Our purpose is not to create promotional titles, but to build a responsible editorial record of each city and its people.
-          </p>
+      <div class="editorial-split-2col" style="margin-top: 12px;">
+        <!-- Main Narrative Column (Unboxed Editorial Prose) -->
+        <article style="border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-ink)' }}; padding-top:28px;">
+          <h2 style="font-family:var(--font-didot); font-size:clamp(1.6rem, 2.8vw, 2.1rem); font-weight:500; margin:0 0 20px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+            {{ $missionHeading }}
+          </h2>
 
-          <div class="editorial-light-panel" style="margin-top:24px;">
-            <h3 style="font-family:var(--font-didot); font-size:1.15rem; font-weight:700; margin-bottom:8px;">Core Editorial Principles</h3>
-            <ul style="padding-left:20px; margin:8px 0 0;">
-              <li><strong>Evidence Over Popularity:</strong> Every profile is verified against demonstrable work and credible contribution.</li>
-              <li><strong>Zero Commercial Influence:</strong> Editorial selection cannot be bought. Commercial collaborations are clearly isolated and labeled.</li>
-              <li><strong>Permanence:</strong> Curated to outlast transient social feeds and preserve civic cultural continuity.</li>
-            </ul>
+          <div style="font-size:1.05rem; line-height:1.82; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-ink)' }}; display:flex; flex-direction:column; gap:18px;">
+            @foreach($paragraphs as $para)
+              <p style="margin:0;">{{ $para }}</p>
+            @endforeach
           </div>
-        </div>
 
-        <aside style="display:flex; flex-direction:column; gap:24px;">
-          <div class="editorial-light-card">
-            <h3 style="font-family:var(--font-didot); font-size:1.35rem; font-weight:500; margin-bottom:8px;">
-              Editorial Desk
+          <div style="margin-top:36px; padding-top:28px; border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
+            <h3 style="font-family:var(--font-didot); font-size:1.4rem; font-weight:500; margin:0 0 12px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+              {{ $principlesHeading }}
             </h3>
-            <p style="font-size:0.9375rem; color:var(--vogue-muted); line-height:1.6; margin-bottom:16px;">
-              For submissions, feedback, or factual inquiries:
+            <p style="font-size:0.98rem; line-height:1.75; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin:0;">
+              {{ $principlesBody }}
             </p>
-            <a href="mailto:{{ $contactEmail }}" style="font-weight:700; text-decoration:underline;">
-              {{ $contactEmail }}
+          </div>
+        </article>
+
+        <!-- Sidebar Editorial Desks -->
+        <aside style="display:flex; flex-direction:column; gap:24px;">
+          <div style="border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-top:22px;">
+            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
+              Editorial Submissions
+            </span>
+            <h3 style="font-family:var(--font-didot); font-size:1.35rem; font-weight:500; margin:0 0 10px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+              Recommend a Story
+            </h3>
+            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 16px;">
+              Know a creator, entrepreneur, artisan, or civic leader worth documenting? Submit a nomination directly for editorial verification.
+            </p>
+            <a href="{{ $nominateUrl }}" class="vogue-btn-red" style="display:inline-flex;">
+              Submit a Nomination &rarr;
             </a>
           </div>
 
-          <div class="editorial-light-card">
-            <h4 style="font-family:var(--font-didot); font-size:1.25rem; font-weight:500; margin-bottom:8px;">
-              Nominate a Story
-            </h4>
-            <p style="font-size:0.9375rem; color:var(--vogue-muted); line-height:1.6; margin-bottom:16px;">
-              Know an individual or achievement worth documenting?
+          <div style="border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-top:22px;">
+            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin-bottom:8px;">
+              Partnerships &amp; Editorial Desk
+            </span>
+            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 12px;">
+              General &amp; story correspondence: <a href="mailto:{{ $contactEmail }}" style="font-weight:700; text-decoration:underline;">{{ $contactEmail }}</a>
             </p>
-            <a href="{{ url('/nominate') }}" class="vogue-btn-red">
-              Submit Nomination
-            </a>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; font-size:0.8rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">
+              <a href="{{ $contactUrl }}" style="text-decoration:underline;">Contact Us &rarr;</a>
+              <a href="{{ $advertiseUrl }}" style="text-decoration:underline;">Advertise With Us &rarr;</a>
+            </div>
           </div>
         </aside>
       </div>

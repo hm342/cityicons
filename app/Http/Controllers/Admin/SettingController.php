@@ -65,6 +65,22 @@ class SettingController extends Controller
             'footer_explore_title' => ['nullable', 'string', 'max:80'],
             'footer_policies_title' => ['nullable', 'string', 'max:80'],
             'footer_contact_title' => ['nullable', 'string', 'max:80'],
+            'about_page_title' => ['nullable', 'string', 'max:180'],
+            'about_page_dek' => ['nullable', 'string', 'max:600'],
+            'about_mission_heading' => ['nullable', 'string', 'max:180'],
+            'about_mission_body' => ['nullable', 'string', 'max:5000'],
+            'about_principles_heading' => ['nullable', 'string', 'max:180'],
+            'about_principles_body' => ['nullable', 'string', 'max:2000'],
+            'contact_page_title' => ['nullable', 'string', 'max:180'],
+            'contact_page_dek' => ['nullable', 'string', 'max:600'],
+            'contact_editorial_note' => ['nullable', 'string', 'max:600'],
+            'contact_advertise_note' => ['nullable', 'string', 'max:600'],
+            'contact_response_notice' => ['nullable', 'string', 'max:1000'],
+            'contact_office_address' => ['nullable', 'string', 'max:400'],
+            'advertise_hero_title' => ['nullable', 'string', 'max:180'],
+            'advertise_hero_dek' => ['nullable', 'string', 'max:600'],
+            'advertise_kit_intro' => ['nullable', 'string', 'max:1000'],
+            'advertise_media_kit_url' => ['nullable', 'string', 'max:255'],
             'instagram_url' => ['nullable', 'url', 'max:255'],
             'facebook_url' => ['nullable', 'url', 'max:255'],
             'linkedin_url' => ['nullable', 'url', 'max:255'],
@@ -110,6 +126,11 @@ class SettingController extends Controller
             'footer_tagline', 'footer_subline', 'footer_subscribe_label',
             'footer_advertise_label', 'footer_advertise_url', 'footer_copyright',
             'footer_explore_title', 'footer_policies_title', 'footer_contact_title',
+            'about_page_title', 'about_page_dek', 'about_mission_heading', 'about_mission_body',
+            'about_principles_heading', 'about_principles_body',
+            'contact_page_title', 'contact_page_dek', 'contact_editorial_note',
+            'contact_advertise_note', 'contact_response_notice', 'contact_office_address',
+            'advertise_hero_title', 'advertise_hero_dek', 'advertise_kit_intro', 'advertise_media_kit_url',
             'instagram_url', 'facebook_url', 'linkedin_url', 'twitter_url', 'threads_url', 'pinterest_url',
             'google_analytics_id', 'home_cities_limit',
         ];
@@ -133,7 +154,10 @@ class SettingController extends Controller
         }
 
         if (isset($validated['footer_advertise_url']) && trim((string) $validated['footer_advertise_url']) !== '') {
-            $validated['footer_advertise_url'] = HtmlSanitizer::safeUrl($validated['footer_advertise_url']) ?? '/contact?topic=advertise';
+            $validated['footer_advertise_url'] = HtmlSanitizer::safeUrl($validated['footer_advertise_url']) ?? '/advertise';
+        }
+        if (isset($validated['advertise_media_kit_url']) && trim((string) $validated['advertise_media_kit_url']) !== '') {
+            $validated['advertise_media_kit_url'] = HtmlSanitizer::safeUrl($validated['advertise_media_kit_url']) ?? '';
         }
 
         foreach ($textKeys as $key) {

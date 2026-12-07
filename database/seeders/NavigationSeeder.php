@@ -54,7 +54,7 @@ class NavigationSeeder extends Seeder
 
             $publicationItems = [
                 ['label' => 'About', 'type' => 'route', 'target' => 'about', 'scope' => 'national', 'sort_order' => 1],
-                ['label' => 'Partner With Us', 'type' => 'route', 'target' => 'featured-brands', 'scope' => 'national', 'sort_order' => 2],
+                ['label' => 'Advertise With Us', 'type' => 'route', 'target' => 'advertise', 'scope' => 'all', 'sort_order' => 2],
                 ['label' => 'Nominate', 'type' => 'route', 'target' => 'nominate', 'scope' => 'national', 'sort_order' => 3],
                 ['label' => 'Contact', 'type' => 'route', 'target' => 'contact', 'scope' => 'national', 'sort_order' => 4],
             ];

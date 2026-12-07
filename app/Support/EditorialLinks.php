@@ -82,6 +82,12 @@ class EditorialLinks
                 'key' => 'about',
             ],
             (object) [
+                'label' => 'Advertise With Us',
+                'url' => $cSlug ? url('/' . $cSlug . '/advertise') : url('/advertise'),
+                'new_tab' => false,
+                'key' => 'advertise',
+            ],
+            (object) [
                 'label' => 'Contact',
                 'url' => $cSlug ? url('/' . $cSlug . '/contact') : url('/contact'),
                 'new_tab' => false,
@@ -92,7 +98,7 @@ class EditorialLinks
         if ($extraItems && $extraItems->isNotEmpty()) {
             foreach ($extraItems as $item) {
                 $target = trim((string) ($item->target ?? ''), '/');
-                if (in_array($target, ['about', 'contact'], true)) {
+                if (in_array($target, ['about', 'advertise', 'contact'], true)) {
                     continue;
                 }
                 $links->push((object) [

@@ -1755,14 +1755,16 @@ class AppDesignAndAdminControlsTest extends TestCase
         $adv->assertDontSee('Global Reach');
         $adv->assertDontSee('Monthly Visits');
 
-        // National homepage & city edition show Nominate & Advertise With Us links in Drawer and Footer
+        // National homepage & city edition show Nominate & Advertise With Us links in Drawer and Footer (including Nominate with Us button)
         $this->get('/')
             ->assertStatus(200)
+            ->assertSee('Nominate with Us')
             ->assertSee(url('/nominate'), false)
             ->assertSee(url('/advertise'), false);
 
         $this->get('/mumbai')
             ->assertStatus(200)
+            ->assertSee('Nominate with Us')
             ->assertSee(url('/mumbai/nominate'), false)
             ->assertSee(url('/mumbai/advertise'), false);
 

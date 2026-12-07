@@ -31,6 +31,8 @@
   $advertiseEmail = !empty($siteSettings['advertise_email']) ? $siteSettings['advertise_email'] : 'advertise@cityicons.in';
   $subscribeLabel = $siteSettings['footer_subscribe_label'] ?? 'Subscribe';
   $advertiseLabel = $siteSettings['footer_advertise_label'] ?? 'Advertise with Us';
+  $nominateLabel = !empty($siteSettings['footer_nominate_label']) ? $siteSettings['footer_nominate_label'] : 'Nominate with Us';
+  $nominateUrl = $hasCity ? url('/' . $cSlug . '/nominate') : url('/nominate');
   $rawAdvUrl = !empty($siteSettings['footer_advertise_url']) ? trim((string) $siteSettings['footer_advertise_url']) : '';
   $isDefaultAdv = $rawAdvUrl === '' || str_contains($rawAdvUrl, '/contact?topic=advertise') || $rawAdvUrl === '/advertise';
   $advertiseUrl = !$isDefaultAdv
@@ -176,6 +178,9 @@
           </button>
           <a href="{{ $advertiseUrl }}" class="ci-footer-btn ci-footer-btn--outline">
             {{ $advertiseLabel }}
+          </a>
+          <a href="{{ $nominateUrl }}" class="ci-footer-btn ci-footer-btn--outline">
+            {{ $nominateLabel }}
           </a>
         </div>
       </div>

@@ -24,13 +24,13 @@
       >
         @if($hasOne)
           <div class="ci-ad-media">
-            <img src="{{ $ad->image_one }}" alt="{{ $ad->brand_name }} Campaign" loading="lazy">
+            <img src="{{ $ad->image_one }}" alt="{{ $ad->brand_name }} Campaign" decoding="async">
           </div>
         @endif
 
         @if($hasTwo)
           <div class="ci-ad-media">
-            <img src="{{ $ad->image_two }}" alt="{{ $ad->brand_name }} Showcase" loading="lazy">
+            <img src="{{ $ad->image_two }}" alt="{{ $ad->brand_name }} Showcase" decoding="async">
           </div>
         @endif
 

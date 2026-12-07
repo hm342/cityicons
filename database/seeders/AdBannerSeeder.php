@@ -9,17 +9,13 @@ class AdBannerSeeder extends Seeder
 {
     public function run(): void
     {
-        if (AdBanner::count() > 0) {
-            return;
-        }
-
         $banners = [
             [
                 'brand_name' => 'NILAMBAGH PALACE',
                 'caption' => 'Heritage Hospitality & Royal Architecture',
                 'cta_label' => 'Partner With Us',
-                'image_one' => '/storage/brands/BusDIYUCXnwkq7ULqD0Y0ErgrYNa9ftLjXBZY6Zb.png',
-                'image_two' => '/storage/brands/FBiCxBcjLf5ZuEFGGm2BhlxVx2zMfWLu5jgPJxoS.png',
+                'image_one' => '/samples/ads/nilambagh-1.jpg',
+                'image_two' => '/samples/ads/nilambagh-2.jpg',
                 'target_url' => '/advertise',
                 'placement' => 'all',
             ],
@@ -27,8 +23,8 @@ class AdBannerSeeder extends Seeder
                 'brand_name' => 'SAURASHTRA ATELIER',
                 'caption' => 'Artisanal Textiles & Handloom Craft',
                 'cta_label' => 'Explore Collaboration',
-                'image_one' => '/storage/brands/i26zzuyWq5c9cCDzDmEIdSmBOVa3zRNMkAmybvf2.png',
-                'image_two' => '/storage/brands/tYlAhnGaCaBfYt3WWc3gxJpHBydMJEcldEo3q41v.png',
+                'image_one' => '/samples/ads/atelier-1.jpg',
+                'image_two' => '/samples/ads/atelier-2.jpg',
                 'target_url' => '/advertise',
                 'placement' => 'all',
             ],
@@ -36,15 +32,18 @@ class AdBannerSeeder extends Seeder
                 'brand_name' => 'CITYICONS STUDIO',
                 'caption' => 'Bespoke Brand Storytelling Across India',
                 'cta_label' => 'Request Media Kit',
-                'image_one' => '/storage/cities/4maOzXdZXynAQNlmF2IAttTeaVpykK1xCDRA8Zqv.png',
-                'image_two' => '/storage/cities/QosZXxilsuLda40iAJwj1dyKo6sibua3ivTeHt9c.png',
+                'image_one' => '/samples/ads/studio-1.jpg',
+                'image_two' => '/samples/ads/studio-2.jpg',
                 'target_url' => '/advertise',
                 'placement' => 'home',
             ],
         ];
 
         foreach ($banners as $row) {
-            AdBanner::create(array_merge($row, ['is_active' => true]));
+            AdBanner::updateOrCreate(
+                ['brand_name' => $row['brand_name']],
+                array_merge($row, ['is_active' => true])
+            );
         }
     }
 }

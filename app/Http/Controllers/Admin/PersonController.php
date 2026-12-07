@@ -98,6 +98,10 @@ class PersonController extends Controller
             'sort_order' => ['nullable', 'integer'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['exists:tags,id'],
+            'factsheet_labels' => ['nullable', 'array', 'max:30'],
+            'factsheet_labels.*' => ['nullable', 'string', 'max:100'],
+            'factsheet_values' => ['nullable', 'array', 'max:30'],
+            'factsheet_values.*' => ['nullable', 'string', 'max:500'],
         ]);
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null, $request->has('city_id'));
@@ -131,7 +135,8 @@ class PersonController extends Controller
             $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags']);
+        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['factsheet_labels'], $validated['factsheet_values']);
+        $validated['factsheet'] = $this->extractFactsheet($request);
 
         $person = Person::create($validated);
 
@@ -193,6 +198,10 @@ class PersonController extends Controller
             'sort_order' => ['nullable', 'integer'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['exists:tags,id'],
+            'factsheet_labels' => ['nullable', 'array', 'max:30'],
+            'factsheet_labels.*' => ['nullable', 'string', 'max:100'],
+            'factsheet_values' => ['nullable', 'array', 'max:30'],
+            'factsheet_values.*' => ['nullable', 'string', 'max:500'],
         ]);
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $person->city_id, $request->has('city_id'));
@@ -230,7 +239,10 @@ class PersonController extends Controller
             $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags']);
+        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['factsheet_labels'], $validated['factsheet_values']);
+        if ($request->boolean('factsheet_submitted') || $request->has('factsheet_labels')) {
+            $validated['factsheet'] = $this->extractFactsheet($request);
+        }
 
         $person->update($validated);
 
@@ -248,6 +260,35 @@ class PersonController extends Controller
         $person->delete();
 
         return redirect()->route('admin.people.index')->with('success', 'Profile moved to trash.');
+    }
+
+    /**
+     * Extract clean Wikipedia-style factsheet key-value rows from form inputs.
+     *
+     * @return array<int, array{label: string, value: string}>|null
+     */
+    private function extractFactsheet(Request $request): ?array
+    {
+        $labels = (array) $request->input('factsheet_labels', []);
+        $values = (array) $request->input('factsheet_values', []);
+        $rows = [];
+
+        foreach ($labels as $idx => $rawLabel) {
+            $label = trim((string) $rawLabel);
+            $value = trim((string) ($values[$idx] ?? ''));
+            if ($label === '' || $value === '') {
+                continue;
+            }
+            $rows[] = [
+                'label' => mb_substr($label, 0, 100),
+                'value' => mb_substr($value, 0, 500),
+            ];
+            if (count($rows) >= 30) {
+                break;
+            }
+        }
+
+        return !empty($rows) ? $rows : null;
     }
 
     public function restore($id)

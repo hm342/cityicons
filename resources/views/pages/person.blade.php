@@ -32,18 +32,18 @@
           <a href="{{ url('/' . $tierSlug) }}" style="color:var(--text-dim);">{{ $tierName }}</a>
         @endif
         <span style="margin:0 8px;">/</span>
-        <span style="color:var(--vogue-red);">{{ $person->name }}</span>
+        <span style="color:#ffffff;">{{ $person->name }}</span>
       </nav>
 
       <!-- Profile Header Block -->
       <header style="border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:28px; margin-bottom:36px;">
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
-          <span class="cat-italic" style="color:var(--vogue-red); font-size:1.15rem; margin-bottom:0;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+          <span class="cat-italic" style="color:#ff7b82; font-size:1.15rem; margin-bottom:0;">
             {{ $person->category ? $person->category->name : 'Featured' }}
           </span>
           <span style="color:var(--text-dim);">·</span>
           <span style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; background:rgba(255,255,255,0.1); color:#fff; padding:3px 10px; border-radius:2px;">
-            {{ strtoupper($person->type === 'rising' ? 'Rising Star' : 'Flagship Icon') }}
+            {{ strtoupper($person->type === 'rising' ? 'Rising Star' : ($person->type === 'voice' ? 'Cultural Voice' : 'Flagship Icon')) }}
           </span>
           <span style="color:var(--text-dim);">·</span>
           <span style="font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted);">
@@ -51,22 +51,23 @@
           </span>
         </div>
 
-        <h1 style="font-family:var(--font-sans); font-size:clamp(2.5rem, 5vw, 4rem); font-weight:700; line-height:1.1; color:#ffffff; margin-bottom:14px; letter-spacing:-0.5px;">
+        <h1 style="font-family:var(--font-main); font-size:clamp(2.3rem, 4.8vw, 3.8rem); font-weight:700; line-height:1.1; color:#ffffff; margin-bottom:14px; letter-spacing:-0.025em;">
           {{ $person->name }}
         </h1>
 
-        <p style="font-family:var(--font-italic-cat); font-size:clamp(1.35rem, 2.2vw, 1.85rem); font-style:italic; line-height:1.35; color:var(--text-white); max-width:920px; margin-bottom:16px;">
+        <p style="font-family:var(--font-quote); font-size:clamp(1.25rem, 2vw, 1.65rem); font-style:italic; line-height:1.45; color:var(--text-white); max-width:920px; margin-bottom:16px;">
           {{ $person->tagline ?: ($person->profession . ($person->organization ? ' with ' . $person->organization : '')) }}
         </p>
 
-        <div style="display:flex; align-items:center; gap:16px; font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); flex-wrap:wrap;">
-          <span>{{ $person->profession }}</span>
-          @if($person->organization)
-            <span>·</span>
-            <span>{{ $person->organization }}</span>
-          @endif
-          <span>·</span>
-          <span>Permanent Archive Record</span>
+        @php
+          $metaLine = array_values(array_filter([
+              $person->profession ?: null,
+              $person->organization ?: null,
+              'Permanent Archive Record',
+          ]));
+        @endphp
+        <div style="font-size:0.75rem; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--text-muted); line-height:1.7;">
+          {{ implode('  ·  ', $metaLine) }}
         </div>
       </header>
 
@@ -76,10 +77,24 @@
         <!-- Left Column: Media & Editorial Biography -->
         <div>
           <!-- Master Portrait Photo -->
+          @php
+            $portraitUrl = $person->portrait_image ?: $person->cover_image;
+            $initials = collect(explode(' ', trim((string) $person->name)))
+                ->filter()
+                ->take(2)
+                ->map(fn ($w) => strtoupper(mb_substr($w, 0, 1)))
+                ->implode('');
+          @endphp
           <div style="width:100%; max-width:540px; aspect-ratio:4 / 5; overflow:hidden; background-color:#181818; margin-bottom:32px; position:relative; border:1px solid rgba(255,255,255,0.08); border-radius:4px; box-shadow:0 16px 36px rgba(0,0,0,0.5);">
-            <img src="{{ $person->portrait_image ?: ($person->cover_image ?: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1200&q=85') }}" 
-                 alt="{{ $person->name }}" 
-                 style="width:100%; height:100%; object-fit:cover; object-position:center 15%; display:block;">
+            @if($portraitUrl)
+              <img src="{{ $portraitUrl }}"
+                   alt="{{ $person->name }}"
+                   style="width:100%; height:100%; object-fit:cover; object-position:center 15%; display:block;">
+            @else
+              <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:linear-gradient(145deg, #1b1b20 0%, #26262c 100%); color:rgba(255,255,255,0.35); font-family:var(--font-main); font-size:4.5rem; font-weight:700; letter-spacing:0.06em;">
+                {{ $initials ?: 'CI' }}
+              </div>
+            @endif
             <div style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 100%); padding:20px 24px; color:#ffffff;">
               <div style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--vogue-red);">
                 Documented Record · {{ $cName }} Icons
@@ -129,60 +144,108 @@
           </div>
         </div>
 
-        <!-- Right Column: Sidebar Factsheet & Context -->
+        <!-- Right Column: Wikipedia-Style Infobox Factsheet & Context -->
         <div>
-          <!-- Factsheet Box -->
-          <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px; margin-bottom:32px;">
-            <div style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#ffffff; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:12px; margin-bottom:18px;">
-              Profile Factsheet
+          @php
+            $customFacts = is_array($person->factsheet)
+                ? array_values(array_filter($person->factsheet, fn ($r) => !empty($r['label']) && isset($r['value']) && $r['value'] !== ''))
+                : [];
+          @endphp
+          <!-- Wikipedia-Style Infobox Factsheet -->
+          <div style="background:#202024; border:1px solid rgba(255,255,255,0.12); border-radius:4px; overflow:hidden; margin-bottom:32px;">
+            <div style="background:#17171a; padding:16px 20px; border-bottom:1px solid rgba(255,255,255,0.1); text-align:center;">
+              <div style="font-size:0.65rem; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; color:#ff7b82; margin-bottom:4px;">
+                Profile Factsheet
+              </div>
+              <div style="font-family:var(--font-main); font-size:1.15rem; font-weight:700; color:#ffffff;">
+                {{ $person->name }}
+              </div>
+              @if($person->profession)
+                <div style="font-size:0.78rem; color:var(--text-dim); margin-top:2px;">{{ $person->profession }}</div>
+              @endif
             </div>
 
-            <dl style="font-size:0.9rem; line-height:1.8;">
-              <dt style="font-size:0.6875rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim);">Field of Practice</dt>
-              <dd style="font-weight:700; color:#ffffff; margin-bottom:14px;">{{ $person->category ? $person->category->name : 'General' }}</dd>
+            <div style="padding:6px 20px 18px;">
+              <table style="width:100%; border-collapse:collapse; font-size:0.86rem; line-height:1.55;">
+                <tbody>
+                  @if(!empty($customFacts))
+                    @foreach($customFacts as $fact)
+                      @php
+                        $fVal = (string) ($fact['value'] ?? '');
+                        $safeFactUrl = str_starts_with(strtolower($fVal), 'http') ? \App\Support\HtmlSanitizer::safeUrl($fVal) : null;
+                      @endphp
+                      <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                        <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; letter-spacing:0.04em; color:var(--text-dim);">
+                          {{ $fact['label'] }}
+                        </th>
+                        <td style="vertical-align:top; padding:11px 0; color:#ffffff; font-weight:500; word-break:break-word;">
+                          @if($safeFactUrl)
+                            <a href="{{ $safeFactUrl }}" target="_blank" rel="noopener noreferrer" style="color:#ff8a90; text-decoration:underline;">
+                              {{ $fVal }}
+                            </a>
+                          @else
+                            {{ $fVal }}
+                          @endif
+                        </td>
+                      </tr>
+                    @endforeach
+                  @else
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                      <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Field of Practice</th>
+                      <td style="vertical-align:top; padding:11px 0; color:#ffffff; font-weight:600;">{{ $person->category ? $person->category->name : 'General' }}</td>
+                    </tr>
+                    @if($person->profession)
+                      <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                        <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Role / Work</th>
+                        <td style="vertical-align:top; padding:11px 0; color:#ffffff;">{{ $person->profession }}</td>
+                      </tr>
+                    @endif
+                    @if($person->organization)
+                      <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                        <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Affiliation</th>
+                        <td style="vertical-align:top; padding:11px 0; color:#ffffff;">{{ $person->organization }}</td>
+                      </tr>
+                    @endif
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                      <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Edition</th>
+                      <td style="vertical-align:top; padding:11px 0; color:#ffffff;">{{ $cName }}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Tier</th>
+                      <td style="vertical-align:top; padding:11px 0; color:#ff7b82; font-weight:700; text-transform:uppercase; font-size:0.78rem;">
+                        {{ $person->type === 'rising' ? 'Rising Stars' : ($person->type === 'voice' ? 'Cultural Voice' : 'Flagship Icon') }}
+                      </td>
+                    </tr>
+                  @endif
+                </tbody>
+              </table>
 
-              <dt style="font-size:0.6875rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim);">Designation / Role</dt>
-              <dd style="font-weight:600; color:var(--text-white); margin-bottom:14px;">{{ $person->profession }}</dd>
-
-              @if($person->organization)
-                <dt style="font-size:0.6875rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim);">Affiliation / Enterprise</dt>
-                <dd style="font-weight:600; color:var(--text-white); margin-bottom:14px;">{{ $person->organization }}</dd>
+              <!-- Social Links -->
+              @if($safeWebsite || $safeLinkedIn || $safeInstagram)
+                <div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:14px; margin-top:10px;">
+                  <div style="font-size:0.6875rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px;">
+                    Official References
+                  </div>
+                  <div style="display:flex; flex-direction:column; gap:8px; font-size:0.85rem; font-weight:600;">
+                    @if($safeWebsite)
+                      <a href="{{ $safeWebsite }}" target="_blank" rel="noopener noreferrer" style="color:#ffffff; text-decoration:underline;">
+                        <i class="fas fa-globe" style="margin-right:6px; color:#ff7b82;"></i> Official Website
+                      </a>
+                    @endif
+                    @if($safeLinkedIn)
+                      <a href="{{ $safeLinkedIn }}" target="_blank" rel="noopener noreferrer" style="color:#ffffff; text-decoration:underline;">
+                        <i class="fab fa-linkedin" style="margin-right:6px; color:#ff7b82;"></i> LinkedIn Verification
+                      </a>
+                    @endif
+                    @if($safeInstagram)
+                      <a href="{{ $safeInstagram }}" target="_blank" rel="noopener noreferrer" style="color:#ffffff; text-decoration:underline;">
+                        <i class="fab fa-instagram" style="margin-right:6px; color:#ff7b82;"></i> Instagram Portfolio
+                      </a>
+                    @endif
+                  </div>
+                </div>
               @endif
-
-              <dt style="font-size:0.6875rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim);">City Jurisdiction</dt>
-              <dd style="font-weight:600; color:var(--text-white); margin-bottom:14px;">{{ $cName }}</dd>
-
-              <dt style="font-size:0.6875rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim);">Archival Tier</dt>
-              <dd style="font-weight:700; color:var(--vogue-red); margin-bottom:14px; text-transform:uppercase;">
-                {{ $person->type === 'rising' ? 'Rising Stars' : 'Flagship Icon' }}
-              </dd>
-            </dl>
-
-            <!-- Social Links -->
-            @if($safeWebsite || $safeLinkedIn || $safeInstagram)
-              <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:16px; margin-top:16px;">
-                <div style="font-size:0.6875rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px;">
-                  Official References
-                </div>
-                <div style="display:flex; flex-direction:column; gap:8px; font-size:0.85rem; font-weight:600;">
-                  @if($safeWebsite)
-                    <a href="{{ $safeWebsite }}" target="_blank" rel="noopener noreferrer" style="color:#ffffff; text-decoration:underline;">
-                      <i class="fas fa-globe" style="margin-right:6px; color:var(--vogue-red);"></i> Official Website
-                    </a>
-                  @endif
-                  @if($safeLinkedIn)
-                    <a href="{{ $safeLinkedIn }}" target="_blank" rel="noopener noreferrer" style="color:#ffffff; text-decoration:underline;">
-                      <i class="fab fa-linkedin" style="margin-right:6px; color:var(--vogue-red);"></i> LinkedIn Verification
-                    </a>
-                  @endif
-                  @if($safeInstagram)
-                    <a href="{{ $safeInstagram }}" target="_blank" rel="noopener noreferrer" style="color:#ffffff; text-decoration:underline;">
-                      <i class="fab fa-instagram" style="margin-right:6px; color:var(--vogue-red);"></i> Instagram Portfolio
-                    </a>
-                  @endif
-                </div>
-              </div>
-            @endif
+            </div>
           </div>
 
           <!-- Nomination Box -->

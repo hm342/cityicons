@@ -15,7 +15,7 @@ class Person extends Model
 
     protected $fillable = [
         'name', 'slug', 'type',
-        'tagline', 'bio', 'profession', 'organization',
+        'tagline', 'bio', 'profession', 'organization', 'factsheet',
         'cover_image', 'portrait_image', 'gallery_images',
         'city_id', 'category_id',
         'year', 'month', 'edition_number',
@@ -24,6 +24,7 @@ class Person extends Model
     ];
 
     protected $casts = [
+        'factsheet'      => 'array',
         'gallery_images' => 'array',
         'is_featured'    => 'boolean',
     ];

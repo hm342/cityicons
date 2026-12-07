@@ -50,6 +50,119 @@
       </div>
     </div>
 
+    <!-- Dynamic Wikipedia-Style Profile Factsheet Builder -->
+    @php
+      $existingFacts = old('factsheet_labels')
+          ? collect(old('factsheet_labels'))->map(fn ($lbl, $i) => ['label' => $lbl, 'value' => old('factsheet_values.' . $i, '')])->values()->all()
+          : ($isEdit && is_array($person->factsheet) ? $person->factsheet : []);
+      $factPresets = ['Born', 'Education / Alma Mater', 'Known For', 'Notable Works', 'Awards & Honours', 'Years Active', 'Practice / Atelier', 'Residence'];
+    @endphp
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+        <div>
+          <h2 class="card-title" style="margin-bottom:4px;">
+            <i class="fa-solid fa-table-list" style="color:var(--primary); margin-right:8px;"></i> Profile Factsheet (Infobox Card)
+          </h2>
+          <div class="form-text" style="margin:0;">
+            Add custom sidebar facts tailored to this person (just like a Wikipedia infobox). Leave empty to use default profile summary rows.
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="addPersonFactRow('', '')">
+          <i class="fa-solid fa-plus"></i> Add Row
+        </button>
+      </div>
+
+      <input type="hidden" name="factsheet_submitted" value="1">
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px;">
+        <span style="font-size:11px; font-weight:700; color:var(--text-muted); align-self:center; margin-right:4px;">Quick Add:</span>
+        @foreach($factPresets as $preset)
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            style="font-size:11px; padding:4px 9px;"
+            onclick="addPersonFactRow('{{ $preset }}', '')"
+          >
+            + {{ $preset }}
+          </button>
+        @endforeach
+      </div>
+
+      <div id="person-factsheet-rows" style="display:flex; flex-direction:column; gap:10px;">
+        @forelse($existingFacts as $fRow)
+          <div class="person-fact-row" style="display:grid; grid-template-columns:1fr 1.6fr auto; gap:10px; align-items:center;">
+            <input type="text" name="factsheet_labels[]" value="{{ $fRow['label'] ?? '' }}" placeholder="Field Label (e.g. Known For)" class="form-control">
+            <input type="text" name="factsheet_values[]" value="{{ $fRow['value'] ?? '' }}" placeholder="Field Value (text or https://...)" class="form-control">
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="movePersonFactRow(this, -1)" title="Move Up" style="padding:6px 8px;"><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="movePersonFactRow(this, 1)" title="Move Down" style="padding:6px 8px;"><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="removePersonFactRow(this)" title="Remove Row" style="padding:6px 9px;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+        @empty
+          <div id="person-factsheet-empty" style="padding:14px; border:1px dashed var(--border-color); border-radius:6px; font-size:12px; color:var(--text-muted); text-align:center;">
+            No custom factsheet rows yet — click a Quick Add chip or <strong>Add Row</strong> to customize this person's sidebar card.
+          </div>
+        @endforelse
+      </div>
+    </div>
+
+    <script>
+      function addPersonFactRow(label, value) {
+        var container = document.getElementById('person-factsheet-rows');
+        var emptyHint = document.getElementById('person-factsheet-empty');
+        if (emptyHint) emptyHint.remove();
+
+        var row = document.createElement('div');
+        row.className = 'person-fact-row';
+        row.style.cssText = 'display:grid; grid-template-columns:1fr 1.6fr auto; gap:10px; align-items:center;';
+
+        var lInput = document.createElement('input');
+        lInput.type = 'text';
+        lInput.name = 'factsheet_labels[]';
+        lInput.value = label || '';
+        lInput.placeholder = 'Field Label (e.g. Known For)';
+        lInput.className = 'form-control';
+
+        var vInput = document.createElement('input');
+        vInput.type = 'text';
+        vInput.name = 'factsheet_values[]';
+        vInput.value = value || '';
+        vInput.placeholder = 'Field Value (text or https://...)';
+        vInput.className = 'form-control';
+
+        var actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '4px';
+        actions.innerHTML =
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="movePersonFactRow(this, -1)" title="Move Up" style="padding:6px 8px;"><i class="fa-solid fa-arrow-up"></i></button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="movePersonFactRow(this, 1)" title="Move Down" style="padding:6px 8px;"><i class="fa-solid fa-arrow-down"></i></button>' +
+          '<button type="button" class="btn btn-danger btn-sm" onclick="removePersonFactRow(this)" title="Remove Row" style="padding:6px 9px;"><i class="fa-solid fa-xmark"></i></button>';
+
+        row.appendChild(lInput);
+        row.appendChild(vInput);
+        row.appendChild(actions);
+        container.appendChild(row);
+        if (!label) { lInput.focus(); } else { vInput.focus(); }
+      }
+
+      function removePersonFactRow(btn) {
+        var row = btn.closest('.person-fact-row');
+        if (row) row.remove();
+      }
+
+      function movePersonFactRow(btn, dir) {
+        var row = btn.closest('.person-fact-row');
+        if (!row) return;
+        var parent = row.parentNode;
+        if (dir < 0 && row.previousElementSibling && row.previousElementSibling.classList.contains('person-fact-row')) {
+          parent.insertBefore(row, row.previousElementSibling);
+        } else if (dir > 0 && row.nextElementSibling && row.nextElementSibling.classList.contains('person-fact-row')) {
+          parent.insertBefore(row.nextElementSibling, row);
+        }
+      }
+    </script>
+
     <!-- Collapsible: Monthly Archive (The List) & Social Links -->
     <div class="card">
       <details {{ ($isEdit && ($person->year || $person->month || $person->website || $person->social_instagram)) ? 'open' : '' }}>

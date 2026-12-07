@@ -1755,9 +1755,16 @@ class AppDesignAndAdminControlsTest extends TestCase
         $adv->assertDontSee('Global Reach');
         $adv->assertDontSee('Monthly Visits');
 
-        // City-scoped /mumbai/advertise & footer link default
-        $this->get('/mumbai/advertise')->assertStatus(200)->assertSee('Partner With Mumbai Icons');
-        $this->get('/')->assertSee(url('/advertise'), false);
+        // National homepage & city edition show Nominate & Advertise With Us links in Drawer and Footer
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee(url('/nominate'), false)
+            ->assertSee(url('/advertise'), false);
+
+        $this->get('/mumbai')
+            ->assertStatus(200)
+            ->assertSee(url('/mumbai/nominate'), false)
+            ->assertSee(url('/mumbai/advertise'), false);
 
         // Submit Advertising inquiry (including newsletter opt-in)
         $this->post('/advertise', [

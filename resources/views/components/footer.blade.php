@@ -111,7 +111,7 @@
                 </li>
               @endforeach
               @foreach($exploreLinks as $item)
-                @if(!in_array(trim((string) $item->target, '/'), ['', 'home', 'about', 'contact'], true))
+                @if(!in_array(trim((string) $item->target, '/'), ['', 'home', 'about', 'nominate', 'advertise', 'contact'], true))
                   <li>
                     <a href="{{ $item->resolveUrl($city) }}" @if($item->open_in_new_tab) target="_blank" rel="noopener" @endif>
                       {{ $item->label }}
@@ -126,6 +126,16 @@
                     {{ $item->label }}
                   </a>
                 </li>
+              @endforeach
+              @php
+                $exploreTargets = $exploreLinks->map(fn ($i) => trim((string) $i->target, '/'))->all();
+              @endphp
+              @foreach($permanentPubLinks as $pubItem)
+                @if(!in_array($pubItem->key, $exploreTargets, true))
+                  <li>
+                    <a href="{{ $pubItem->url }}">{{ $pubItem->label }}</a>
+                  </li>
+                @endif
               @endforeach
             @endif
           </ul>

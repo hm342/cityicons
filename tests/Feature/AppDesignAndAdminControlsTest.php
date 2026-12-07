@@ -1648,4 +1648,177 @@ class AppDesignAndAdminControlsTest extends TestCase
 
         $this->assertCount(0, $liveArticle->fresh()->tags);
     }
+
+    public function test_admin_removes_city_sections_nav_and_city_auto_hides_empty_sections(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $surat = City::create(['name' => 'Surat', 'slug' => 'surat', 'state' => 'Gujarat', 'is_active' => true]);
+
+        // Admin sidebar & dashboard no longer show City Sections links
+        $dash = $this->actingAs($superAdmin)->get('/admin')->assertStatus(200);
+        $dash->assertDontSee('City Sections &amp; Nav', false);
+        $dash->assertDontSee(route('admin.city-sections.index'), false);
+
+        // City with only 1 published Rising profile shows Rising & The List, while hiding empty Featured Icons, Stories, Magazine, In City
+        Person::create([
+            'name' => 'Aarav Patel',
+            'slug' => 'aarav-patel',
+            'city_id' => $surat->id,
+            'type' => 'rising',
+            'status' => 'published',
+        ]);
+
+        $cityPage = $this->get('/surat')->assertStatus(200);
+        $cityPage->assertSee('id="sec-rising"', false);
+        $cityPage->assertSee('id="sec-the-list"', false);
+        $cityPage->assertSee('Aarav Patel');
+        $cityPage->assertDontSee('id="sec-featured-icons"', false);
+        $cityPage->assertDontSee('id="sec-stories"', false);
+        $cityPage->assertDontSee('id="sec-magazine"', false);
+        $cityPage->assertDontSee('id="sec-in-city"', false);
+        $cityPage->assertDontSee('ci-city-empty-card', false);
+    }
+
+    public function test_dynamic_editable_nomination_form_fields_and_custom_response_storage(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        \App\Models\NominationFormField::ensureDefaults();
+
+        // Add custom dropdown field via Admin Field Builder
+        $this->actingAs($superAdmin)->post('/admin/nomination-fields', [
+            'label' => 'Recognition Tier',
+            'type' => 'select',
+            'section_title' => '1. Nominee Information',
+            'options_text' => 'National Honour, Civic Award',
+            'width' => 'half',
+            'is_required' => '1',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.nomination-fields.index'));
+
+        $customField = \App\Models\NominationFormField::where('field_key', 'recognition_tier')->firstOrFail();
+
+        // Public /nominate page displays dynamic field
+        $this->get('/nominate')
+            ->assertStatus(200)
+            ->assertSee('Recognition Tier')
+            ->assertSee('National Honour');
+
+        // Submit nomination including the newly added dynamic field
+        $this->post('/nominate', [
+            'nominee_name' => 'Meera Desai',
+            'profession' => 'Textile Historian',
+            'city_connection' => 'Ahmedabad',
+            'category' => 'Heritage',
+            'about_nominee' => 'Documented 400 weaving ateliers.',
+            'achievements' => 'National Design Fellowship.',
+            'why_documented' => 'Pioneering craft preservation.',
+            'recognition_tier' => 'National Honour',
+            'nominator_name' => 'Karan Shah',
+            'email' => 'karan@example.com',
+            'phone' => '+919999999999',
+            'confirm_accurate' => '1',
+            'confirm_permission' => '1',
+            'confirm_editorial' => '1',
+            'confirm_privacy' => '1',
+        ])->assertRedirect();
+
+        $nomination = \App\Models\Nomination::where('nominee_name', 'Meera Desai')->firstOrFail();
+        $this->assertNotEmpty($nomination->custom_answers);
+        $this->assertSame('National Honour', $nomination->custom_answers[0]['value'] ?? null);
+
+        // Admin nomination review page renders custom answer
+        $this->actingAs($superAdmin)->get("/admin/nominations/{$nomination->id}")
+            ->assertStatus(200)
+            ->assertSee('Recognition Tier')
+            ->assertSee('National Honour');
+
+        // Admin hides optional achievements field and confirms /nominate hides it
+        $achField = \App\Models\NominationFormField::where('field_key', 'achievements')->firstOrFail();
+        $this->actingAs($superAdmin)->post("/admin/nomination-fields/{$achField->id}/toggle")->assertRedirect();
+        $this->get('/nominate')->assertDontSee('name="achievements"', false);
+        $this->assertFalse($achField->fresh()->is_active);
+        $this->assertSame('select', $customField->type);
+    }
+
+    public function test_advertise_with_us_without_reach_and_editable_about_contact_pages(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
+
+        // 1. Advertise page renders Forbes-style fields without any Audience Reach / stats section
+        $adv = $this->get('/advertise')->assertStatus(200);
+        $adv->assertSee('Partner With CityIcons India');
+        $adv->assertSee('name="first_name"', false);
+        $adv->assertSee('name="company"', false);
+        $adv->assertSee('name="job_title"', false);
+        $adv->assertSee('name="topic"', false);
+        $adv->assertDontSee('Global Reach');
+        $adv->assertDontSee('Monthly Visits');
+
+        // City-scoped /mumbai/advertise & footer link default
+        $this->get('/mumbai/advertise')->assertStatus(200)->assertSee('Partner With Mumbai Icons');
+        $this->get('/')->assertSee(url('/advertise'), false);
+
+        // Submit Advertising inquiry
+        $this->post('/advertise', [
+            'first_name' => 'Rohan',
+            'last_name' => 'Kapoor',
+            'email' => 'rohan@brandstudio.in',
+            'company' => 'Kapoor Heritage',
+            'job_title' => 'Brand Director',
+            'country_or_city' => 'Mumbai, India',
+            'topic' => 'Brand Storytelling & Studio',
+            'message' => 'Interested in Mumbai Edition magazine placement.',
+        ])->assertRedirect();
+
+        // 2. Admin edits About, Contact & Advertise copy via Settings
+        $this->actingAs($superAdmin)->post('/admin/settings', [
+            'site_name' => 'CITYICONS',
+            'header_subscribe_label' => 'Subscribe',
+            'nav_theme_tone' => 'black',
+            'nav_accent_color' => '#B51622',
+            'footer_subscribe_label' => 'Subscribe',
+            'footer_advertise_label' => 'Advertise with Us',
+            'about_page_title' => 'About CityIcons Editorial',
+            'about_page_dek' => 'Verified civic journalism across India.',
+            'about_mission_body' => 'Custom editorial manifesto line one.',
+            'contact_page_title' => 'Reach the CityIcons Desk',
+            'contact_response_notice' => 'Editors review notes Monday to Friday.',
+            'advertise_hero_title' => 'Partner With India Editions',
+        ])->assertRedirect();
+
+        Cache::flush();
+
+        $this->get('/about')
+            ->assertStatus(200)
+            ->assertSee('About CityIcons Editorial')
+            ->assertSee('Custom editorial manifesto line one.');
+
+        $this->get('/contact')
+            ->assertStatus(200)
+            ->assertSee('Reach the CityIcons Desk')
+            ->assertSee('Editors review notes Monday to Friday.')
+            ->assertSee('name="message"', false);
+
+        $this->get('/advertise')
+            ->assertStatus(200)
+            ->assertSee('Partner With India Editions');
+
+        // 3. Submit Contact inquiry & verify both inquiries in Admin Inbox
+        $this->post('/contact', [
+            'first_name' => 'Ananya',
+            'last_name' => 'Sen',
+            'email' => 'ananya@example.com',
+            'topic' => 'Editorial Pitch & Story Submission',
+            'message' => 'Architectural conservation feature pitch.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('inquiries', ['type' => 'advertise', 'email' => 'rohan@brandstudio.in']);
+        $this->assertDatabaseHas('inquiries', ['type' => 'contact', 'email' => 'ananya@example.com']);
+
+        $this->actingAs($superAdmin)->get('/admin/inquiries')
+            ->assertStatus(200)
+            ->assertSee('Kapoor Heritage')
+            ->assertSee('Ananya Sen');
+    }
 }

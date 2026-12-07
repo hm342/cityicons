@@ -374,44 +374,43 @@ document.addEventListener('DOMContentLoaded', () => {
     startTimer();
   }
 
-  // ── 6. SMART STICKY CITY HEADER ───────────────────────────────
+  // ── 6. ALWAYS-VISIBLE SHRINKING STICKY HEADER ─────────────────
+  const masterHeaders = document.querySelectorAll('.site-master-header');
   const rmHeaders = document.querySelectorAll('.rm-header-overlay, .rm-subpage-header');
-  if (rmHeaders.length > 0) {
-    let lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
-    let scrollDelta = 0;
-    const scrollThreshold = 64;
+  if (masterHeaders.length > 0 || rmHeaders.length > 0) {
+    let isCompact = false;
+    let headerTicking = false;
 
-    window.addEventListener('scroll', () => {
+    const applyStickyHeaderState = () => {
+      headerTicking = false;
       const currentScrollY = Math.max(0, window.pageYOffset || document.documentElement.scrollTop);
-      const isDown = currentScrollY > lastScrollY;
 
-      rmHeaders.forEach((header) => {
-        if (currentScrollY > 48) {
-          header.classList.add('is-sticky');
-        } else {
-          header.classList.remove('is-sticky', 'sticky-nav-hidden', 'sticky-nav-visible');
-        }
+      // Hysteresis (56px enter / 16px exit) prevents threshold flicker when sticky header height compacts
+      if (!isCompact && currentScrollY > 56) {
+        isCompact = true;
+      } else if (isCompact && currentScrollY < 16) {
+        isCompact = false;
+      }
 
-        if (currentScrollY > 180) {
-          if (isDown) {
-            scrollDelta = 0;
-            header.classList.add('sticky-nav-hidden');
-            header.classList.remove('sticky-nav-visible');
-          } else {
-            scrollDelta += (lastScrollY - currentScrollY);
-            if (scrollDelta > scrollThreshold) {
-              header.classList.remove('sticky-nav-hidden');
-              header.classList.add('sticky-nav-visible');
-            }
-          }
-        } else {
-          scrollDelta = 0;
-          header.classList.remove('sticky-nav-hidden', 'sticky-nav-visible');
-        }
+      masterHeaders.forEach((header) => {
+        header.classList.toggle('is-scrolled', isCompact);
       });
 
-      lastScrollY = currentScrollY;
+      rmHeaders.forEach((header) => {
+        header.classList.toggle('is-sticky', isCompact);
+        header.classList.remove('sticky-nav-hidden');
+        header.classList.add('sticky-nav-visible');
+      });
+    };
+
+    window.addEventListener('scroll', () => {
+      if (!headerTicking) {
+        headerTicking = true;
+        window.requestAnimationFrame(applyStickyHeaderState);
+      }
     }, { passive: true });
+
+    applyStickyHeaderState();
   }
 
   // ── 7. FLOATING BACK-TO-TOP BUTTON ────────────────────────────

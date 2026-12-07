@@ -1792,17 +1792,27 @@ class AppDesignAndAdminControlsTest extends TestCase
         $this->get('/about')
             ->assertStatus(200)
             ->assertSee('About CityIcons Editorial')
-            ->assertSee('Custom editorial manifesto line one.');
+            ->assertSee('Custom editorial manifesto line one.')
+            ->assertSee('Plus+Jakarta+Sans', false)
+            ->assertSee('family=Lora', false)
+            ->assertDontSee('Bodoni+Moda', false)
+            ->assertDontSee('Cormorant+Garamond', false)
+            ->assertDontSee('Caveat', false)
+            ->assertSee('var(--font-main)', false)
+            ->assertSee('var(--font-quote)', false);
 
         $this->get('/contact')
             ->assertStatus(200)
             ->assertSee('Reach the CityIcons Desk')
             ->assertSee('Editors review notes Monday to Friday.')
-            ->assertSee('name="message"', false);
+            ->assertSee('name="message"', false)
+            ->assertSee('var(--font-main)', false);
 
         $this->get('/advertise')
             ->assertStatus(200)
-            ->assertSee('Partner With India Editions');
+            ->assertSee('Partner With India Editions')
+            ->assertSee('var(--font-main)', false)
+            ->assertSee('var(--font-quote)', false);
 
         // 3. Submit Contact inquiry & verify both inquiries in Admin Inbox
         $this->post('/contact', [

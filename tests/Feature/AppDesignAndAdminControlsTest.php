@@ -2019,6 +2019,17 @@ class AppDesignAndAdminControlsTest extends TestCase
             ->assertRedirect($kit->resolvedDownloadUrl());
         $this->assertSame(1, $kit->fresh()->downloads_count);
 
+        // Admin upload form & index enforce local device uploads (no URL file fields)
+        $this->actingAs($superAdmin)->get('/admin/media-kits/create')
+            ->assertStatus(200)
+            ->assertSee('Choose PDF File from Device')
+            ->assertSee('Choose Image File from Device')
+            ->assertDontSee('name="pdf_url"', false);
+
+        $this->actingAs($superAdmin)->get('/admin/settings')
+            ->assertStatus(200)
+            ->assertDontSee('advertise_media_kit_url', false);
+
         // Admin index renders uploaded Media Kit cleanly and toggle pauses it
         $this->actingAs($superAdmin)->get('/admin/media-kits')
             ->assertStatus(200)

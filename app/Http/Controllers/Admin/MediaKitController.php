@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\MediaKit;
-use App\Support\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -38,7 +37,6 @@ class MediaKitController extends Controller
         $validated['sort_order'] = (int) ($validated['sort_order'] ?? 0);
 
         $validated = array_merge($validated, $this->handleMedia($request));
-        unset($validated['pdf_url']);
 
         MediaKit::create($validated);
 
@@ -67,7 +65,6 @@ class MediaKitController extends Controller
         $validated['sort_order'] = (int) ($validated['sort_order'] ?? 0);
 
         $validated = array_merge($validated, $this->handleMedia($request, $kit));
-        unset($validated['pdf_url']);
 
         $kit->update($validated);
 
@@ -107,7 +104,6 @@ class MediaKitController extends Controller
             'button_label' => ['nullable', 'string', 'max:60'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
             'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
-            'pdf_url' => ['nullable', 'string', 'max:500'],
             'cover_image_file' => ['nullable', 'image', 'max:5120'],
         ]);
     }
@@ -131,8 +127,6 @@ class MediaKitController extends Controller
             $media['pdf_path'] = '/storage/' . $request->file('pdf_file')->store('media-kits', 'public');
         } elseif ($request->boolean('remove_pdf_file')) {
             $media['pdf_path'] = null;
-        } elseif ($request->filled('pdf_url')) {
-            $media['pdf_path'] = HtmlSanitizer::safeUrl($request->input('pdf_url')) ?? ($existing?->pdf_path);
         } elseif ($existing) {
             $media['pdf_path'] = $existing->pdf_path;
         }

@@ -89,7 +89,6 @@ class SettingController extends Controller
             'advertise_hero_title' => ['nullable', 'string', 'max:180'],
             'advertise_hero_dek' => ['nullable', 'string', 'max:600'],
             'advertise_kit_intro' => ['nullable', 'string', 'max:1000'],
-            'advertise_media_kit_url' => ['nullable', 'string', 'max:255'],
             'instagram_url' => ['nullable', 'url', 'max:255'],
             'facebook_url' => ['nullable', 'url', 'max:255'],
             'linkedin_url' => ['nullable', 'url', 'max:255'],
@@ -142,7 +141,7 @@ class SettingController extends Controller
             'about_process_heading', 'about_process_body',
             'contact_page_title', 'contact_page_dek', 'contact_editorial_note',
             'contact_advertise_note', 'contact_response_notice', 'contact_office_address',
-            'advertise_hero_title', 'advertise_hero_dek', 'advertise_kit_intro', 'advertise_media_kit_url',
+            'advertise_hero_title', 'advertise_hero_dek', 'advertise_kit_intro',
             'instagram_url', 'facebook_url', 'linkedin_url', 'twitter_url', 'threads_url', 'pinterest_url',
             'google_analytics_id', 'home_cities_limit',
         ];
@@ -167,9 +166,6 @@ class SettingController extends Controller
 
         if (isset($validated['footer_advertise_url']) && trim((string) $validated['footer_advertise_url']) !== '') {
             $validated['footer_advertise_url'] = HtmlSanitizer::safeUrl($validated['footer_advertise_url']) ?? '/advertise';
-        }
-        if (isset($validated['advertise_media_kit_url']) && trim((string) $validated['advertise_media_kit_url']) !== '') {
-            $validated['advertise_media_kit_url'] = HtmlSanitizer::safeUrl($validated['advertise_media_kit_url']) ?? '';
         }
 
         foreach ($textKeys as $key) {

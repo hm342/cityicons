@@ -30,7 +30,7 @@
       <div class="form-text" style="margin-bottom:18px;">Upload the downloadable PDF deck and the cover/spread showcase image displayed on the right side.</div>
 
       <div class="admin-grid-2">
-        <div>
+        <div class="form-group admin-upload-box" style="margin-bottom:0;" data-upload-wrapper>
           <label class="form-label" for="pdf_file">Media Kit PDF File (max 50 MB)</label>
           @if($isEdit && $kit->hasDownloadFile())
             <div style="margin-bottom:10px; padding:10px 12px; background:#f8fafc; border:1px solid var(--border-color); border-radius:6px; font-size:12px;">
@@ -40,14 +40,28 @@
                 </a>
               </div>
               <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#991b1b;">
-                <input type="checkbox" name="remove_pdf_file" value="1">
+                <input type="checkbox" name="remove_pdf_file" value="1" style="accent-color:#dc2626;">
                 <span>Remove existing PDF</span>
               </label>
             </div>
           @endif
-          <input type="file" id="pdf_file" name="pdf_file" accept="application/pdf,.pdf" class="form-control" style="padding:8px;">
-          <div class="form-text" style="margin-top:8px;">Or enter an external PDF URL:</div>
-          <input type="text" id="pdf_url" name="pdf_url" value="{{ old('pdf_url', ($isEdit && $kit->hasDownloadFile()) ? $kit->pdf_path : '') }}" class="form-control" placeholder="/storage/media-kits/... or https://...">
+
+          <label
+            for="pdf_file"
+            style="display:flex; align-items:center; justify-content:center; gap:10px; padding:14px 16px; border:2px dashed #cfd4e2; border-radius:10px; background:#fafbfd; cursor:pointer; font-size:13px; font-weight:600; color:var(--text-dark); transition:all 0.15s;"
+          >
+            <i class="fa-solid fa-file-pdf" style="color:var(--primary); font-size:16px;"></i>
+            <span data-upload-filename>{{ ($isEdit && $kit->hasDownloadFile()) ? 'Choose New Local PDF File' : 'Choose PDF File from Device' }}</span>
+          </label>
+          <input
+            type="file"
+            id="pdf_file"
+            name="pdf_file"
+            accept="application/pdf,.pdf"
+            data-local-upload
+            style="display:none;"
+          >
+          <div class="form-text" style="margin-top:6px;">Upload a PDF file directly from your computer (max 50 MB).</div>
         </div>
 
         <div>

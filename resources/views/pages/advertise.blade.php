@@ -17,7 +17,9 @@
   $advIntro = !empty($siteSettings['advertise_kit_intro'])
       ? $siteSettings['advertise_kit_intro']
       : 'Discover how bespoke storytelling, quarterly print & digital magazine placements, and curated city gatherings can elevate your brand with editorial integrity.';
-  $kitUrl = !empty($siteSettings['advertise_media_kit_url']) ? \App\Support\HtmlSanitizer::safeUrl($siteSettings['advertise_media_kit_url']) : null;
+  $primaryDownloadKit = isset($mediaKits)
+      ? $mediaKits->first(fn ($k) => $k instanceof \App\Models\MediaKit && $k->hasDownloadFile())
+      : null;
   $disclosureText = !empty($siteSettings['disclosure_text'])
       ? $siteSettings['disclosure_text']
       : 'Commercial partnerships are clearly distinguished from independent editorial journalism. Partnership sponsorship never influences CityIcons Icon or Rising selection.';
@@ -64,8 +66,8 @@
             <a href="#advertise-inquiry-form" class="vogue-btn-red" style="padding:14px 28px; border-radius:3px;">
               Get In Touch
             </a>
-            @if($kitUrl)
-              <a href="{{ $kitUrl }}" target="_blank" rel="noopener noreferrer" class="vogue-btn-outline" style="padding:13px 24px; border-radius:3px;">
+            @if($primaryDownloadKit)
+              <a href="{{ route('media-kit.download', $primaryDownloadKit->id) }}" target="_blank" rel="noopener noreferrer" class="vogue-btn-outline" style="padding:13px 24px; border-radius:3px;">
                 Download Media Kit
               </a>
             @endif
@@ -99,10 +101,10 @@
                     'id' => null,
                     'title' => '2026 CityIcons Media Kit',
                     'description' => "Explore CityIcons' flagship city portfolios, editorial franchises, print & digital launches, and key commercial opportunities—all in one place.",
-                    'button_label' => $kitUrl ? 'Download Now' : 'Request Now',
-                    'fallback_url' => $kitUrl ?: '#advertise-inquiry-form',
+                    'button_label' => 'Download Now',
+                    'fallback_url' => '#advertise-inquiry-form',
                     'cover_url' => asset('samples/media-kits/all-india-kit-cover.jpg'),
-                    'has_pdf' => (bool) $kitUrl,
+                    'has_pdf' => false,
                 ],
                 (object) [
                     'id' => null,
@@ -134,9 +136,9 @@
               $hasPdf = $isModel ? $kit->hasDownloadFile() : (bool) ($kit->has_pdf ?? false);
               $coverSrc = $isModel ? $kit->resolvedCoverUrl() : ($kit->cover_url ?? null);
               $href = $isModel
-                  ? ($hasPdf ? route('media-kit.download', $kit->id) : ($idx === 0 && $kitUrl ? $kitUrl : '#advertise-inquiry-form'))
+                  ? ($hasPdf ? route('media-kit.download', $kit->id) : '#advertise-inquiry-form')
                   : ($kit->fallback_url ?? '#advertise-inquiry-form');
-              $openBlank = $isModel ? ($hasPdf || ($idx === 0 && !empty($kitUrl))) : $hasPdf;
+              $openBlank = $hasPdf;
               $btnText = $kit->button_label ?: 'Download Now';
             @endphp
 

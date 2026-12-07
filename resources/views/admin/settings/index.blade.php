@@ -468,15 +468,9 @@
               <i class="fa-solid fa-file-pdf"></i> Manage Media Kit PDFs &amp; Covers &rarr;
             </a>
           </h3>
-          <div class="admin-grid-2">
-            <div class="form-group">
-              <label class="form-label" for="advertise_hero_title">Advertise Page Headline</label>
-              <input type="text" id="advertise_hero_title" name="advertise_hero_title" value="{{ old('advertise_hero_title', $settings['advertise_hero_title'] ?? 'Partner With CityIcons India') }}" class="form-control">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="advertise_media_kit_url">Media Kit PDF / Download URL (Optional)</label>
-              <input type="text" id="advertise_media_kit_url" name="advertise_media_kit_url" value="{{ old('advertise_media_kit_url', $settings['advertise_media_kit_url'] ?? '') }}" placeholder="https://... or /storage/..." class="form-control">
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="advertise_hero_title">Advertise Page Headline</label>
+            <input type="text" id="advertise_hero_title" name="advertise_hero_title" value="{{ old('advertise_hero_title', $settings['advertise_hero_title'] ?? 'Partner With CityIcons India') }}" class="form-control">
           </div>
 
           <div class="form-group">

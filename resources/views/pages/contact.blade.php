@@ -41,7 +41,7 @@
     <x-city-header :city="$city" active="contact" />
   @endif
 
-  <main style="padding: 40px 0 88px;">
+  <div style="padding: 40px 0 88px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       <div class="{{ $isCity ? 'rm-page-header' : 'editorial-page-header' }}">
@@ -76,10 +76,10 @@
       <div class="editorial-split-2col" style="margin-top:8px;">
         <!-- Interactive Contact Form -->
         <div class="editorial-light-card">
-          <h2 style="font-family:var(--font-didot); font-size:1.7rem; font-weight:500; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+          <h2 style="font-family:var(--font-main); font-size:1.6rem; font-weight:700; letter-spacing:-0.02em; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
             Send a Message
           </h2>
-          <p style="font-size:0.9rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; line-height:1.6; margin:0 0 22px;">
+          <p style="font-size:0.94rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; line-height:1.65; margin:0 0 22px;">
             Write directly to our editorial desk. Inquiries are logged and reviewed cleanly by our city editors.
           </p>
 
@@ -138,10 +138,10 @@
             <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:6px;">
               Editorial Inquiries
             </span>
-            <h3 style="font-family:var(--font-didot); font-size:1.3rem; font-weight:500; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+            <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
               General &amp; Story Desk
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 10px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 10px;">
               {{ $editorialNote }}
             </p>
             <a href="mailto:{{ $contactEmail }}" style="font-size:0.95rem; font-weight:700; text-decoration:underline;">
@@ -153,10 +153,10 @@
             <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin-bottom:6px;">
               Commercial &amp; Partnerships
             </span>
-            <h3 style="font-family:var(--font-didot); font-size:1.3rem; font-weight:500; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+            <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
               Advertise With Us
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 12px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 12px;">
               {{ $advertiseNote }}
             </p>
             <div style="display:flex; flex-direction:column; gap:8px;">
@@ -173,10 +173,10 @@
             <h4 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
               Response Window
             </h4>
-            <p style="font-size:0.86rem; line-height:1.65; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin:0 0 10px;">
+            <p style="font-size:0.9rem; line-height:1.68; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin:0 0 10px;">
               {{ $responseNotice }}
             </p>
-            <div style="font-size:0.8rem; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }};">
+            <div style="font-size:0.82rem; font-weight:600; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }};">
               {{ $officeAddress }}
             </div>
           </div>
@@ -184,6 +184,6 @@
       </div>
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

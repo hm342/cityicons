@@ -30,7 +30,7 @@
     <x-city-header :city="$city" active="about" />
   @endif
 
-  <main style="padding: 40px 0 88px;">
+  <div style="padding: 40px 0 88px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       <div class="{{ $isCity ? 'rm-page-header' : 'editorial-page-header' }}">
@@ -48,23 +48,23 @@
       <div class="editorial-split-2col" style="margin-top: 12px;">
         <!-- Main Narrative Column (Unboxed Editorial Prose) -->
         <article style="border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-ink)' }}; padding-top:28px;">
-          <h2 style="font-family:var(--font-didot); font-size:clamp(1.6rem, 2.8vw, 2.1rem); font-weight:500; margin:0 0 20px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+          <h2 style="font-family:var(--font-main); font-size:clamp(1.5rem, 2.5vw, 1.95rem); font-weight:700; letter-spacing:-0.02em; margin:0 0 20px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
             {{ $missionHeading }}
           </h2>
 
-          <div style="font-size:1.05rem; line-height:1.82; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-ink)' }}; display:flex; flex-direction:column; gap:18px;">
+          <div style="font-size:1.02rem; line-height:1.82; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-ink)' }}; display:flex; flex-direction:column; gap:18px;">
             @foreach($paragraphs as $para)
               <p style="margin:0;">{{ $para }}</p>
             @endforeach
           </div>
 
           <div style="margin-top:36px; padding-top:28px; border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
-            <h3 style="font-family:var(--font-didot); font-size:1.4rem; font-weight:500; margin:0 0 12px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 14px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
               {{ $principlesHeading }}
             </h3>
-            <p style="font-size:0.98rem; line-height:1.75; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin:0;">
-              {{ $principlesBody }}
-            </p>
+            <blockquote style="font-family:var(--font-quote); font-style:italic; font-size:clamp(1.1rem, 1.5vw, 1.28rem); line-height:1.72; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-ink)' }}; border-left:2px solid var(--vogue-red); padding-left:18px; margin:0;">
+              “{{ $principlesBody }}”
+            </blockquote>
           </div>
         </article>
 
@@ -74,10 +74,10 @@
             <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
               Editorial Submissions
             </span>
-            <h3 style="font-family:var(--font-didot); font-size:1.35rem; font-weight:500; margin:0 0 10px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+            <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 10px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
               Recommend a Story
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 16px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 16px;">
               Know a creator, entrepreneur, artisan, or civic leader worth documenting? Submit a nomination directly for editorial verification.
             </p>
             <a href="{{ $nominateUrl }}" class="vogue-btn-red" style="display:inline-flex;">
@@ -89,7 +89,7 @@
             <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin-bottom:8px;">
               Partnerships &amp; Editorial Desk
             </span>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 12px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 12px;">
               General &amp; story correspondence: <a href="mailto:{{ $contactEmail }}" style="font-weight:700; text-decoration:underline;">{{ $contactEmail }}</a>
             </p>
             <div style="display:flex; gap:18px; flex-wrap:wrap; font-size:0.8rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">
@@ -101,6 +101,6 @@
       </div>
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

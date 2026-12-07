@@ -44,17 +44,17 @@
     <x-city-header :city="$city" active="advertise" />
   @endif
 
-  <main style="padding: 40px 0 88px;">
+  <div style="padding: 40px 0 88px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       <!-- Editorial Hero -->
       <section style="padding: 16px 0 48px; border-bottom: 1px solid {{ $borderColor }}; margin-bottom: 52px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:24px;">
           <div style="max-width:740px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:12px;">
+            <span style="display:block; font-size:0.74rem; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:12px;">
               Media Kit &amp; Brand Partnerships
             </span>
-            <h1 style="font-family:var(--font-didot); font-size:clamp(2.2rem, 4.4vw, 3.35rem); font-weight:500; letter-spacing:-0.025em; line-height:1.12; color:{{ $inkColor }}; margin:0 0 18px;">
+            <h1 style="font-family:var(--font-main); font-size:clamp(2.1rem, 4vw, 3.15rem); font-weight:700; letter-spacing:-0.028em; line-height:1.14; color:{{ $inkColor }}; margin:0 0 16px;">
               {{ $advHeadline }}
             </h1>
             <p style="font-size:1.05rem; line-height:1.68; color:{{ $mutedColor }}; margin:0;">
@@ -95,7 +95,7 @@
       <!-- Media Kit Offerings (Open Unboxed Hairline Layout) -->
       <section style="margin-bottom:56px; padding-bottom:48px; border-bottom:1px solid {{ $borderColor }};">
         <div style="max-width:720px; margin-bottom:32px;">
-          <h2 style="font-family:var(--font-didot); font-size:clamp(1.65rem, 2.8vw, 2.2rem); font-weight:500; color:{{ $inkColor }}; margin:0 0 10px;">
+          <h2 style="font-family:var(--font-main); font-size:clamp(1.55rem, 2.6vw, 2.05rem); font-weight:700; letter-spacing:-0.02em; color:{{ $inkColor }}; margin:0 0 10px;">
             CityIcons Media Kit
           </h2>
           <p style="font-size:0.98rem; line-height:1.68; color:{{ $mutedColor }}; margin:0;">
@@ -105,37 +105,37 @@
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:32px;">
           <div style="border-top:1px solid {{ $inkColor }}; padding-top:20px;">
-            <span style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
+            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
               National &amp; Network Kit
             </span>
-            <h3 style="font-family:var(--font-didot); font-size:1.35rem; font-weight:500; color:{{ $inkColor }}; margin:0 0 10px;">
+            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; color:{{ $inkColor }}; margin:0 0 10px;">
               All-India Edition Media Kit
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $mutedColor }}; margin:0 0 18px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 18px;">
               Explore CityIcons’ flagship city portfolios, seasonal category guides, print &amp; digital magazine opportunities, and bespoke brand studio formats.
             </p>
             @if($kitUrl)
-              <a href="{{ $kitUrl }}" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
+              <a href="{{ $kitUrl }}" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
                 Download Media Kit &rarr;
               </a>
             @else
-              <a href="#advertise-inquiry-form" style="font-size:0.8rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
+              <a href="#advertise-inquiry-form" style="font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
                 Request Media Kit &rarr;
               </a>
             @endif
           </div>
 
           <div style="border-top:1px solid {{ $inkColor }}; padding-top:20px;">
-            <span style="display:block; font-size:0.7rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
+            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
               City Editions &amp; Salons
             </span>
-            <h3 style="font-family:var(--font-didot); font-size:1.35rem; font-weight:500; color:{{ $inkColor }}; margin:0 0 10px;">
+            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; color:{{ $inkColor }}; margin:0 0 10px;">
               {{ $isCity ? "{$cName} Local Collaborations" : 'Regional City Collaborations' }}
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $mutedColor }}; margin:0 0 18px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 18px;">
               Dedicated schedules for local heritage partners, hospitality ateliers, cultural institutions, and quarterly city magazine issues.
             </p>
-            <a href="{{ $brandsUrl }}" style="font-size:0.8rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
+            <a href="{{ $brandsUrl }}" style="font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline; color:{{ $inkColor }};">
               View Featured Brands &rarr;
             </a>
           </div>
@@ -144,34 +144,34 @@
 
       <!-- Partnership Formats (Forbes Editorial Calendars Pattern) -->
       <section style="margin-bottom:56px; padding-bottom:48px; border-bottom:1px solid {{ $borderColor }};">
-        <h2 style="font-family:var(--font-didot); font-size:clamp(1.65rem, 2.8vw, 2.2rem); font-weight:500; color:{{ $inkColor }}; margin:0 0 28px;">
+        <h2 style="font-family:var(--font-main); font-size:clamp(1.55rem, 2.6vw, 2.05rem); font-weight:700; letter-spacing:-0.02em; color:{{ $inkColor }}; margin:0 0 28px;">
           Partnership Opportunities
         </h2>
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:28px;">
           <div style="border-top:1px solid {{ $borderColor }}; padding-top:18px;">
-            <h3 style="font-family:var(--font-didot); font-size:1.25rem; font-weight:500; color:{{ $inkColor }}; margin:0 0 8px;">
+            <h3 style="font-family:var(--font-main); font-size:1.15rem; font-weight:700; letter-spacing:-0.01em; color:{{ $inkColor }}; margin:0 0 8px;">
               Brand Storytelling Studio
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $mutedColor }}; margin:0;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0;">
               Long-form documented brand chronicles, founder profiles, and craft photo-essays labeled transparently as Commercial Features.
             </p>
           </div>
 
           <div style="border-top:1px solid {{ $borderColor }}; padding-top:18px;">
-            <h3 style="font-family:var(--font-didot); font-size:1.25rem; font-weight:500; color:{{ $inkColor }}; margin:0 0 8px;">
+            <h3 style="font-family:var(--font-main); font-size:1.15rem; font-weight:700; letter-spacing:-0.01em; color:{{ $inkColor }}; margin:0 0 8px;">
               CityIcons Magazine
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $mutedColor }}; margin:0;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0;">
               Full-page, spread, and quarterly collector issue integrations across our interactive digital flipbooks and print runs.
             </p>
           </div>
 
           <div style="border-top:1px solid {{ $borderColor }}; padding-top:18px;">
-            <h3 style="font-family:var(--font-didot); font-size:1.25rem; font-weight:500; color:{{ $inkColor }}; margin:0 0 8px;">
+            <h3 style="font-family:var(--font-main); font-size:1.15rem; font-weight:700; letter-spacing:-0.01em; color:{{ $inkColor }}; margin:0 0 8px;">
               City Salons &amp; Gatherings
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $mutedColor }}; margin:0;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0;">
               Co-hosted cultural dinners, design walkthroughs, and local patron conversations across active CityIcons chapters.
             </p>
           </div>
@@ -181,10 +181,10 @@
       <!-- Get In Touch Commercial Form + Desk Info -->
       <section id="advertise-inquiry-form" class="editorial-split-2col">
         <div class="editorial-light-card">
-          <h2 style="font-family:var(--font-didot); font-size:1.8rem; font-weight:500; color:{{ $inkColor }}; margin:0 0 8px;">
+          <h2 style="font-family:var(--font-main); font-size:1.65rem; font-weight:700; letter-spacing:-0.02em; color:{{ $inkColor }}; margin:0 0 8px;">
             Get in Touch
           </h2>
-          <p style="font-size:0.92rem; line-height:1.6; color:{{ $mutedColor }}; margin:0 0 24px;">
+          <p style="font-size:0.94rem; line-height:1.65; color:{{ $mutedColor }}; margin:0 0 24px;">
             Share your objectives and preferred format below. A member of the CityIcons Commercial Desk will reply promptly.
           </p>
 
@@ -250,7 +250,7 @@
               <textarea id="adv_message" name="message" rows="4" required class="editorial-form-textarea" placeholder="Tell us about your brand campaign, target city editions, or timeline...">{{ old('message') }}</textarea>
             </div>
 
-            <label style="display:flex; align-items:flex-start; gap:10px; font-size:0.84rem; line-height:1.55; color:{{ $mutedColor }}; margin-bottom:22px; cursor:pointer;">
+            <label style="display:flex; align-items:flex-start; gap:10px; font-size:0.86rem; line-height:1.55; color:{{ $mutedColor }}; margin-bottom:22px; cursor:pointer;">
               <input type="checkbox" name="opt_in_updates" value="1" {{ old('opt_in_updates') ? 'checked' : '' }} style="margin-top:3px;">
               <span>
                 I would like to receive editorial updates and partnership opportunities from CityIcons. See our <a href="{{ $privacyUrl }}" target="_blank" style="text-decoration:underline; font-weight:600;">Privacy Policy</a>.
@@ -265,10 +265,10 @@
 
         <aside style="display:flex; flex-direction:column; gap:24px;">
           <div class="editorial-light-panel">
-            <h3 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; margin:0 0 12px;">
+            <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 12px; color:{{ $inkColor }};">
               Direct Sales &amp; Partnerships Desk
             </h3>
-            <p style="font-size:0.9rem; line-height:1.65; color:{{ $mutedColor }}; margin:0 0 12px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 12px;">
               Prefer to write directly to our partnerships leadership? Reach us by email for rate cards, sponsorship calendars, or custom collaborations:
             </p>
             <a href="mailto:{{ $advertiseEmail }}" style="font-size:0.98rem; font-weight:700; text-decoration:underline; color:var(--vogue-red);">
@@ -280,14 +280,14 @@
             <h4 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 10px;">
               Editorial Independence Policy
             </h4>
-            <p style="font-size:0.88rem; line-height:1.65; color:{{ $mutedColor }}; margin:0;">
-              {{ $disclosureText }}
-            </p>
+            <blockquote style="font-family:var(--font-quote); font-style:italic; font-size:1.05rem; line-height:1.68; color:{{ $mutedColor }}; border-left:2px solid var(--vogue-red); padding-left:14px; margin:0;">
+              “{{ $disclosureText }}”
+            </blockquote>
           </div>
         </aside>
       </section>
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

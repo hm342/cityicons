@@ -24,6 +24,8 @@
   $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
   $advertiseEmail = !empty($siteSettings['advertise_email']) ? $siteSettings['advertise_email'] : 'advertise@cityicons.in';
   $advertiseUrl = $isCity ? url('/' . $cSlug . '/advertise') : url('/advertise');
+  $nominateUrl = $isCity ? url('/' . $cSlug . '/nominate') : url('/nominate');
+  $correctionsUrl = $isCity ? url('/' . $cSlug . '/policies/corrections') : url('/policies/corrections');
 
   $contactTopics = [
       'Editorial Pitch & Story Submission',
@@ -33,6 +35,10 @@
       'Commercial & Brand Inquiry',
       'General Feedback',
   ];
+
+  $inkColor = $isCity ? '#ffffff' : 'var(--vogue-ink)';
+  $mutedColor = $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)';
+  $borderColor = $isCity ? 'var(--border-dark)' : 'var(--vogue-border)';
 @endphp
 
 <x-layouts.app :title="$contactTitle . ' · CITYICONS'" active="contact" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
@@ -45,13 +51,17 @@
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       <div class="{{ $isCity ? 'rm-page-header' : 'editorial-page-header' }}">
-        @if(!$isCity)
-          <div class="editorial-page-header__top" style="justify-content:flex-end;">
+        <div class="editorial-page-header__top" style="justify-content:flex-end;">
+          @if($isCity)
+            <a href="{{ url('/' . $cSlug) }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline; color:var(--text-muted);">
+              &larr; Back to {{ $cName }} Edition
+            </a>
+          @else
             <a href="{{ url('/') }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; text-decoration:underline;">
               &larr; Back to All-India Home
             </a>
-          </div>
-        @endif
+          @endif
+        </div>
         <h1 class="{{ $isCity ? 'rm-page-header-title' : 'editorial-page-header__title' }}">{{ $contactTitle }}</h1>
         <p class="{{ $isCity ? 'rm-page-header-desc' : 'editorial-page-header__dek' }}">{{ $contactDek }}</p>
       </div>
@@ -73,13 +83,17 @@
         </div>
       @endif
 
+      <!-- Unified Unboxed Architectural Split Layout (Zero Mismatched Card Box) -->
       <div class="editorial-split-2col" style="margin-top:8px;">
-        <!-- Interactive Contact Form -->
-        <div class="editorial-light-card">
-          <h2 style="font-family:var(--font-main); font-size:1.6rem; font-weight:700; letter-spacing:-0.02em; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+        <!-- Left Column: Open Architectural Contact Form -->
+        <section style="border-top:2px solid {{ $inkColor }}; padding-top:24px;">
+          <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:8px;">
+            Direct Correspondence
+          </span>
+          <h2 style="font-family:var(--font-main); font-size:1.65rem; font-weight:700; letter-spacing:-0.02em; margin:0 0 8px; color:{{ $inkColor }};">
             Send a Message
           </h2>
-          <p style="font-size:0.94rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; line-height:1.65; margin:0 0 22px;">
+          <p style="font-size:0.95rem; color:{{ $mutedColor }}; line-height:1.65; margin:0 0 28px;">
             Write directly to our editorial desk. Inquiries are logged and reviewed cleanly by our city editors.
           </p>
 
@@ -92,26 +106,28 @@
             <div class="editorial-form-2col">
               <div>
                 <label class="editorial-form-label" for="ct_first_name">First Name *</label>
-                <input id="ct_first_name" type="text" name="first_name" value="{{ old('first_name') }}" required class="editorial-form-input" placeholder="Your first name">
+                <input id="ct_first_name" type="text" name="first_name" autocomplete="given-name" value="{{ old('first_name') }}" required class="editorial-form-input" placeholder="Your first name">
+                @error('first_name') <div style="color:var(--vogue-red); font-size:0.78rem; margin-top:4px;">{{ $message }}</div> @enderror
               </div>
               <div>
                 <label class="editorial-form-label" for="ct_last_name">Last Name</label>
-                <input id="ct_last_name" type="text" name="last_name" value="{{ old('last_name') }}" class="editorial-form-input" placeholder="Your last name">
+                <input id="ct_last_name" type="text" name="last_name" autocomplete="family-name" value="{{ old('last_name') }}" class="editorial-form-input" placeholder="Your last name">
               </div>
             </div>
 
             <div class="editorial-form-2col">
               <div>
                 <label class="editorial-form-label" for="ct_email">Email Address *</label>
-                <input id="ct_email" type="email" name="email" value="{{ old('email') }}" required class="editorial-form-input" placeholder="you@example.com">
+                <input id="ct_email" type="email" name="email" autocomplete="email" value="{{ old('email') }}" required class="editorial-form-input" placeholder="you@example.com">
+                @error('email') <div style="color:var(--vogue-red); font-size:0.78rem; margin-top:4px;">{{ $message }}</div> @enderror
               </div>
               <div>
                 <label class="editorial-form-label" for="ct_company">Organization (Optional)</label>
-                <input id="ct_company" type="text" name="company" value="{{ old('company') }}" class="editorial-form-input" placeholder="Publication, brand, or studio">
+                <input id="ct_company" type="text" name="company" autocomplete="organization" value="{{ old('company') }}" class="editorial-form-input" placeholder="Publication, brand, or studio">
               </div>
             </div>
 
-            <div style="margin-bottom:16px;">
+            <div style="margin-bottom:18px;">
               <label class="editorial-form-label" for="ct_topic">Subject / Inquiry Desk *</label>
               <select id="ct_topic" name="topic" required class="editorial-form-select">
                 <option value="">Select topic</option>
@@ -119,64 +135,72 @@
                   <option value="{{ $t }}" {{ old('topic') === $t ? 'selected' : '' }}>{{ $t }}</option>
                 @endforeach
               </select>
+              @error('topic') <div style="color:var(--vogue-red); font-size:0.78rem; margin-top:4px;">{{ $message }}</div> @enderror
             </div>
 
-            <div style="margin-bottom:20px;">
+            <div style="margin-bottom:24px;">
               <label class="editorial-form-label" for="ct_message">Message *</label>
               <textarea id="ct_message" name="message" rows="5" required class="editorial-form-textarea" placeholder="Share your inquiry, story context, or correction details...">{{ old('message') }}</textarea>
+              @error('message') <div style="color:var(--vogue-red); font-size:0.78rem; margin-top:4px;">{{ $message }}</div> @enderror
             </div>
 
-            <button type="submit" class="vogue-btn-red" style="width:100%; padding:15px; border-radius:4px;">
+            <button type="submit" class="vogue-btn-red" style="padding:15px 36px; border-radius:4px;">
               Send Message
             </button>
           </form>
-        </div>
+        </section>
 
-        <!-- Editorial & Commercial Desks Column (Open Unboxed Hairline Hierarchy) -->
+        <!-- Right Column: Matching Open Hairline Editorial & Commercial Desks -->
         <aside style="display:flex; flex-direction:column; gap:28px;">
-          <div style="border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-ink)' }}; padding-top:20px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:6px;">
+          <div style="border-top:2px solid {{ $inkColor }}; padding-top:24px;">
+            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--vogue-red); margin-bottom:6px;">
               Editorial Inquiries
             </span>
-            <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
               General &amp; Story Desk
             </h3>
-            <p style="font-size:0.94rem; line-height:1.68; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 10px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 12px;">
               {{ $editorialNote }}
             </p>
-            <a href="mailto:{{ $contactEmail }}" style="font-size:0.95rem; font-weight:700; text-decoration:underline;">
-              {{ $contactEmail }}
-            </a>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <a href="mailto:{{ $contactEmail }}" style="font-size:0.96rem; font-weight:700; text-decoration:underline; color:{{ $inkColor }};">
+                {{ $contactEmail }}
+              </a>
+              <div style="display:flex; gap:18px; flex-wrap:wrap; font-size:0.76rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">
+                <a href="{{ $nominateUrl }}" style="text-decoration:underline; color:{{ $inkColor }};">Submit a Nomination &rarr;</a>
+                <a href="{{ $correctionsUrl }}" style="text-decoration:underline; color:{{ $mutedColor }};">Corrections Policy &rarr;</a>
+              </div>
+            </div>
           </div>
 
-          <div style="border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-top:20px;">
-            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin-bottom:6px;">
+          <div style="border-top:1px solid {{ $borderColor }}; padding-top:22px;">
+            <span style="display:block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:{{ $mutedColor }}; margin-bottom:6px;">
               Commercial &amp; Partnerships
             </span>
-            <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
               Advertise With Us
             </h3>
-            <p style="font-size:0.94rem; line-height:1.68; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:0 0 12px;">
+            <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 12px;">
               {{ $advertiseNote }}
             </p>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <a href="mailto:{{ $advertiseEmail }}" style="font-size:0.95rem; font-weight:700; text-decoration:underline;">
+              <a href="mailto:{{ $advertiseEmail }}" style="font-size:0.96rem; font-weight:700; text-decoration:underline; color:{{ $inkColor }};">
                 {{ $advertiseEmail }}
               </a>
-              <a href="{{ $advertiseUrl }}" style="font-size:0.8rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--vogue-red); text-decoration:underline;">
+              <a href="{{ $advertiseUrl }}" style="font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--vogue-red); text-decoration:underline;">
                 Open Media Kit &amp; Partnership Form &rarr;
               </a>
             </div>
           </div>
 
-          <div style="border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-top:20px;">
-            <h4 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 8px; color:{{ $isCity ? '#fff' : 'var(--vogue-ink)' }};">
+          <div style="border-top:1px solid {{ $borderColor }}; padding-top:22px;">
+            <h4 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 8px; color:{{ $inkColor }};">
               Response Window
             </h4>
-            <p style="font-size:0.9rem; line-height:1.68; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin:0 0 10px;">
+            <p style="font-size:0.9rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 10px;">
               {{ $responseNotice }}
             </p>
-            <div style="font-size:0.82rem; font-weight:600; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }};">
+            <div style="font-size:0.82rem; font-weight:600; color:{{ $mutedColor }};">
               {{ $officeAddress }}
             </div>
           </div>

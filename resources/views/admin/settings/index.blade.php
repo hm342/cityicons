@@ -390,9 +390,43 @@
               <input type="text" id="about_principles_heading" name="about_principles_heading" value="{{ old('about_principles_heading', $settings['about_principles_heading'] ?? 'What Guides Every Story') }}" class="form-control">
             </div>
             <div class="form-group">
-              <label class="form-label" for="about_principles_body">Principles Summary</label>
+              <label class="form-label" for="about_principles_body">Principles Quote Summary</label>
               <input type="text" id="about_principles_body" name="about_principles_body" value="{{ old('about_principles_body', $settings['about_principles_body'] ?? 'Editorial independence is non-negotiable. Recognition on CityIcons cannot be bought.') }}" class="form-control">
             </div>
+          </div>
+
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="about_pillars_heading">Editorial Pillars Heading</label>
+              <input type="text" id="about_pillars_heading" name="about_pillars_heading" value="{{ old('about_pillars_heading', $settings['about_pillars_heading'] ?? 'Three Editorial Pillars') }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="about_process_heading">Documentation Process Heading</label>
+              <input type="text" id="about_process_heading" name="about_process_heading" value="{{ old('about_process_heading', $settings['about_process_heading'] ?? 'How Stories Are Documented') }}" class="form-control">
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+            <div class="form-group">
+              <label class="form-label" for="about_pillar_1_title">Pillar 1 Title</label>
+              <input type="text" id="about_pillar_1_title" name="about_pillar_1_title" value="{{ old('about_pillar_1_title', $settings['about_pillar_1_title'] ?? 'Independent Research') }}" class="form-control" style="margin-bottom:6px;">
+              <textarea name="about_pillar_1_body" rows="2" class="form-control">{{ old('about_pillar_1_body', $settings['about_pillar_1_body'] ?? 'Every story begins with primary research, interviews, and regional verification.') }}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="about_pillar_2_title">Pillar 2 Title</label>
+              <input type="text" id="about_pillar_2_title" name="about_pillar_2_title" value="{{ old('about_pillar_2_title', $settings['about_pillar_2_title'] ?? 'City-First Craft') }}" class="form-control" style="margin-bottom:6px;">
+              <textarea name="about_pillar_2_body" rows="2" class="form-control">{{ old('about_pillar_2_body', $settings['about_pillar_2_body'] ?? 'Each city edition chronicles local architecture, living culture, entrepreneurship, and leadership.') }}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="about_pillar_3_title">Pillar 3 Title</label>
+              <input type="text" id="about_pillar_3_title" name="about_pillar_3_title" value="{{ old('about_pillar_3_title', $settings['about_pillar_3_title'] ?? 'Built For Permanence') }}" class="form-control" style="margin-bottom:6px;">
+              <textarea name="about_pillar_3_body" rows="2" class="form-control">{{ old('about_pillar_3_body', $settings['about_pillar_3_body'] ?? 'Profiles and quarterly editions belong to an enduring archive rather than a fleeting feed.') }}</textarea>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="about_process_body">Documentation Process Description</label>
+            <textarea id="about_process_body" name="about_process_body" rows="2" class="form-control">{{ old('about_process_body', $settings['about_process_body'] ?? 'Every profile moves from community or desk nomination through verification, editorial writing, and archival indexing in monthly editions and print volumes.') }}</textarea>
           </div>
 
           <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; color:var(--primary); margin:24px 0 12px; border-top:1px solid var(--border-color); padding-top:18px;">Contact Page (/contact)</h3>

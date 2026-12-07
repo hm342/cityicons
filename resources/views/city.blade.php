@@ -127,7 +127,7 @@
       <section id="sec-manifesto" style="padding:72px 0; border-bottom:1px solid var(--border-dark);">
         <div class="rm-container">
           <div style="max-width:760px; margin:0 auto; text-align:center;">
-            <h2 style="font-family:var(--font-didot); font-size:clamp(2rem, 3.6vw, 2.75rem); font-weight:500; letter-spacing:-0.025em; color:#ffffff; margin-bottom:14px; line-height:1.18;">
+            <h2 style="font-family:var(--font-main); font-size:clamp(2rem, 3.6vw, 2.75rem); font-weight:700; letter-spacing:-0.025em; color:#ffffff; margin-bottom:14px; line-height:1.18;">
               {{ $secCfg['title'] }}
             </h2>
             <p style="font-family:var(--font-sans); font-size:1rem; color:var(--text-muted); max-width:680px; margin:0 auto 14px; line-height:1.7;">
@@ -146,7 +146,7 @@
            ════════════════════════════════════════════════════════════ -->
       <section id="sec-featured-icons" style="padding:64px 0 72px;">
         <div class="section-head">
-          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
+          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
           <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
@@ -251,7 +251,7 @@
            ════════════════════════════════════════════════════════════ -->
       <section id="sec-rising" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
         <div class="section-head" style="padding-top:8px;">
-          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
+          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
           <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
@@ -320,7 +320,7 @@
            ════════════════════════════════════════════════════════════ -->
       <section id="sec-stories" style="padding:72px 0;">
         <div class="section-head" style="padding-top:8px;">
-          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
+          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
           <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
@@ -393,7 +393,7 @@
            ════════════════════════════════════════════════════════════ -->
       <section id="sec-the-list" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
         <div class="section-head" style="padding-top:8px;">
-          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
+          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
           <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
@@ -474,7 +474,7 @@
            ════════════════════════════════════════════════════════════ -->
       <section id="sec-in-city" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
         <div class="section-head" style="padding-top:8px;">
-          <h2 style="font-family:var(--font-didot); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:500; letter-spacing:-0.025em; color:#fff; margin-top:0;">
+          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
           </h2>
           <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">

@@ -1843,4 +1843,81 @@ class AppDesignAndAdminControlsTest extends TestCase
             ->assertSee('Kapoor Heritage')
             ->assertSee('Ananya Sen');
     }
+
+    public function test_admin_can_customize_wikipedia_style_profile_factsheet_per_person_and_rich_about_contact(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
+
+        // 1. Admin creates Person A with Architecture-specific custom factsheet rows
+        $this->actingAs($superAdmin)->post('/admin/people', [
+            'name' => 'Vikramaditya Rao',
+            'type' => 'icon',
+            'profession' => 'Principal Architect',
+            'city_id' => $mumbai->id,
+            'status' => 'published',
+            'factsheet_submitted' => '1',
+            'factsheet_labels' => ['Born', 'Alma Mater', 'Notable Works'],
+            'factsheet_values' => ['1968, Pune', 'Sir J.J. College of Architecture', 'Marine Drive Civic Pavilion'],
+        ])->assertRedirect(route('admin.people.index'));
+
+        $architect = Person::where('name', 'Vikramaditya Rao')->firstOrFail();
+        $this->assertCount(3, $architect->factsheet);
+
+        // Public profile renders custom Wikipedia infobox rows instead of hardcoded defaults
+        $this->get('/person/' . $architect->slug)
+            ->assertStatus(200)
+            ->assertSee('Profile Factsheet')
+            ->assertSee('Alma Mater')
+            ->assertSee('Sir J.J. College of Architecture')
+            ->assertSee('Marine Drive Civic Pavilion')
+            ->assertDontSee('photo-1534528741775', false);
+
+        // Admin updates factsheet rows with custom Craft fields
+        $this->actingAs($superAdmin)->put('/admin/people/' . $architect->id, [
+            'name' => 'Vikramaditya Rao',
+            'type' => 'icon',
+            'profession' => 'Principal Architect',
+            'city_id' => $mumbai->id,
+            'status' => 'published',
+            'factsheet_submitted' => '1',
+            'factsheet_labels' => ['Practice', 'Official Portfolio'],
+            'factsheet_values' => ['Rao & Associates', 'https://raostudio.example.com'],
+        ])->assertRedirect(route('admin.people.index'));
+
+        $this->get('/person/' . $architect->slug)
+            ->assertStatus(200)
+            ->assertSee('Practice')
+            ->assertSee('Rao &amp; Associates', false)
+            ->assertSee('https://raostudio.example.com', false)
+            ->assertDontSee('Alma Mater');
+
+        // 2. Enriched /about renders Pillars, Process & Active Cities while /contact renders cohesive unboxed form
+        $this->actingAs($superAdmin)->post('/admin/settings', [
+            'site_name' => 'CITYICONS',
+            'header_subscribe_label' => 'Subscribe',
+            'nav_theme_tone' => 'black',
+            'nav_accent_color' => '#B51622',
+            'footer_subscribe_label' => 'Subscribe',
+            'footer_advertise_label' => 'Advertise with Us',
+            'about_pillars_heading' => 'Editorial Pillars Overview',
+            'about_pillar_1_title' => 'Primary Verification',
+            'about_process_heading' => 'Editorial Workflow',
+        ])->assertRedirect();
+
+        Cache::flush();
+
+        $this->get('/about')
+            ->assertStatus(200)
+            ->assertSee('Editorial Pillars Overview')
+            ->assertSee('Primary Verification')
+            ->assertSee('Editorial Workflow')
+            ->assertSee('Active City Editions')
+            ->assertSee('Mumbai');
+
+        $this->get('/contact')
+            ->assertStatus(200)
+            ->assertSee('Direct Correspondence')
+            ->assertDontSee('editorial-light-card', false);
+    }
 }

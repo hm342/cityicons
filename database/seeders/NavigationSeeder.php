@@ -170,7 +170,7 @@ class NavigationSeeder extends Seeder
             'footer_subline' => 'Selected with purpose. Documented with responsibility.',
             'footer_subscribe_label' => 'Subscribe',
             'footer_advertise_label' => 'Advertise with Us',
-            'footer_advertise_url' => '/contact?topic=advertise',
+            'footer_advertise_url' => '/advertise',
             'footer_copyright' => 'Selected with purpose. Documented with responsibility.',
             'facebook_url' => 'https://facebook.com/cityicons.in',
             'linkedin_url' => 'https://linkedin.com/company/cityicons',

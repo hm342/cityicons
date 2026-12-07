@@ -32,7 +32,8 @@
   $subscribeLabel = $siteSettings['footer_subscribe_label'] ?? 'Subscribe';
   $advertiseLabel = $siteSettings['footer_advertise_label'] ?? 'Advertise with Us';
   $rawAdvUrl = !empty($siteSettings['footer_advertise_url']) ? trim((string) $siteSettings['footer_advertise_url']) : '';
-  $advertiseUrl = $rawAdvUrl !== ''
+  $isDefaultAdv = $rawAdvUrl === '' || $rawAdvUrl === '/contact?topic=advertise' || $rawAdvUrl === '/advertise';
+  $advertiseUrl = !$isDefaultAdv
       ? (str_starts_with($rawAdvUrl, 'http://') || str_starts_with($rawAdvUrl, 'https://') || str_starts_with($rawAdvUrl, 'mailto:')
           ? $rawAdvUrl
           : url('/' . ltrim($rawAdvUrl, '/')))

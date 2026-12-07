@@ -4,9 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
+use App\Models\AdBanner;
 use App\Models\Article;
+use App\Models\Category;
 use App\Models\City;
 use App\Models\CustomPage;
+use App\Models\Inquiry;
+use App\Models\MagazineEdition;
+use App\Models\MediaKit;
 use App\Models\Nomination;
 use App\Models\Person;
 use App\Models\Subscriber;
@@ -42,7 +47,10 @@ class DashboardController extends Controller
 
         $articlesQuery = $this->applyCityReadScope(Article::query());
         $peopleQuery = $this->applyCityReadScope(Person::query());
+        $magazinesQuery = $this->applyCityReadScope(MagazineEdition::query());
+        $adsQuery = $this->applyCityReadScope(AdBanner::query());
         $nominationsQuery = Nomination::query();
+        $inquiriesQuery = Inquiry::query();
         $subscribersQuery = Subscriber::where('is_active', true);
 
         if ($cityId) {
@@ -51,6 +59,7 @@ class DashboardController extends Controller
                 $escapedCity = addcslashes($activeCity->name, '%_');
                 $nominationsQuery->where('nominee_city', 'like', "%{$escapedCity}%");
             }
+            $inquiriesQuery->where('city_id', $cityId);
             $subscribersQuery->where('city_id', $cityId);
         } elseif ($allowedCityIds !== null) {
             $cityNames = City::whereIn('id', $allowedCityIds)->pluck('name');
@@ -60,6 +69,7 @@ class DashboardController extends Controller
                     $q->orWhere('nominee_city', 'like', "%{$escaped}%");
                 }
             });
+            $inquiriesQuery->whereIn('city_id', $allowedCityIds);
             $subscribersQuery->whereIn('city_id', $allowedCityIds);
         }
 
@@ -81,8 +91,16 @@ class DashboardController extends Controller
                 $q->where('type', 'icon')->orWhereNull('type');
             })->count(),
             'rising_count' => (clone $peopleQuery)->where('type', 'rising')->count(),
+            'magazines_count' => (clone $magazinesQuery)->count(),
+            'ads_count' => (clone $adsQuery)->count(),
+            'active_ads_count' => (clone $adsQuery)->where('is_active', true)->count(),
+            'categories_count' => Category::whereNull('city_id')->where('is_active', true)->count(),
+            'menu_categories_count' => Category::whereNull('city_id')->where('is_active', true)->where('show_in_menu', true)->count(),
+            'media_kits_count' => MediaKit::where('is_active', true)->count(),
             'nominations_count' => (clone $nominationsQuery)->count(),
             'pending_nominations' => (clone $nominationsQuery)->where('status', 'pending')->count(),
+            'inquiries_count' => (clone $inquiriesQuery)->count(),
+            'new_inquiries_count' => (clone $inquiriesQuery)->where('status', 'new')->count(),
             'subscribers_count' => (clone $subscribersQuery)->count(),
             'cities_count' => $accessibleCities->count(),
             'pages_count' => CustomPage::when($cityId, fn ($q) => $q->where('city_id', $cityId))
@@ -120,6 +138,10 @@ class DashboardController extends Controller
             ? (clone $nominationsQuery)->latest('submitted_at')->take(6)->get()
             : collect();
 
+        $recentInquiries = $user->hasAnyPermission(['nominations.view', 'brands.view', 'settings.manage'])
+            ? (clone $inquiriesQuery)->with('city')->latest()->take(6)->get()
+            : collect();
+
         $recentSubscribers = $user->hasPermission('subscribers.view')
             ? (clone $subscribersQuery)->with('city')->latest('subscribed_at')->take(6)->get()
             : collect();
@@ -128,6 +150,7 @@ class DashboardController extends Controller
             'stats',
             'recentArticles',
             'recentNominations',
+            'recentInquiries',
             'recentSubscribers',
             'accessibleCities',
             'cityHealthList',

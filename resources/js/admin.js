@@ -89,17 +89,24 @@ window.initAdminQuill = function () {
 };
 
 function initAdminTabs() {
+  const urlTab = new URLSearchParams(window.location.search).get('tab');
   document.querySelectorAll('[data-admin-tabs]').forEach((container) => {
     const buttons = container.querySelectorAll('[data-tab-target]');
     const panels = container.querySelectorAll('[data-tab-panel]');
+    const activateTab = (target) => {
+      if (!target) return;
+      const hasMatch = Array.from(buttons).some((b) => b.getAttribute('data-tab-target') === target);
+      if (!hasMatch) return;
+      buttons.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-tab-target') === target));
+      panels.forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-tab-panel') === target));
+    };
+    if (urlTab) {
+      activateTab(urlTab);
+    }
     buttons.forEach((btn) => {
       if (btn.dataset.bound) return;
       btn.dataset.bound = 'true';
-      btn.addEventListener('click', () => {
-        const target = btn.getAttribute('data-tab-target');
-        buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
-        panels.forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-tab-panel') === target));
-      });
+      btn.addEventListener('click', () => activateTab(btn.getAttribute('data-tab-target')));
     });
   });
 }

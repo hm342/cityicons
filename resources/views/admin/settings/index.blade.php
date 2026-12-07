@@ -11,16 +11,16 @@
       <input type="hidden" name="header_footer_controls_submitted" value="1">
 
       <div class="admin-tabs">
-        <button type="button" class="admin-tab-btn is-active" data-tab-target="brand">Brand &amp; Header</button>
+        <button type="button" class="admin-tab-btn is-active" data-tab-target="pages-copy">About, Contact &amp; Advertise</button>
+        <button type="button" class="admin-tab-btn" data-tab-target="brand">Brand &amp; Header</button>
         <button type="button" class="admin-tab-btn" data-tab-target="nav-theme">Fullscreen Nav Theme</button>
         <button type="button" class="admin-tab-btn" data-tab-target="homepage">Homepage &amp; Cities</button>
         <button type="button" class="admin-tab-btn" data-tab-target="footer">Footer &amp; Buttons</button>
-        <button type="button" class="admin-tab-btn" data-tab-target="pages-copy">About, Contact &amp; Advertise</button>
         <button type="button" class="admin-tab-btn" data-tab-target="alerts">Notifications &amp; Analytics</button>
       </div>
 
-      <!-- Tab 1: Brand & Header -->
-      <div class="admin-tab-panel is-active" data-tab-panel="brand">
+      <!-- Tab 1 (Primary): Brand & Header (also toggled) -->
+      <div class="admin-tab-panel" data-tab-panel="brand">
         <div class="card">
           <h2 class="card-title" style="margin-bottom:20px;">
             <i class="fa-solid fa-flag" style="color:var(--primary); margin-right:8px;"></i> Brand Identity &amp; Top Header
@@ -356,7 +356,7 @@
       </div>
 
       <!-- Tab 5: About, Contact & Advertise Copy -->
-      <div class="admin-tab-panel" data-tab-panel="pages-copy">
+      <div class="admin-tab-panel is-active" data-tab-panel="pages-copy">
         <div class="card">
           <h2 class="card-title" style="margin-bottom:20px;">
             <i class="fa-solid fa-file-pen" style="color:var(--primary); margin-right:8px;"></i> Editable About, Contact &amp; Advertise Pages

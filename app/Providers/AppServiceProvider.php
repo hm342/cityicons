@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Category;
 use App\Models\City;
+use App\Models\Inquiry;
 use App\Models\NavigationItem;
 use App\Models\Nomination;
 use App\Models\Setting;
@@ -179,11 +180,23 @@ class AppServiceProvider extends ServiceProvider
                 $pendingNominationsCount = $nomQuery->count();
             }
 
+            $newInquiriesCount = 0;
+            if (Schema::hasTable('inquiries')) {
+                $inqQuery = Inquiry::where('status', 'new');
+                if ($activeAdminCity) {
+                    $inqQuery->where('city_id', $activeAdminCity->id);
+                } elseif ($allowedCityIds !== null && !empty($allowedCityIds)) {
+                    $inqQuery->whereIn('city_id', $allowedCityIds);
+                }
+                $newInquiriesCount = $inqQuery->count();
+            }
+
             $view->with('globalAdminCities', $globalAdminCities)
                 ->with('activeAdminCity', $activeAdminCity)
                 ->with('userHasAllCities', $userHasAllCities)
                 ->with('allowedCityIds', $allowedCityIds)
-                ->with('pendingNominationsCount', $pendingNominationsCount);
+                ->with('pendingNominationsCount', $pendingNominationsCount)
+                ->with('newInquiriesCount', $newInquiriesCount);
         });
     }
 }

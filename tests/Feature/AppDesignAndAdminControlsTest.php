@@ -2143,4 +2143,40 @@ class AppDesignAndAdminControlsTest extends TestCase
             $res->assertDontSee('return confirm(', false);
         }
     }
+
+    public function test_admin_separates_main_site_controls_from_city_edition_workspace(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+
+        // 1. Default Login (Main Site Mode): shows Main Site controls, hides City-only modules (Articles, Icons, Magazines)
+        $mainDash = $this->actingAs($superAdmin)->get('/admin')->assertStatus(200);
+        $mainDash->assertSee('Main Site Administration');
+        $mainDash->assertSee('Landing Main Menu');
+        $mainDash->assertSee('Categories');
+        $mainDash->assertSee('Advertisements');
+        $mainDash->assertSee('Contact &amp; Inquiries', false);
+        $mainDash->assertSee('Nominations');
+        $mainDash->assertSee('About &amp; Site Settings', false);
+        $mainDash->assertSee('Open Bhavnagar');
+        $mainDash->assertDontSee('Articles &amp; Stories', false);
+        $mainDash->assertDontSee('Icons &amp; People', false);
+        $mainDash->assertDontSee('Magazine Editions');
+        $mainDash->assertDontSee('New Article');
+
+        // 2. Switching to a City shows City-scoped Content & Desk and hides National-only modules
+        $this->actingAs($superAdmin)->get('/admin/switch-city/' . $bhavnagar->id)->assertRedirect();
+
+        $cityDash = $this->actingAs($superAdmin)->get('/admin')->assertStatus(200);
+        $cityDash->assertSee('Bhavnagar Workspace');
+        $cityDash->assertSee('Articles &amp; Stories', false);
+        $cityDash->assertSee('Icons &amp; People', false);
+        $cityDash->assertSee('Magazine Editions');
+        $cityDash->assertSee('New Article');
+        $cityDash->assertSee('Back to Main Site');
+        $cityDash->assertDontSee('Landing Main Menu');
+        $cityDash->assertDontSee('Homepage Builder');
+        $cityDash->assertDontSee('Roles &amp; Permissions', false);
+        $cityDash->assertDontSee('Team &amp; Users', false);
+    }
 }

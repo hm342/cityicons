@@ -5,16 +5,16 @@
 @section('content')
 
   <div class="card">
-    <div class="card-header">
+    <div class="card-header" style="flex-wrap:wrap; gap:12px;">
       <div>
-        <h2 class="card-title"><i class="fa-solid fa-user-shield" style="color:var(--primary); margin-right:8px;"></i> Editorial &amp; Admin Team</h2>
-        <div class="form-text">Assign custom roles or lock specific team members to individual cities like Mumbai, Bhavnagar, or Surat.</div>
+        <h2 class="card-title"><i class="fa-solid fa-user-shield" style="color:var(--primary); margin-right:8px;"></i> Team Members</h2>
+        <div class="form-text">Manage admin accounts, role assignments, and city-edition scopes.</div>
       </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="{{ route('admin.roles.index') }}" class="btn btn-secondary btn-sm">
+      <div style="display:flex; gap:10px; flex-wrap:nowrap; flex-shrink:0;">
+        <a href="{{ route('admin.roles.index') }}" class="btn btn-secondary btn-sm" style="white-space:nowrap;">
           <i class="fa-solid fa-key"></i> Manage Roles
         </a>
-        <a href="{{ route('admin.users.create') }}" class="btn btn-primary btn-sm">
+        <a href="{{ route('admin.users.create') }}" class="btn btn-primary btn-sm" style="white-space:nowrap;">
           <i class="fa-solid fa-user-plus"></i> Add Team Member
         </a>
       </div>
@@ -26,8 +26,8 @@
           <tr>
             <th>Member</th>
             <th>Email</th>
-            <th>Assigned Role</th>
-            <th>City-Wise Control</th>
+            <th>Role</th>
+            <th>City Scope</th>
             <th>Joined</th>
             <th style="text-align:right;">Actions</th>
           </tr>
@@ -39,16 +39,17 @@
               $hasAll = $user->hasAllCitiesAccess();
               $allowedIds = $hasAll ? [] : ($user->allowedCityIds() ?? []);
               $allowedNames = $hasAll ? collect() : \App\Models\City::whereIn('id', $allowedIds)->pluck('name');
+              $isOverride = !$user->isSuperAdmin() && in_array($user->city_scope ?? 'inherit', ['all', 'selected'], true);
             @endphp
             <tr>
-              <td>
+              <td style="white-space:nowrap;">
                 <strong>{{ $user->name }}</strong>
                 @if($user->id === Auth::id())
                   <span class="badge badge-info" style="margin-left:6px;">You</span>
                 @endif
               </td>
               <td>{{ $user->email }}</td>
-              <td>
+              <td style="white-space:nowrap;">
                 @if($user->isSuperAdmin())
                   <span class="badge badge-danger">{{ $roleName }}</span>
                 @elseif($user->assignedRole && !$user->assignedRole->is_system)
@@ -61,16 +62,19 @@
               </td>
               <td>
                 @if($hasAll)
-                  <span class="badge badge-success">All Cities</span>
+                  <span class="badge badge-success" style="white-space:nowrap;">All Cities</span>
                 @elseif($allowedNames->isNotEmpty())
                   @foreach($allowedNames as $cName)
-                    <span class="badge" style="background:var(--primary-light); color:var(--primary-dark); margin-right:4px;">{{ $cName }}</span>
+                    <span class="badge" style="background:var(--primary-light); color:var(--primary-dark); margin-right:4px; white-space:nowrap;">{{ $cName }}</span>
                   @endforeach
                 @else
                   <span class="badge badge-warning">No Cities</span>
                 @endif
+                @if($isOverride)
+                  <span style="font-size:10px; color:var(--text-muted); margin-left:4px; white-space:nowrap;">(Custom Override)</span>
+                @endif
               </td>
-              <td>{{ $user->created_at?->format('M d, Y') }}</td>
+              <td style="white-space:nowrap;">{{ $user->created_at?->format('M d, Y') }}</td>
               <td style="text-align:right; white-space:nowrap;">
                 <a href="{{ route('admin.users.edit', $user->id) }}" class="btn btn-secondary btn-sm">
                   <i class="fa-solid fa-pen-to-square"></i> Edit

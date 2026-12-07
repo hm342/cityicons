@@ -5,17 +5,17 @@
 @section('content')
 
   <div class="card">
-    <div class="card-header">
+    <div class="card-header" style="flex-wrap:wrap; gap:12px;">
       <div>
-        <h2 class="card-title"><i class="fa-solid fa-key" style="color:var(--primary); margin-right:8px;"></i> Custom Roles &amp; City Permissions</h2>
-        <div class="form-text">Define exact admin modules each role controls and lock roles to specific cities (e.g. Mumbai Only) or All Cities.</div>
+        <h2 class="card-title"><i class="fa-solid fa-key" style="color:var(--primary); margin-right:8px;"></i> Roles &amp; Permissions</h2>
+        <div class="form-text">Define module permissions and lock roles to All Cities or specific City Editions.</div>
       </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="{{ route('admin.users.index') }}" class="btn btn-secondary btn-sm">
-          <i class="fa-solid fa-user-shield"></i> Assign Roles to Users
+      <div style="display:flex; gap:10px; flex-wrap:nowrap; flex-shrink:0;">
+        <a href="{{ route('admin.users.index') }}" class="btn btn-secondary btn-sm" style="white-space:nowrap;">
+          <i class="fa-solid fa-user-shield"></i> Team Users
         </a>
-        <a href="{{ route('admin.roles.create') }}" class="btn btn-primary btn-sm">
-          <i class="fa-solid fa-plus"></i> Create Custom Role
+        <a href="{{ route('admin.roles.create') }}" class="btn btn-primary btn-sm" style="white-space:nowrap;">
+          <i class="fa-solid fa-plus"></i> Create Role
         </a>
       </div>
     </div>
@@ -25,9 +25,9 @@
         <thead>
           <tr>
             <th>Role Name</th>
-            <th>City-Wise Control</th>
-            <th>Module Permissions</th>
-            <th>Team Members</th>
+            <th>City Scope</th>
+            <th>Permissions</th>
+            <th>Users</th>
             <th style="text-align:right;">Actions</th>
           </tr>
         </thead>
@@ -35,18 +35,16 @@
           @foreach($roles as $role)
             <tr>
               <td>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <strong style="font-size:14px; color:var(--text-dark);">{{ $role->name }}</strong>
-                  @if($role->is_super_admin)
-                    <span class="badge badge-danger">Super Admin</span>
-                  @elseif($role->is_system)
-                    <span class="badge badge-dark">System</span>
-                  @else
-                    <span class="badge badge-info">Custom</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <strong style="font-size:14px; color:var(--text-dark); white-space:nowrap;">{{ $role->name }}</strong>
+                  @if(!$role->is_super_admin)
+                    <span class="badge {{ $role->is_system ? 'badge-dark' : 'badge-info' }}" style="white-space:nowrap;">
+                      {{ $role->is_system ? 'System' : 'Custom' }}
+                    </span>
                   @endif
                 </div>
                 @if($role->description)
-                  <div class="form-text" style="margin-top:4px;">{{ $role->description }}</div>
+                  <div class="form-text" style="margin-top:3px;">{{ $role->description }}</div>
                 @endif
               </td>
               <td>

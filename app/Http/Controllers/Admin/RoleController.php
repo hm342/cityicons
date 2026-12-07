@@ -67,6 +67,9 @@ class RoleController extends Controller
         }
 
         $permissions = array_values(array_unique($validated['permissions'] ?? []));
+        if (!$allCities) {
+            $permissions = array_values(array_diff($permissions, ['cities.manage', 'navigation.manage', 'settings.manage', 'roles.manage', 'users.manage']));
+        }
         if (empty($permissions)) {
             return back()
                 ->withErrors(['permissions' => 'Grant at least one permission so users with this role can access the admin panel.'])
@@ -138,6 +141,9 @@ class RoleController extends Controller
         }
 
         $permissions = array_values(array_unique($validated['permissions'] ?? []));
+        if (!$allCities) {
+            $permissions = array_values(array_diff($permissions, ['cities.manage', 'navigation.manage', 'settings.manage', 'roles.manage', 'users.manage']));
+        }
         if (empty($permissions)) {
             return back()
                 ->withErrors(['permissions' => 'Grant at least one permission so users with this role can access the admin panel.'])

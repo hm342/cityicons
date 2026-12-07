@@ -33,14 +33,14 @@
 
         <div class="form-group">
           <label class="form-label" for="role_id">Assigned Role &amp; Permissions *</label>
-          <select id="role_id" name="role_id" class="form-control" required>
+          <select id="role_id" name="role_id" class="form-control" required onchange="syncUserCityAccessBox()">
             @foreach($rolesList as $r)
               @php
                 $cityHint = $r->is_super_admin || $r->all_cities
                   ? 'All Cities'
                   : ($r->cities->pluck('name')->join(', ') ?: 'No cities');
               @endphp
-              <option value="{{ $r->id }}" {{ old('role_id') == $r->id ? 'selected' : '' }}>
+              <option value="{{ $r->id }}" data-super="{{ $r->is_super_admin ? '1' : '0' }}" {{ old('role_id') == $r->id ? 'selected' : '' }}>
                 {{ $r->name }} ({{ $r->is_super_admin ? 'Full Control' : count($r->permissions ?? []) . ' perms · ' . $cityHint }})
               </option>
             @endforeach
@@ -48,8 +48,13 @@
           <div class="form-text">Need another permission combination? <a href="{{ route('admin.roles.create') }}" style="color:var(--primary); font-weight:700;">Define a new Custom Role</a></div>
         </div>
 
-        <div style="border:1px solid var(--border-color); border-radius:10px; padding:16px; background:#fafbfd; margin-bottom:20px;">
-          <label class="form-label" for="city_scope" style="margin-bottom:8px;">User City-Wise Access</label>
+        <div id="user-super-city-note" style="display:none; border:1px solid #fecaca; border-radius:10px; padding:14px 16px; background:#fef2f2; margin-bottom:20px; font-size:13px; color:#991b1b;">
+          <i class="fa-solid fa-crown" style="margin-right:6px;"></i>
+          <strong>Super Admin</strong> automatically manages All Cities and National controls (city override disabled).
+        </div>
+
+        <div id="user-city-access-card" style="border:1px solid var(--border-color); border-radius:10px; padding:16px; background:#fafbfd; margin-bottom:20px;">
+          <label class="form-label" for="city_scope" style="margin-bottom:8px;">User City Scope</label>
           @php $oldScope = old('city_scope', 'inherit'); @endphp
           <select id="city_scope" name="city_scope" class="form-control" onchange="document.getElementById('user-cities-wrap').style.display = this.value === 'selected' ? 'block' : 'none';">
             <option value="inherit" {{ $oldScope === 'inherit' ? 'selected' : '' }}>Inherit from Assigned Role (Recommended)</option>
@@ -91,4 +96,16 @@
     </div>
   </div>
 
+  <script>
+    function syncUserCityAccessBox() {
+      const roleSel = document.getElementById('role_id');
+      const opt = roleSel ? roleSel.options[roleSel.selectedIndex] : null;
+      const isSuper = opt && opt.dataset.super === '1';
+      const card = document.getElementById('user-city-access-card');
+      const note = document.getElementById('user-super-city-note');
+      if (card) card.style.display = isSuper ? 'none' : 'block';
+      if (note) note.style.display = isSuper ? 'block' : 'none';
+    }
+    document.addEventListener('DOMContentLoaded', syncUserCityAccessBox);
+  </script>
 @endsection

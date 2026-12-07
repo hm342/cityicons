@@ -43,11 +43,6 @@
           <i class="fa-solid fa-user-plus"></i> Add Profile
         </a>
       @endif
-      @if($user && $user->hasPermission('city_sections.manage'))
-        <a href="{{ route('admin.city-sections.index') }}" class="btn btn-secondary btn-sm">
-          <i class="fa-solid fa-layer-group"></i> City Sections
-        </a>
-      @endif
       @if($canAllCities && $user && $user->hasPermission('pages.manage'))
         <a href="{{ route('admin.pages.create') }}" class="btn btn-secondary btn-sm">
           <i class="fa-solid fa-file-circle-plus"></i> Add Menu Page
@@ -171,7 +166,6 @@
               <th>City Edition</th>
               <th>Content Status</th>
               <th>Landing Showcase</th>
-              <th>Section Nav</th>
               <th style="text-align:right;">Quick Control</th>
             </tr>
           </thead>
@@ -197,15 +191,6 @@
                     <span class="badge badge-success">{{ ucfirst($cHealth->home_layout ?? 'grid') }}</span>
                   @else
                     <span class="badge" style="background:#f1f2f6; color:#666;">Hidden</span>
-                  @endif
-                </td>
-                <td>
-                  @if($user->hasPermission('city_sections.manage'))
-                    <a href="{{ route('admin.city-sections.index', ['city_id' => $cHealth->id]) }}" class="btn btn-secondary btn-sm">
-                      <i class="fa-solid fa-layer-group"></i> Sections
-                    </a>
-                  @else
-                    <span style="font-size:12px; color:var(--text-muted);">&mdash;</span>
                   @endif
                 </td>
                 <td style="text-align:right; white-space:nowrap;">

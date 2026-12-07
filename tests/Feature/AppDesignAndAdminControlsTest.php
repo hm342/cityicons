@@ -607,11 +607,15 @@ class AppDesignAndAdminControlsTest extends TestCase
 
         $mumbai = City::where('slug', 'mumbai')->firstOrFail();
 
-        // Mumbai page must be completely clean and contain zero Bhavnagar stories
+        // Mumbai page must be completely clean, contain zero Bhavnagar stories, and auto-hide empty data sections
         $mumbaiPage = $this->get('/mumbai');
         $mumbaiPage->assertStatus(200);
         $mumbaiPage->assertDontSee('Bhavnagar Only Story');
-        $mumbaiPage->assertSee('The Permanent Mumbai Record');
+        $mumbaiPage->assertSee('#sec-hero', false);
+        $mumbaiPage->assertSee('#sec-manifesto', false);
+        $mumbaiPage->assertDontSee('ci-city-empty-card', false);
+        $mumbaiPage->assertDontSee('The Permanent Mumbai Record');
+        $mumbaiPage->assertDontSee('#sec-the-list', false);
 
         // Mumbai brands must NOT pull National/global brands
         $mumbaiBrands = $this->get('/mumbai/featured-brands');
@@ -640,12 +644,31 @@ class AppDesignAndAdminControlsTest extends TestCase
         // National About page still works
         $this->get('/about')->assertStatus(200)->assertSee('About CityIcons');
 
-        // City page drawer navigation contains section links instead of subpage links
+        // Seed one Icon and one Article for Bhavnagar to confirm populated sections appear while empty ones stay hidden
+        Person::create([
+            'name' => 'Bhavnagar Patron',
+            'slug' => 'bhavnagar-patron',
+            'city_id' => $bhavnagar->id,
+            'type' => 'icon',
+            'status' => 'published',
+        ]);
+        Article::create([
+            'title' => 'Bhavnagar Harbour Feature',
+            'slug' => 'bhavnagar-harbour-feature',
+            'city_id' => $bhavnagar->id,
+            'type' => 'article',
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        // City page drawer navigation contains section links only for populated sections
         $cityResponse = $this->get('/bhavnagar');
         $cityResponse->assertStatus(200);
         $cityResponse->assertSee('#sec-featured-icons', false);
         $cityResponse->assertSee('#sec-stories', false);
         $cityResponse->assertSee('#sec-in-city', false);
+        $cityResponse->assertDontSee('#sec-rising', false);
+        $cityResponse->assertDontSee('#sec-magazine', false);
         $cityResponse->assertDontSee('/bhavnagar/about', false);
     }
 
@@ -691,6 +714,22 @@ class AppDesignAndAdminControlsTest extends TestCase
                 'closing' => ['nav_label' => 'Closing', 'title' => 'Closing', 'subtitle' => 'Note', 'order' => 9, 'enabled' => '1'],
             ],
         ])->assertRedirect();
+
+        Person::create([
+            'name' => 'Mumbai Craft Icon',
+            'slug' => 'mumbai-craft-icon',
+            'city_id' => $mumbai->id,
+            'type' => 'icon',
+            'status' => 'published',
+        ]);
+        Article::create([
+            'title' => 'Mumbai Harbour Essay',
+            'slug' => 'mumbai-harbour-essay',
+            'city_id' => $mumbai->id,
+            'type' => 'article',
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
 
         $mumbaiRes = $this->get('/mumbai');
         $mumbaiRes->assertStatus(200);
@@ -809,8 +848,8 @@ class AppDesignAndAdminControlsTest extends TestCase
         $cityPage->assertSee('rm-hero-slide--fallback', false);
         $cityPage->assertSee('--city-accent: #C81620', false);
         $cityPage->assertSee('Maximum City, Documented.');
-        $cityPage->assertSee('ci-city-empty-card', false);
-        $cityPage->assertSee('Mumbai Icons Selection Underway');
+        $cityPage->assertDontSee('ci-city-empty-card', false);
+        $cityPage->assertDontSee('Mumbai Icons Selection Underway');
     }
 
     public function test_admin_full_crud_cycle_and_article_publishing(): void
@@ -1313,10 +1352,11 @@ class AppDesignAndAdminControlsTest extends TestCase
         $home->assertSee('Custom Explore Link');
         $home->assertDontSee('class="ci-footer-col__title">Policies<', false);
 
-        // City-wise page remains completely untouched & isolated
+        // City-wise page remains completely untouched & isolated (auto-hiding empty sections cleanly)
         $cityRes = $this->get('/bhavnagar')->assertStatus(200);
         $cityRes->assertDontSee('Beauty Guide');
-        $cityRes->assertSee('#sec-featured-icons', false);
+        $cityRes->assertSee('#sec-hero', false);
+        $cityRes->assertSee('#sec-manifesto', false);
     }
 
     public function test_admin_category_menu_toggle_drives_national_menu_while_keeping_city_menu_fixed(): void
@@ -1343,11 +1383,11 @@ class AppDesignAndAdminControlsTest extends TestCase
         $homeAfter->assertDontSee('/category/heritage', false);
         $homeAfter->assertDontSee('class="ci-header-top-links"', false);
 
-        // City Edition keeps its fixed section navigation menu
+        // City Edition keeps its fixed section navigation menu (only populated sections & structural frame shown)
         $cityRes = $this->get('/bhavnagar')->assertStatus(200);
-        $cityRes->assertSee('#sec-featured-icons', false);
-        $cityRes->assertSee('#sec-stories', false);
-        $cityRes->assertSee('#sec-magazine', false);
+        $cityRes->assertSee('#sec-hero', false);
+        $cityRes->assertSee('#sec-manifesto', false);
+        $cityRes->assertDontSee('ci-city-empty-card', false);
         $cityRes->assertDontSee('class="ci-header-top-links"', false);
     }
 

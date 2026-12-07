@@ -64,13 +64,14 @@
           : \App\Support\EditorialLinks::permanentPolicyLinks(null, $dbPolicies);
   }
 
-  // City editions use single-page section navigation driven by each city's active sections
+  // City editions use single-page section navigation driven by each city's active sections & published data
   $citySectionLinks = collect();
   if ($hasCity) {
       if (is_object($city)) {
           $resolvedCitySections = \App\Support\PageSections::resolveCitySections($city);
+          $sectionAvail = \App\Support\PageSections::citySectionAvailability($city);
           $citySectionLinks = collect($resolvedCitySections)
-              ->filter(fn (array $s): bool => ($s['enabled'] ?? true) && ($s['show_in_nav'] ?? true))
+              ->filter(fn (array $s): bool => ($s['enabled'] ?? true) && ($s['show_in_nav'] ?? true) && ($sectionAvail[$s['key']] ?? true))
               ->map(fn (array $s): object => (object) [
                   'label' => $s['nav_label'],
                   'url' => url('/' . $cSlug) . $s['anchor'],
@@ -97,12 +98,6 @@
               $citySectionLinks = collect([
                   (object) ['label' => 'Cover & Top Story', 'url' => url('/' . $cSlug) . '#sec-hero', 'new_tab' => false],
                   (object) ['label' => 'Manifesto', 'url' => url('/' . $cSlug) . '#sec-manifesto', 'new_tab' => false],
-                  (object) ['label' => 'Featured Icons', 'url' => url('/' . $cSlug) . '#sec-featured-icons', 'new_tab' => false],
-                  (object) ['label' => 'Rising Talent', 'url' => url('/' . $cSlug) . '#sec-rising', 'new_tab' => false],
-                  (object) ['label' => 'Editorial Stories', 'url' => url('/' . $cSlug) . '#sec-stories', 'new_tab' => false],
-                  (object) ['label' => 'The List', 'url' => url('/' . $cSlug) . '#sec-the-list', 'new_tab' => false],
-                  (object) ['label' => 'Magazine', 'url' => url('/' . $cSlug) . '#sec-magazine', 'new_tab' => false],
-                  (object) ['label' => 'In ' . $cName, 'url' => url('/' . $cSlug) . '#sec-in-city', 'new_tab' => false],
               ]);
           }
       }

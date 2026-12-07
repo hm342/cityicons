@@ -77,19 +77,13 @@
         @endif
       @endif
 
-      @if($currentUser && ($currentUser->hasPermission('city_sections.manage') || ($canAllCities && $currentUser->hasPermission('cities.manage')) || (!$canAllCities && $currentUser->hasPermission('pages.manage'))))
+      @if($currentUser && (($canAllCities && $currentUser->hasPermission('cities.manage')) || (!$canAllCities && $currentUser->hasPermission('pages.manage'))))
         <span class="nav-label">City Edition Controls</span>
         @if($canAllCities && $currentUser->hasPermission('cities.manage'))
           <a href="{{ route('admin.cities.index') }}" class="nav-item {{ request()->routeIs('admin.cities.*') ? 'active' : '' }}">
             <i class="fa-solid fa-city"></i>
             <span>City Editions Network</span>
             <span class="nav-badge">{{ $citiesCollection->count() }}</span>
-          </a>
-        @endif
-        @if($currentUser->hasPermission('city_sections.manage'))
-          <a href="{{ route('admin.city-sections.index') }}" class="nav-item {{ request()->routeIs('admin.city-sections.*') ? 'active' : '' }}">
-            <i class="fa-solid fa-layer-group"></i>
-            <span>City Sections &amp; Nav</span>
           </a>
         @endif
         @if(!$canAllCities && $currentUser->hasPermission('pages.manage'))

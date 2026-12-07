@@ -64,7 +64,7 @@ class CityFrontendController extends Controller
             ->take(5)
             ->get();
 
-        // 4. Stories & Articles counts (Strict city articles excluding hero slides already displayed)
+        // 4. Stories & Articles counts (Strict city articles excluding hero slides already displayed, falling back to published articles if total <= heroSlides)
         $excludeArticleIds = $heroSlides->pluck('id')->all();
         $stories = Article::with(['category', 'tags', 'city'])
             ->published()
@@ -73,6 +73,15 @@ class CityFrontendController extends Controller
             ->latest()
             ->take(5)
             ->get();
+
+        if ($stories->isEmpty()) {
+            $stories = Article::with(['category', 'tags', 'city'])
+                ->published()
+                ->where('city_id', $city->id)
+                ->latest()
+                ->take(5)
+                ->get();
+        }
 
         $cityArticlesCount = Article::published()
             ->where('city_id', $city->id)

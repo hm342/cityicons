@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\Article;
 use App\Models\City;
+use App\Models\MagazineEdition;
+use App\Models\Person;
 use App\Models\Setting;
 
 class PageSections
@@ -210,5 +213,60 @@ class PageSections
         uasort($merged, fn (array $a, array $b): int => $a['order'] <=> $b['order']);
 
         return $merged;
+    }
+
+    /**
+     * Determine which fixed City Edition sections currently have published data.
+     *
+     * @return array<string, bool>
+     */
+    public static function citySectionAvailability(City $city): array
+    {
+        $heroIds = Article::published()
+            ->where('city_id', $city->id)
+            ->orderByDesc('is_featured')
+            ->latest()
+            ->limit(3)
+            ->pluck('id');
+
+        $hasIcons = Person::published()
+            ->where('city_id', $city->id)
+            ->where(function ($q): void {
+                $q->where('type', 'icon')->orWhereNull('type');
+            })
+            ->exists();
+
+        $hasRising = Person::published()
+            ->where('city_id', $city->id)
+            ->where('type', 'rising')
+            ->exists();
+
+        $hasStories = Article::published()
+            ->where('city_id', $city->id)
+            ->exists();
+
+        $hasList = Person::published()
+            ->where('city_id', $city->id)
+            ->exists();
+
+        $hasMagazine = MagazineEdition::where('is_active', true)
+            ->where('city_id', $city->id)
+            ->exists();
+
+        $hasInCity = Article::published()
+            ->where('city_id', $city->id)
+            ->exists();
+
+        return [
+            'hero' => true,
+            'manifesto' => true,
+            'featured_icons' => $hasIcons,
+            'rising' => $hasRising,
+            'stories' => $hasStories,
+            'the_list' => $hasList,
+            'magazine' => $hasMagazine,
+            'in_city' => $hasInCity,
+            'closing' => true,
+        ];
     }
 }

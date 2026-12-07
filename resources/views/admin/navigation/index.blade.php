@@ -20,7 +20,6 @@
       <button type="button" class="admin-tab-btn is-active" data-tab-target="add-link">Add Link / Category</button>
       <button type="button" class="admin-tab-btn" data-tab-target="group-header">Top Header Bar ({{ $itemsByGroup->get('header', collect())->count() }})</button>
       <button type="button" class="admin-tab-btn" data-tab-target="group-main">Fullscreen Main Nav ({{ $itemsByGroup->get('main', collect())->count() }})</button>
-      <button type="button" class="admin-tab-btn" data-tab-target="group-city-sections">City Section Nav ({{ $itemsByGroup->get('city_sections', collect())->count() }})</button>
       <button type="button" class="admin-tab-btn" data-tab-target="group-left">Left Publication &amp; Policies</button>
       <button type="button" class="admin-tab-btn" data-tab-target="group-footer">Footer Columns (Explore &amp; Policies)</button>
       <button type="button" class="admin-tab-btn" data-tab-target="cities-box">Bottom Cities Box ({{ $cities->where('show_in_nav', true)->count() }})</button>
@@ -163,15 +162,6 @@
     <!-- Tab 2: Fullscreen Main Nav -->
     <div class="admin-tab-panel" data-tab-panel="group-main">
       @include('admin.navigation.partials.table', ['items' => $itemsByGroup->get('main', collect()), 'groupTitle' => 'Fullscreen Right Column (Main Display Links)'])
-    </div>
-
-    <!-- Tab 2B: City Page Section Navigation -->
-    <div class="admin-tab-panel" data-tab-panel="group-city-sections">
-      <div class="alert alert-info" style="margin-bottom:16px;">
-        <i class="fa-solid fa-compass"></i>
-        <span>City editions use single-page <strong>Section Navigation</strong> (anchor targets like <code>#sec-featured-icons</code>). You can rename, reorder, or toggle sections below; placeholders like <code>{City}</code> automatically render each city's name.</span>
-      </div>
-      @include('admin.navigation.partials.table', ['items' => $itemsByGroup->get('city_sections', collect()), 'groupTitle' => 'City Page — Single-Page Section Nav'])
     </div>
 
     <!-- Tab 3: Left Publication & Policies -->

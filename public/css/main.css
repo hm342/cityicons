@@ -4912,6 +4912,45 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
   padding: 28px 0;
 }
 
+.ci-ad-band--delayed {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  overflow: hidden;
+  transition: grid-template-rows 0.65s var(--ease-editorial),
+              padding 0.65s var(--ease-editorial),
+              opacity 0.55s var(--ease-editorial) 0.1s;
+}
+
+.ci-ad-band--delayed:not(.is-revealed) {
+  padding: 0;
+}
+
+.ci-ad-band--delayed > .ci-ad-band__inner {
+  min-height: 0;
+  overflow: hidden;
+  transform: translateY(-10px);
+  transition: transform 0.65s var(--ease-editorial) 0.08s;
+}
+
+.ci-ad-band--delayed.is-revealed {
+  grid-template-rows: 1fr;
+  padding: 22px 0 0;
+  opacity: 1;
+}
+
+.ci-ad-band--delayed.is-revealed > .ci-ad-band__inner {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ci-ad-band--delayed,
+  .ci-ad-band--delayed > .ci-ad-band__inner {
+    transition: opacity 0.25s ease;
+    transform: none;
+  }
+}
+
 .ci-ad-kicker {
   font-family: var(--font-main);
   font-size: 0.625rem;
@@ -5059,6 +5098,9 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
 @media (max-width: 767px) {
   .ci-ad-band {
     padding: 20px 0;
+  }
+  .ci-ad-band--delayed.is-revealed {
+    padding: 16px 0 0;
   }
   .ci-ad-card--diptych {
     grid-template-columns: 1fr 1fr;

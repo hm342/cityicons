@@ -1960,12 +1960,17 @@ class AppDesignAndAdminControlsTest extends TestCase
         $banners = \App\Models\AdBanner::all();
         $this->assertCount(2, $banners);
 
-        // Landing page renders multiple Vogue-style ad bands cleanly
+        // Landing page renders the delayed top ad above Hero + additional rotated ad bands below
         $home = $this->get('/')->assertStatus(200);
         $home->assertSee('ci-ad-band', false);
+        $home->assertSee('ci-ad-band--delayed', false);
+        $home->assertSee('data-ad-delay="1500"', false);
         $home->assertSee('Advertisement');
         $home->assertSee('ATELIER PATOLA');
         $home->assertSee('BOMBAY HOUSE');
+
+        $html = $home->getContent();
+        $this->assertLessThan(strpos($html, 'hero-section-wrap'), strpos($html, 'ci-ad-band--delayed'));
 
         // Clicking an ad increments clicks_count and redirects to /advertise
         $firstAd = $banners->first();

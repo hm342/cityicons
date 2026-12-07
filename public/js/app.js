@@ -546,4 +546,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     updateParallaxFrames();
   }
+
+  // ── 10. DELAYED TOP EDITORIAL AD BANNER REVEAL ────────────────
+  const delayedAdBands = document.querySelectorAll('.ci-ad-band--delayed[data-ad-delay]');
+  if (delayedAdBands.length > 0) {
+    const scheduleAdReveals = () => {
+      delayedAdBands.forEach((band) => {
+        const delayMs = Math.max(0, parseInt(band.getAttribute('data-ad-delay') || '1500', 10));
+        window.setTimeout(() => {
+          band.classList.add('is-revealed');
+          band.setAttribute('aria-hidden', 'false');
+        }, delayMs);
+      });
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleAdReveals();
+    } else {
+      window.addEventListener('load', scheduleAdReveals, { once: true });
+    }
+  }
 });

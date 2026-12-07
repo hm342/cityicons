@@ -13,9 +13,16 @@
         </div>
       </div>
       @if(Auth::user() && Auth::user()->hasPermission('nominations.manage'))
-        <a href="{{ route('admin.nominations.create') }}" class="btn btn-primary btn-sm">
-          <i class="fa-solid fa-plus"></i> Add Nomination
-        </a>
+        <div style="display:flex; gap:10px; align-items:center;">
+          @if(Auth::user()->hasAllCitiesAccess())
+            <a href="{{ route('admin.nomination-fields.index') }}" class="btn btn-secondary btn-sm">
+              <i class="fa-solid fa-list-check"></i> Edit Form Fields
+            </a>
+          @endif
+          <a href="{{ route('admin.nominations.create') }}" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-plus"></i> Add Nomination
+          </a>
+        </div>
       @endif
     </div>
 

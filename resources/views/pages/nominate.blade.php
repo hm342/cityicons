@@ -2,8 +2,15 @@
   $isCity = !empty($city);
   $cName = $isCity ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons';
   $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
-  $brandsUrl = $isCity ? url('/' . $cSlug . '/featured-brands') : url('/featured-brands');
+  $advertiseUrl = $isCity ? url('/' . $cSlug . '/advertise') : url('/advertise');
   $privacyUrl = $isCity ? url('/' . $cSlug . '/policies/privacy') : url('/policies/privacy');
+  $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
+
+  if (!isset($fieldGroups)) {
+      \App\Models\NominationFormField::ensureDefaults();
+      $fallbackFields = \App\Models\NominationFormField::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+      $fieldGroups = $fallbackFields->groupBy(fn ($f): string => $f->section_title ?: 'Nomination Details');
+  }
 @endphp
 
 <x-layouts.app :title="'Nominate a Story — ' . ($isCity ? $cName . ' Icons' : 'CityIcons Network') . ' · CITYICONS'" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
@@ -56,140 +63,138 @@
 
       <div class="editorial-split-2col">
 
-        <!-- Nomination Form -->
+        <!-- Dynamic Nomination Form -->
         <div class="editorial-light-card">
           <form action="{{ url('/nominate') }}" method="POST" enctype="multipart/form-data">
             @csrf
 
-            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
-              1. Nominee Information
-            </h3>
+            @foreach($fieldGroups as $sectionTitle => $sectionFields)
+              <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin:{{ $loop->first ? '0' : '24px' }} 0 16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
+                {{ $sectionTitle }}
+              </h3>
 
-            <div class="editorial-form-2col">
-              <div>
-                <label class="editorial-form-label" for="nominee_name">Nominee's Full Name *</label>
-                <input id="nominee_name" type="text" name="nominee_name" value="{{ old('nominee_name') }}" required class="editorial-form-input">
-              </div>
-              <div>
-                <label class="editorial-form-label" for="public_name">Preferred Public Name</label>
-                <input id="public_name" type="text" name="public_name" value="{{ old('public_name') }}" class="editorial-form-input">
-              </div>
-            </div>
-
-            <div class="editorial-form-2col">
-              <div>
-                <label class="editorial-form-label" for="profession">Profession / Current Designation *</label>
-                <input id="profession" type="text" name="profession" value="{{ old('profession') }}" required class="editorial-form-input">
-              </div>
-              <div>
-                <label class="editorial-form-label" for="city_connection">City Connection *</label>
-                <input id="city_connection" type="text" name="city_connection" value="{{ old('city_connection', $isCity ? $cName : '') }}" placeholder="{{ $isCity ? $cName : 'Bhavnagar, Mumbai, Ahmedabad' }}" required class="editorial-form-input">
-              </div>
-            </div>
-
-            <div style="margin-bottom:16px;">
               @php
-                $dynamicCatOptions = \App\Models\Category::where('is_active', true)
-                    ->when($isCity && is_object($city), fn ($q) => $q->forCity($city->id), fn ($q) => $q->whereNull('city_id'))
-                    ->orderBy('name')
-                    ->pluck('name')
-                    ->unique()
-                    ->values();
-                $catOptions = $dynamicCatOptions->isNotEmpty()
-                    ? $dynamicCatOptions
-                    : collect(['Business', 'Arts & Culture', 'Education', 'Healthcare', 'Sports', 'Public Service', 'Innovation & Tech', 'Social Impact']);
+                $nonCheckboxes = $sectionFields->where('type', '!=', 'checkbox')->values();
+                $checkboxes = $sectionFields->where('type', '===', 'checkbox')->values();
+
+                // Group sequential 'half' fields into 2-col rows
+                $rows = [];
+                $halfBuffer = [];
+                foreach ($nonCheckboxes as $nf) {
+                    if ($nf->width === 'half') {
+                        $halfBuffer[] = $nf;
+                        if (count($halfBuffer) === 2) {
+                            $rows[] = ['mode' => 'two', 'items' => $halfBuffer];
+                            $halfBuffer = [];
+                        }
+                    } else {
+                        if (!empty($halfBuffer)) {
+                            $rows[] = ['mode' => 'two', 'items' => $halfBuffer];
+                            $halfBuffer = [];
+                        }
+                        $rows[] = ['mode' => 'single', 'items' => [$nf]];
+                    }
+                }
+                if (!empty($halfBuffer)) {
+                    $rows[] = ['mode' => 'two', 'items' => $halfBuffer];
+                }
               @endphp
-              <label class="editorial-form-label" for="category">Category or Field *</label>
-              <select id="category" name="category" required class="editorial-form-select">
-                <option value="">Select Category</option>
-                @foreach($catOptions as $catOption)
-                  <option value="{{ $catOption }}" {{ old('category') === $catOption ? 'selected' : '' }}>{{ $catOption }}</option>
-                @endforeach
-              </select>
-            </div>
 
-            <div style="margin-bottom:16px;">
-              <label class="editorial-form-label" for="about_nominee">About the Nominee *</label>
-              <textarea id="about_nominee" name="about_nominee" rows="4" required class="editorial-form-textarea">{{ old('about_nominee') }}</textarea>
-            </div>
+              @foreach($rows as $row)
+                <div class="{{ $row['mode'] === 'two' ? 'editorial-form-2col' : '' }}" style="{{ $row['mode'] === 'single' ? 'margin-bottom:16px;' : '' }}">
+                  @foreach($row['items'] as $field)
+                    @php
+                      $k = $field->field_key;
+                      $reqMark = $field->is_required ? ' *' : '';
+                      $defaultVal = ($k === 'city_connection' && $isCity) ? $cName : '';
+                      $val = old($k, $defaultVal);
+                    @endphp
+                    <div>
+                      <label class="editorial-form-label" for="nom_{{ $k }}">{{ $field->label }}{{ $reqMark }}</label>
 
-            <div style="margin-bottom:16px;">
-              <label class="editorial-form-label" for="achievements">Key Achievements *</label>
-              <textarea id="achievements" name="achievements" rows="3" required class="editorial-form-textarea">{{ old('achievements') }}</textarea>
-            </div>
+                      @if($field->type === 'textarea')
+                        <textarea
+                          id="nom_{{ $k }}"
+                          name="{{ $k }}"
+                          rows="4"
+                          placeholder="{{ $field->placeholder }}"
+                          @if($field->is_required) required @endif
+                          class="editorial-form-textarea"
+                        >{{ $val }}</textarea>
+                      @elseif($field->type === 'select')
+                        @php
+                          $opts = is_array($field->options) && count($field->options) > 0
+                            ? $field->options
+                            : ['Fashion', 'Art', 'Architecture', 'Culture', 'Heritage', 'Business', 'Literature', 'Cuisine', 'Other'];
+                        @endphp
+                        <select
+                          id="nom_{{ $k }}"
+                          name="{{ $k }}"
+                          @if($field->is_required) required @endif
+                          class="editorial-form-select"
+                        >
+                          <option value="">Select {{ $field->label }}</option>
+                          @foreach($opts as $opt)
+                            <option value="{{ $opt }}" {{ $val === $opt ? 'selected' : '' }}>{{ $opt }}</option>
+                          @endforeach
+                        </select>
+                      @elseif($field->type === 'file')
+                        <input
+                          id="nom_{{ $k }}"
+                          type="file"
+                          name="{{ $k }}"
+                          accept=".pdf,.jpg,.jpeg,.png,.webp"
+                          @if($field->is_required) required @endif
+                          class="editorial-form-input"
+                        >
+                      @else
+                        <input
+                          id="nom_{{ $k }}"
+                          type="{{ in_array($field->type, ['email', 'tel', 'url'], true) ? $field->type : 'text' }}"
+                          name="{{ $k }}"
+                          value="{{ $val }}"
+                          placeholder="{{ $field->placeholder }}"
+                          @if($field->is_required) required @endif
+                          class="editorial-form-input"
+                        >
+                      @endif
 
-            <div class="editorial-form-2col">
-              <div>
-                <label class="editorial-form-label" for="supporting_links">Supporting Links</label>
-                <input id="supporting_links" type="text" name="supporting_links" value="{{ old('supporting_links') }}" placeholder="News articles, publications, awards" class="editorial-form-input">
-              </div>
-              <div>
-                <label class="editorial-form-label" for="profile_link">Official Website or Social Profile</label>
-                <input id="profile_link" type="text" name="profile_link" value="{{ old('profile_link') }}" class="editorial-form-input">
-              </div>
-            </div>
+                      @if(!empty($field->helper_text))
+                        <p style="font-size:0.78rem; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; margin:5px 0 0;">
+                          {{ $field->helper_text }}
+                        </p>
+                      @endif
+                    </div>
+                  @endforeach
+                </div>
+              @endforeach
 
-            <div style="margin-bottom:16px;">
-              <label class="editorial-form-label" for="documents">Supporting Document or Portrait (Optional, PDF/JPG/PNG max 5MB)</label>
-              <input id="documents" type="file" name="documents" accept=".pdf,.jpg,.jpeg,.png,.webp" class="editorial-form-input">
-            </div>
+              @if($checkboxes->isNotEmpty())
+                <div class="editorial-light-panel" style="padding:20px; margin-bottom:24px; font-size:0.875rem; line-height:1.65;">
+                  @foreach($checkboxes as $cb)
+                    <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:{{ $loop->last ? '0' : '12px' }}; cursor:pointer;">
+                      <input
+                        type="checkbox"
+                        name="{{ $cb->field_key }}"
+                        value="1"
+                        {{ old($cb->field_key) ? 'checked' : '' }}
+                        @if($cb->is_required) required @endif
+                        style="margin-top:4px;"
+                      >
+                      <span>
+                        @if($cb->field_key === 'confirm_privacy')
+                          I agree to the <a href="{{ $privacyUrl }}" target="_blank" style="text-decoration:underline; font-weight:600;">Privacy Policy</a> and editorial verification process.{{ $cb->is_required ? ' *' : '' }}
+                        @else
+                          {{ $cb->label }}{{ $cb->is_required ? ' *' : '' }}
+                        @endif
+                      </span>
+                    </label>
+                  @endforeach
+                </div>
+              @endif
+            @endforeach
 
-            <div style="margin-bottom:24px;">
-              <label class="editorial-form-label" for="why_documented">Why should this story be documented? *</label>
-              <textarea id="why_documented" name="why_documented" rows="3" required class="editorial-form-textarea">{{ old('why_documented') }}</textarea>
-            </div>
-
-            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
-              2. Nominator Details
-            </h3>
-
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:16px; margin-bottom:24px;">
-              <div>
-                <label class="editorial-form-label" for="nominator_name">Nominator's Name *</label>
-                <input id="nominator_name" type="text" name="nominator_name" value="{{ old('nominator_name') }}" required class="editorial-form-input">
-              </div>
-              <div>
-                <label class="editorial-form-label" for="email">Email Address *</label>
-                <input id="email" type="email" name="email" value="{{ old('email') }}" required class="editorial-form-input">
-              </div>
-              <div>
-                <label class="editorial-form-label" for="phone">Contact Number *</label>
-                <input id="phone" type="tel" name="phone" value="{{ old('phone') }}" required class="editorial-form-input">
-              </div>
-            </div>
-
-            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:12px;">
-              3. Consent &amp; Confirmations
-            </h3>
-
-            <div class="editorial-light-panel" style="padding:20px; margin-bottom:24px; font-size:0.875rem; line-height:1.65;">
-              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; cursor:pointer;">
-                <input type="checkbox" name="confirm_accurate" value="1" {{ old('confirm_accurate') ? 'checked' : '' }} required style="margin-top:4px;">
-                <span>I confirm that the submitted information is accurate to the best of my knowledge. *</span>
-              </label>
-
-              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; cursor:pointer;">
-                <input type="checkbox" name="confirm_permission" value="1" {{ old('confirm_permission') ? 'checked' : '' }} required style="margin-top:4px;">
-                <span>I confirm that I have permission to submit the supporting material. *</span>
-              </label>
-
-              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; cursor:pointer;">
-                <input type="checkbox" name="confirm_editorial" value="1" {{ old('confirm_editorial') ? 'checked' : '' }} required style="margin-top:4px;">
-                <span>I consent to the use of this information for editorial review. *</span>
-              </label>
-
-              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; cursor:pointer;">
-                <input type="checkbox" name="confirm_privacy" value="1" {{ old('confirm_privacy') ? 'checked' : '' }} required style="margin-top:4px;">
-                <span>I agree to the <a href="{{ $privacyUrl }}" target="_blank" style="text-decoration:underline; font-weight:600;">Privacy Policy</a> and editorial verification process. *</span>
-              </label>
-
-              <label style="display:flex; align-items:flex-start; gap:12px; margin-bottom:0; cursor:pointer;">
-                <input type="checkbox" name="opt_newsletter" value="1" {{ old('opt_newsletter') ? 'checked' : '' }} style="margin-top:4px;">
-                <span>Receive occasional editorial updates from CityIcons (optional).</span>
-              </label>
-            </div>
-
-            <button type="submit" class="vogue-btn-red" style="width:100%; padding:16px; border-radius:4px;">
+            <button type="submit" class="vogue-btn-red" style="width:100%; padding:16px; border-radius:4px; margin-top:8px;">
               Submit Nomination
             </button>
           </form>
@@ -208,7 +213,7 @@
               A nomination is a starting point, not a guarantee of publication.
             </p>
             <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin-bottom:0;">
-              Commercial profiles are handled separately through our <a href="{{ $brandsUrl }}" style="text-decoration:underline; font-weight:700;">Featured Brands</a> desk.
+              Commercial partnerships are handled separately through our <a href="{{ $advertiseUrl }}" style="text-decoration:underline; font-weight:700;">Advertise with Us</a> desk.
             </p>
           </div>
 
@@ -218,7 +223,7 @@
             </h4>
             <p style="font-size:0.875rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; line-height:1.6; margin:0;">
               For inquiries regarding the nomination process or editorial criteria, write to:<br>
-              <a href="mailto:editorial@cityicons.in" style="font-weight:700; text-decoration:underline;">editorial@cityicons.in</a>
+              <a href="mailto:{{ $contactEmail }}" style="font-weight:700; text-decoration:underline;">{{ $contactEmail }}</a>
             </p>
           </div>
         </aside>

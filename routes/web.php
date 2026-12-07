@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\HomepageSectionController;
 use App\Http\Controllers\Admin\MagazineEditionController;
 use App\Http\Controllers\Admin\NavigationController;
 use App\Http\Controllers\Admin\NominationController;
+use App\Http\Controllers\Admin\NominationFieldController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PersonController;
 use App\Http\Controllers\Admin\RoleController;
@@ -162,6 +163,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware(['permission:nominations.view'])->group(function (): void {
             Route::get('/nominations', [NominationController::class, 'index'])->name('nominations.index');
             Route::get('/nominations/{id}', [NominationController::class, 'show'])->whereNumber('id')->name('nominations.show');
+            Route::get('/nomination-fields', [NominationFieldController::class, 'index'])->name('nomination-fields.index');
+        });
+        Route::middleware(['permission:nominations.manage'])->group(function (): void {
+            Route::post('/nomination-fields', [NominationFieldController::class, 'store'])->name('nomination-fields.store');
+            Route::put('/nomination-fields/{id}', [NominationFieldController::class, 'update'])->whereNumber('id')->name('nomination-fields.update');
+            Route::post('/nomination-fields/{id}/toggle', [NominationFieldController::class, 'toggle'])->whereNumber('id')->name('nomination-fields.toggle');
+            Route::post('/nomination-fields/{id}/move', [NominationFieldController::class, 'move'])->whereNumber('id')->name('nomination-fields.move');
+            Route::delete('/nomination-fields/{id}', [NominationFieldController::class, 'destroy'])->whereNumber('id')->name('nomination-fields.destroy');
         });
 
         // Categories & Tags

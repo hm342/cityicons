@@ -117,6 +117,12 @@
             @endif
           </a>
         @endif
+        @if($canAllCities && $currentUser->hasPermission('nominations.manage'))
+          <a href="{{ route('admin.nomination-fields.index') }}" class="nav-item {{ request()->routeIs('admin.nomination-fields.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Nomination Form Fields</span>
+          </a>
+        @endif
       @endif
 
       @if($currentUser && $currentUser->hasAnyPermission(['categories.view', 'tags.view', 'brands.view', 'magazine.view', 'subscribers.view']))

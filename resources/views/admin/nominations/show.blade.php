@@ -64,6 +64,24 @@
           </div>
         @endif
 
+        @if(!empty($nomination->custom_answers) && is_array($nomination->custom_answers))
+          <h3 style="font-size:12px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); margin-bottom:12px; border-top:1px solid var(--border-color); padding-top:20px;">
+            Custom Form Responses
+          </h3>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:24px;">
+            @foreach($nomination->custom_answers as $ans)
+              <div style="background:#f9fafb; border:1px solid var(--border-color); border-radius:6px; padding:12px;">
+                <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px;">
+                  {{ $ans['label'] ?? $ans['key'] ?? 'Field' }}
+                </div>
+                <div style="font-size:13px; color:var(--text-dark); word-break:break-word;">
+                  {{ $ans['value'] ?? '—' }}
+                </div>
+              </div>
+            @endforeach
+          </div>
+        @endif
+
         <!-- Nominator Info -->
         <h3 style="font-size:12px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); margin-bottom:12px; border-top:1px solid var(--border-color); padding-top:20px;">
           Submitted By

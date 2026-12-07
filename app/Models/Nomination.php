@@ -19,13 +19,14 @@ class Nomination extends Model
         'nominee_image_path',
         'nominator_name', 'nominator_email', 'nominator_phone',
         'relationship_to_nominee',
-        'status', 'admin_notes', 'converted_to_person_id',
+        'status', 'admin_notes', 'custom_answers', 'converted_to_person_id',
         'consent_accuracy', 'consent_sharing', 'consent_editorial',
         'consent_no_payment', 'consent_terms',
         'submitted_at',
     ];
 
     protected $casts = [
+        'custom_answers'     => 'array',
         'consent_accuracy'   => 'boolean',
         'consent_sharing'    => 'boolean',
         'consent_editorial'  => 'boolean',

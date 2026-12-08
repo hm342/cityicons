@@ -9,6 +9,118 @@
   let activePageFlip = null;
   let activePdfDoc = null;
   let openToken = 0;
+  let audioCtx = null;
+  let decodedFlipBuffer = null;
+  let flipAudioPromise = null;
+  let fallbackAudioEl = null;
+  let lastFlipSoundAt = 0;
+  let lastWheelFlipAt = 0;
+  let soundEnabled = (() => {
+    try {
+      return window.localStorage.getItem('ci_mag_sound') !== '0';
+    } catch (_) {
+      return true;
+    }
+  })();
+
+  function getFlipSoundUrl() {
+    const modal = document.getElementById('ciBookReaderModal');
+    return (modal && modal.dataset.flipSoundUrl) ? modal.dataset.flipSoundUrl : '/audio/page-flip.mp3';
+  }
+
+  function getAudioContext() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function preloadFlipAudio() {
+    const soundUrl = getFlipSoundUrl();
+    if (!fallbackAudioEl) {
+      try {
+        fallbackAudioEl = new Audio(soundUrl);
+        fallbackAudioEl.preload = 'auto';
+        fallbackAudioEl.volume = 0.85;
+      } catch (_) {}
+    }
+
+    if (decodedFlipBuffer || flipAudioPromise) {
+      return flipAudioPromise || Promise.resolve(decodedFlipBuffer);
+    }
+
+    const ctx = getAudioContext();
+    if (!ctx || typeof window.fetch !== 'function') {
+      return Promise.resolve(null);
+    }
+
+    flipAudioPromise = window.fetch(soundUrl, { cache: 'force-cache' })
+      .then((res) => {
+        if (!res.ok) throw new Error('Audio fetch failed');
+        return res.arrayBuffer();
+      })
+      .then((arrBuf) => ctx.decodeAudioData(arrBuf))
+      .then((audioBuf) => {
+        decodedFlipBuffer = audioBuf;
+        return audioBuf;
+      })
+      .catch(() => null);
+
+    return flipAudioPromise;
+  }
+
+  function playPageTurnSound(force = false) {
+    if (!soundEnabled && !force) return;
+    const nowMs = Date.now();
+    if (!force && nowMs - lastFlipSoundAt < 180) return;
+    lastFlipSoundAt = nowMs;
+
+    const ctx = getAudioContext();
+    if (ctx && decodedFlipBuffer) {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = decodedFlipBuffer;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.88, ctx.currentTime);
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(0);
+        return;
+      } catch (_) {}
+    }
+
+    preloadFlipAudio();
+    if (fallbackAudioEl) {
+      try {
+        const clip = fallbackAudioEl.cloneNode(true);
+        clip.volume = 0.85;
+        clip.currentTime = 0;
+        const playPromise = clip.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+      } catch (_) {}
+    }
+  }
+
+  function syncSoundButtons() {
+    document.querySelectorAll('[data-modal-sound]').forEach((btn) => {
+      btn.classList.toggle('is-muted', !soundEnabled);
+      btn.setAttribute('aria-pressed', soundEnabled ? 'false' : 'true');
+      btn.setAttribute('aria-label', soundEnabled ? 'Mute page turn sound' : 'Unmute page turn sound');
+      const icon = btn.querySelector('i');
+      if (icon) {
+        icon.className = soundEnabled ? 'fas fa-volume-high' : 'fas fa-volume-xmark';
+      }
+    });
+  }
+
+  window.ciPlayPageTurnSound = playPageTurnSound;
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -210,6 +322,8 @@
   }
 
   async function openBookInModal(triggerEl) {
+    getAudioContext();
+    preloadFlipAudio();
     const modal = document.getElementById('ciBookReaderModal');
     if (!modal || !triggerEl) return;
 
@@ -410,17 +524,69 @@
       warmNearbyPages(current);
     }
 
-    pageFlip.on('flip', (e) => syncModalUi(e.data));
+    let lastSettledPage = startIdx;
+    pageFlip.on('changeState', (e) => {
+      if (e && e.data === 'flipping') {
+        playPageTurnSound();
+      }
+    });
+    pageFlip.on('flip', (e) => {
+      if (typeof e.data === 'number' && e.data !== lastSettledPage) {
+        lastSettledPage = e.data;
+        playPageTurnSound();
+      }
+      syncModalUi(e.data);
+    });
 
-    if (prevBtn) prevBtn.onclick = () => pageFlip.flipPrev();
-    if (nextBtn) nextBtn.onclick = () => pageFlip.flipNext();
+    if (prevBtn) prevBtn.onclick = () => {
+      getAudioContext();
+      pageFlip.flipPrev();
+    };
+    if (nextBtn) nextBtn.onclick = () => {
+      getAudioContext();
+      pageFlip.flipNext();
+    };
 
+    if (stageEl && !stageEl.dataset.wheelBound) {
+      stageEl.dataset.wheelBound = 'true';
+      stageEl.addEventListener('wheel', (e) => {
+        if (!activePageFlip) return;
+        const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        if (Math.abs(delta) < 12) return;
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastWheelFlipAt < 380) return;
+        lastWheelFlipAt = now;
+        getAudioContext();
+        if (delta > 0) {
+          activePageFlip.flipNext();
+        } else {
+          activePageFlip.flipPrev();
+        }
+      }, { passive: false });
+    }
+
+    syncSoundButtons();
     if (loaderEl) loaderEl.style.display = 'none';
     syncModalUi(startIdx);
   }
 
   function bindGlobalReader() {
+    syncSoundButtons();
     document.addEventListener('click', (e) => {
+      const soundBtn = e.target.closest('[data-modal-sound]');
+      if (soundBtn) {
+        e.preventDefault();
+        soundEnabled = !soundEnabled;
+        try {
+          window.localStorage.setItem('ci_mag_sound', soundEnabled ? '1' : '0');
+        } catch (_) {}
+        syncSoundButtons();
+        if (soundEnabled) {
+          playPageTurnSound(true);
+        }
+        return;
+      }
       const bookBtn = e.target.closest('[data-open-book]');
       if (bookBtn) {
         e.preventDefault();
@@ -461,8 +627,10 @@
       if (e.key === 'Escape') {
         closeModal();
       } else if (e.key === 'ArrowRight' && activePageFlip) {
+        getAudioContext();
         activePageFlip.flipNext();
       } else if (e.key === 'ArrowLeft' && activePageFlip) {
+        getAudioContext();
         activePageFlip.flipPrev();
       }
     });

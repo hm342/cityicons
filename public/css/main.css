@@ -4467,6 +4467,29 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
   border-color: var(--vogue-red);
 }
 
+.ci-book-modal__sound {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.ci-book-modal__sound:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.ci-book-modal__sound.is-muted {
+  opacity: 0.52;
+}
+
 .ci-book-modal__close {
   width: 40px;
   height: 40px;

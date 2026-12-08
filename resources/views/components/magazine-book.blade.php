@@ -50,7 +50,7 @@
 
 @once
   @push('modals')
-    <div id="ciBookReaderModal" class="ci-book-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ciModalBookTitle">
+    <div id="ciBookReaderModal" class="ci-book-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ciModalBookTitle" data-flip-sound-url="{{ asset('audio/page-flip.mp3') }}">
       <div class="ci-book-modal__backdrop" data-book-modal-close></div>
 
       <div class="ci-book-modal__header">
@@ -59,6 +59,9 @@
           <span class="ci-book-modal__page-pill" data-modal-status></span>
         </div>
         <div class="ci-book-modal__actions">
+          <button type="button" class="ci-book-modal__sound" data-modal-sound aria-label="Toggle page turn sound" title="Page Turn Sound">
+            <i class="fas fa-volume-high" aria-hidden="true"></i>
+          </button>
           <a href="#" download class="ci-book-modal__download" data-modal-download hidden>
             <i class="fas fa-download" aria-hidden="true"></i>
             <span>Download PDF</span>
@@ -94,6 +97,6 @@
   @endpush
 
   @push('scripts')
-    <script src="{{ asset('js/magazine-flipbook.js') }}?v=20261206g"></script>
+    <script src="{{ asset('js/magazine-flipbook.js') }}?v=20261208b"></script>
   @endpush
 @endonce

@@ -2179,4 +2179,20 @@ class AppDesignAndAdminControlsTest extends TestCase
         $cityDash->assertDontSee('Roles &amp; Permissions', false);
         $cityDash->assertDontSee('Team &amp; Users', false);
     }
+
+    public function test_magazine_reader_includes_sound_toggle_and_flipbook_script(): void
+    {
+        $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+        \App\Models\MagazineEdition::create([
+            'city_id' => $bhavnagar->id,
+            'issue_number' => 1,
+            'title' => 'Bhavnagar Collectors Issue 01',
+            'is_active' => true,
+        ]);
+
+        $res = $this->get('/bhavnagar')->assertStatus(200);
+        $res->assertSee('data-modal-sound', false);
+        $res->assertSee('page-flip.mp3', false);
+        $res->assertSee('magazine-flipbook.js?v=20261208b', false);
+    }
 }

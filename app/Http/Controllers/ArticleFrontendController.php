@@ -128,7 +128,7 @@ class ArticleFrontendController extends Controller
         }
 
         if ($request->filled('q')) {
-            $searchTerm = addcslashes($request->q, '%_');
+            $searchTerm = addcslashes((string) $request->q, '\\%_');
             $query->where(function ($q) use ($searchTerm) {
                 $q->where('title', 'LIKE', "%{$searchTerm}%")
                   ->orWhere('excerpt', 'LIKE', "%{$searchTerm}%")
@@ -203,7 +203,7 @@ class ArticleFrontendController extends Controller
             ->pluck('id');
 
         $searchTerm = trim((string) $request->input('q', ''));
-        $escapedTerm = $searchTerm !== '' ? addcslashes($searchTerm, '%_') : null;
+        $escapedTerm = $searchTerm !== '' ? addcslashes($searchTerm, '\\%_') : null;
 
         $baseArticles = Article::with(['category', 'categories', 'city', 'tags'])
             ->published()
@@ -231,7 +231,7 @@ class ArticleFrontendController extends Controller
                 $query->where(function ($b) use ($escapedTerm): void {
                     $b->where('name', 'like', "%{$escapedTerm}%")
                         ->orWhere('tagline', 'like', "%{$escapedTerm}%")
-                        ->orWhere('city_name', 'like', "%{$escapedTerm}%");
+                        ->orWhereHas('city', fn ($cq) => $cq->where('name', 'like', "%{$escapedTerm}%"));
                 });
             })
             ->orderBy('sort_order')
@@ -308,9 +308,10 @@ class ArticleFrontendController extends Controller
             ->unique('slug');
 
         $selectedCitySlug = $request->filled('city') ? strtolower((string) $request->city) : null;
+        $catIdsBySlug = Category::where('is_active', true)->get(['id', 'slug'])->groupBy('slug');
 
-        return $groupCats->map(function (Category $cat) use ($city, $request, $selectedCitySlug) {
-            $catIds = Category::where('slug', $cat->slug)->where('is_active', true)->pluck('id');
+        return $groupCats->map(function (Category $cat) use ($city, $request, $selectedCitySlug, $catIdsBySlug) {
+            $catIds = ($catIdsBySlug->get($cat->slug) ?? collect())->pluck('id');
             $itemsQuery = Article::with(['category', 'city'])
                 ->published()
                 ->whereIn('category_id', $catIds)

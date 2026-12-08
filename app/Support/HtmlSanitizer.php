@@ -21,7 +21,7 @@ class HtmlSanitizer
     /**
      * Sanitize rich HTML content using a strict tag and attribute allowlist.
      */
-    public static function clean(?string $html): string
+    public static function clean(?string $html, bool $demoteH1 = false): string
     {
         if ($html === null || trim($html) === '') {
             return '';
@@ -41,7 +41,7 @@ class HtmlSanitizer
             return e($html);
         }
 
-        self::sanitizeNodeChildren($body);
+        self::sanitizeNodeChildren($body, $demoteH1, $doc);
 
         $output = '';
         foreach ($body->childNodes as $child) {
@@ -85,7 +85,7 @@ class HtmlSanitizer
     /**
      * Recursively sanitize DOM child nodes in place.
      */
-    private static function sanitizeNodeChildren(DOMNode $parent): void
+    private static function sanitizeNodeChildren(DOMNode $parent, bool $demoteH1 = false, ?DOMDocument $doc = null): void
     {
         $children = [];
         foreach ($parent->childNodes as $child) {
@@ -110,13 +110,22 @@ class HtmlSanitizer
                 continue;
             }
 
-            self::sanitizeNodeChildren($node);
+            self::sanitizeNodeChildren($node, $demoteH1, $doc);
 
             if (!in_array($tagName, self::ALLOWED_TAGS, true)) {
                 while ($node->firstChild) {
                     $parent->insertBefore($node->firstChild, $node);
                 }
                 $parent->removeChild($node);
+                continue;
+            }
+
+            if ($demoteH1 && $tagName === 'h1' && $doc) {
+                $h2 = $doc->createElement('h2');
+                while ($node->firstChild) {
+                    $h2->appendChild($node->firstChild);
+                }
+                $parent->replaceChild($h2, $node);
                 continue;
             }
 
@@ -133,7 +142,11 @@ class HtmlSanitizer
                     continue;
                 }
 
-                if ($tagName === 'a' && in_array($attrName, ['target', 'rel'], true)) {
+                if ($tagName === 'a' && $attrName === 'target' && $attr->value === '_blank') {
+                    continue;
+                }
+
+                if ($tagName === 'a' && $attrName === 'rel') {
                     continue;
                 }
 

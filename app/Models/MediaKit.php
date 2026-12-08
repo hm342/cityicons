@@ -18,7 +18,6 @@ class MediaKit extends Model
         'cover_image',
         'sort_order',
         'is_active',
-        'downloads_count',
     ];
 
     protected $casts = [

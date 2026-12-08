@@ -205,7 +205,17 @@ class MagazineEditionController extends Controller
             return null;
         }
 
-        $ext = $matches[1] === 'jpeg' ? 'jpg' : $matches[1];
+        $imageInfo = @getimagesizefromstring($binary);
+        $allowedMimes = ['image/png', 'image/jpeg', 'image/webp'];
+        if (!$imageInfo || !in_array($imageInfo['mime'] ?? '', $allowedMimes, true)) {
+            return null;
+        }
+
+        $ext = match ($imageInfo['mime']) {
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => 'jpg',
+        };
         $filename = 'magazine/cover_' . Str::random(24) . '.' . $ext;
         Storage::disk('public')->put($filename, $binary);
 

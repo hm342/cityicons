@@ -58,16 +58,16 @@ class SectionQueryResolver
 
     private static function resolveSafeLink(?string $url): ?string
     {
-        if (!$url || trim($url) === '') {
+        $safe = HtmlSanitizer::safeUrl($url);
+        if (!$safe) {
             return null;
         }
 
-        $trimmed = trim($url);
-        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
-            return $trimmed;
+        if (str_starts_with($safe, '#') || str_starts_with($safe, 'http://') || str_starts_with($safe, 'https://') || str_starts_with($safe, 'mailto:')) {
+            return $safe;
         }
 
-        return url('/' . ltrim($trimmed, '/'));
+        return url('/' . ltrim($safe, '/'));
     }
 
     /**
@@ -117,31 +117,46 @@ class SectionQueryResolver
         $filteredCities = !empty($cityIds) ? $cities->whereIn('id', $cityIds) : $cities;
 
         $items = collect();
-        foreach ($filteredCities as $c) {
-            if ($items->count() >= $limit) {
-                break;
+        $filteredIds = $filteredCities->pluck('id')->all();
+
+        if (!empty($filteredIds)) {
+            $pool = Article::with(['category', 'city'])
+                ->published()
+                ->whereIn('city_id', $filteredIds)
+                ->when($section->category_id, fn ($q) => $q->where('category_id', $section->category_id))
+                ->latest()
+                ->take(max($limit * 3, count($filteredIds) * 2))
+                ->get();
+
+            $byCity = $pool->groupBy('city_id');
+            foreach ($filteredCities as $c) {
+                if ($items->count() >= $limit) {
+                    break;
+                }
+                $art = ($byCity->get($c->id) ?? collect())->first();
+                if ($art) {
+                    $items->push($art);
+                }
             }
-            $q = Article::with(['category', 'city'])->published()->where('city_id', $c->id);
-            if ($section->category_id) {
-                $q->where('category_id', $section->category_id);
-            }
-            $art = $q->latest()->first();
-            if ($art) {
-                $items->push($art);
+
+            if ($items->count() < $limit) {
+                $usedIds = $items->pluck('id')->all();
+                $items = $items->concat(
+                    $pool->reject(fn (Article $a): bool => in_array($a->id, $usedIds, true))
+                        ->take($limit - $items->count())
+                );
             }
         }
 
         if ($items->count() < $limit) {
-            $q = Article::with(['category', 'city'])
+            $extra = Article::with(['category', 'city'])
                 ->published()
-                ->whereNotIn('id', $items->pluck('id'));
-            if (!empty($cityIds)) {
-                $q->whereIn('city_id', $cityIds);
-            }
-            if ($section->category_id) {
-                $q->where('category_id', $section->category_id);
-            }
-            $extra = $q->latest()->take($limit - $items->count())->get();
+                ->when($items->isNotEmpty(), fn ($q) => $q->whereNotIn('id', $items->pluck('id')))
+                ->when(!empty($cityIds), fn ($q) => $q->whereIn('city_id', $cityIds))
+                ->when($section->category_id, fn ($q) => $q->where('category_id', $section->category_id))
+                ->latest()
+                ->take($limit - $items->count())
+                ->get();
             $items = $items->concat($extra);
         }
 

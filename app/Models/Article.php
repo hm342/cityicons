@@ -21,7 +21,7 @@ class Article extends Model
         'type', 'section', 'status',
         'is_cover', 'is_featured',
         'read_time', 'meta_title', 'meta_description',
-        'published_at', 'notified_at',
+        'published_at',
     ];
 
     protected $casts = [

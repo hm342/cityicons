@@ -169,17 +169,21 @@ class PublicNominationController extends Controller
         ]);
 
         if ($request->boolean('opt_newsletter') && $nominatorEmail !== '') {
-            $city = City::where('slug', Str::slug($nomineeCity))
-                ->orWhere('name', $nomineeCity)
+            $subscriberEmail = strtolower(trim($nominatorEmail));
+            $city = City::where('is_active', true)
+                ->where(function ($q) use ($nomineeCity): void {
+                    $q->where('slug', Str::slug($nomineeCity))
+                        ->orWhere('name', $nomineeCity);
+                })
                 ->first();
-            $existing = Subscriber::where('email', $nominatorEmail)->first();
+            $existing = Subscriber::where('email', $subscriberEmail)->first();
 
             Subscriber::updateOrCreate(
-                ['email' => $nominatorEmail],
+                ['email' => $subscriberEmail],
                 [
                     'city_id' => $city?->id ?? $existing?->city_id,
-                    'name' => $nominatorName,
-                    'source' => 'nominate',
+                    'name' => $existing ? $existing->name : $nominatorName,
+                    'source' => $existing ? $existing->source : 'nominate',
                     'is_active' => true,
                     'unsubscribe_token' => $existing?->unsubscribe_token ?: Str::random(48),
                     'subscribed_at' => now(),

@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PublicNewsletterController extends Controller
 {
@@ -19,10 +20,12 @@ class PublicNewsletterController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:120'],
-            'city_id' => ['nullable', 'integer', 'exists:cities,id'],
+            'city_id' => ['nullable', 'integer', Rule::exists('cities', 'id')->where('is_active', true)],
             'city_slug' => ['nullable', 'string', 'max:100'],
             'source' => ['nullable', 'string', 'max:40'],
         ]);
+
+        $email = strtolower(trim($validated['email']));
 
         $cityId = $validated['city_id'] ?? null;
         if (!$cityId && !empty($validated['city_slug'])) {
@@ -36,14 +39,14 @@ class PublicNewsletterController extends Controller
             ? $rawSource
             : ($rawSource === 'header' ? 'homepage' : 'other');
 
-        $existing = Subscriber::where('email', $validated['email'])->first();
+        $existing = Subscriber::where('email', $email)->first();
 
         Subscriber::updateOrCreate(
-            ['email' => $validated['email']],
+            ['email' => $email],
             [
                 'city_id' => $cityId ?? $existing?->city_id,
-                'name' => $validated['name'] ?? $existing?->name,
-                'source' => $source,
+                'name' => $existing ? $existing->name : ($validated['name'] ?? null),
+                'source' => $existing ? $existing->source : $source,
                 'is_active' => true,
                 'unsubscribe_token' => $existing?->unsubscribe_token ?: Str::random(48),
                 'subscribed_at' => now(),

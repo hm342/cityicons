@@ -53,7 +53,7 @@ class CategoryController extends Controller
             'is_active' => ['boolean'],
             'show_in_menu' => ['boolean'],
         ]);
-        $validated['type'] = $validated['type'] ?? $category->type ?? 'article';
+        $validated['type'] = $validated['type'] ?? 'article';
 
         $user = Auth::user();
         $activeCityId = $this->effectiveAdminCityId();
@@ -100,7 +100,7 @@ class CategoryController extends Controller
             'is_active' => ['boolean'],
             'show_in_menu' => ['boolean'],
         ]);
-        $validated['type'] = $validated['type'] ?? $category->type ?? 'article';
+        $validated['type'] = $validated['type'] ?? 'article';
 
         $user = Auth::user();
         $activeCityId = $this->effectiveAdminCityId();

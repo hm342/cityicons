@@ -48,7 +48,7 @@ class CityController extends Controller
             'state' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'hero_image_file' => ['nullable', 'image', 'max:5120'],
-            'accent_color' => ['nullable', 'string', 'max:7'],
+            'accent_color' => ['nullable', 'string', 'max:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'is_active' => ['boolean'],
             'show_in_nav' => ['boolean'],
             'show_on_home' => ['boolean'],
@@ -111,7 +111,7 @@ class CityController extends Controller
             'state' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'hero_image_file' => ['nullable', 'image', 'max:5120'],
-            'accent_color' => ['required', 'string', 'max:7'],
+            'accent_color' => ['required', 'string', 'max:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'is_active' => ['boolean'],
             'show_in_nav' => ['boolean'],
             'show_on_home' => ['boolean'],
@@ -180,8 +180,10 @@ class CityController extends Controller
         $user = Auth::user();
         $fallback = route('admin.dashboard');
         $previous = url()->previous();
-        // Avoid dropping a user back into a city-locked /edit page after switching cities
-        $target = ($previous && $previous !== $request->fullUrl() && !str_contains($previous, '/edit'))
+        $prevHost = $previous ? parse_url($previous, PHP_URL_HOST) : null;
+        $sameHost = !$prevHost || strcasecmp($prevHost, $request->getHost()) === 0;
+        // Avoid dropping a user back into a city-locked /edit page after switching cities or redirecting off-host
+        $target = ($previous && $sameHost && $previous !== $request->fullUrl() && !str_contains($previous, '/edit'))
             ? $previous
             : $fallback;
 
@@ -210,5 +212,6 @@ class CityController extends Controller
         Cache::forget('active_cities_nav');
         Cache::forget('nav_box_cities');
         Cache::forget('site_navigation');
+        Cache::forget('sitemap_xml');
     }
 }

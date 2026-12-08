@@ -38,7 +38,6 @@ class AdBanner extends Model
         'open_in_new_tab',
         'placement',
         'is_active',
-        'clicks_count',
     ];
 
     protected $casts = [

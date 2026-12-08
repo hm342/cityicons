@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PublicInquiryController extends Controller
 {
@@ -56,7 +57,7 @@ class PublicInquiryController extends Controller
     public function storeAdvertise(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'city_id' => ['nullable', 'integer', 'exists:cities,id'],
+            'city_id' => ['nullable', 'integer', Rule::exists('cities', 'id')->where('is_active', true)],
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255'],
@@ -69,12 +70,14 @@ class PublicInquiryController extends Controller
 
         $optIn = $request->boolean('opt_in_updates');
 
+        $email = strtolower(trim($validated['email']));
+
         Inquiry::create([
             'type' => 'advertise',
             'city_id' => $validated['city_id'] ?? null,
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'],
-            'email' => $validated['email'],
+            'email' => $email,
             'company' => $validated['company'],
             'job_title' => $validated['job_title'],
             'country_or_city' => $validated['country_or_city'],
@@ -85,13 +88,13 @@ class PublicInquiryController extends Controller
         ]);
 
         if ($optIn) {
-            $existing = Subscriber::where('email', $validated['email'])->first();
+            $existing = Subscriber::where('email', $email)->first();
             Subscriber::updateOrCreate(
-                ['email' => $validated['email']],
+                ['email' => $email],
                 [
                     'city_id' => $validated['city_id'] ?? $existing?->city_id,
-                    'name' => trim($validated['first_name'] . ' ' . $validated['last_name']),
-                    'source' => 'advertise',
+                    'name' => $existing ? $existing->name : trim($validated['first_name'] . ' ' . $validated['last_name']),
+                    'source' => $existing ? $existing->source : 'advertise',
                     'is_active' => true,
                     'unsubscribe_token' => $existing?->unsubscribe_token ?: Str::random(48),
                     'subscribed_at' => now(),
@@ -106,7 +109,7 @@ class PublicInquiryController extends Controller
     public function storeContact(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'city_id' => ['nullable', 'integer', 'exists:cities,id'],
+            'city_id' => ['nullable', 'integer', Rule::exists('cities', 'id')->where('is_active', true)],
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['nullable', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255'],
@@ -120,7 +123,7 @@ class PublicInquiryController extends Controller
             'city_id' => $validated['city_id'] ?? null,
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'] ?? null,
-            'email' => $validated['email'],
+            'email' => strtolower(trim($validated['email'])),
             'company' => $validated['company'] ?? null,
             'topic' => $validated['topic'],
             'message' => $validated['message'],

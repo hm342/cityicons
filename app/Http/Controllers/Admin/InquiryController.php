@@ -52,7 +52,7 @@ class InquiryController extends Controller
     public function show(int $id)
     {
         $inquiry = Inquiry::with('city')->findOrFail($id);
-        $this->authorizeCityId($inquiry->city_id);
+        $this->authorizeCityAccess($inquiry->city_id ? (int) $inquiry->city_id : null);
 
         return view('admin.inquiries.show', compact('inquiry'));
     }
@@ -60,7 +60,7 @@ class InquiryController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $inquiry = Inquiry::findOrFail($id);
-        $this->authorizeCityId($inquiry->city_id);
+        $this->authorizeCityAccess($inquiry->city_id ? (int) $inquiry->city_id : null);
 
         $validated = $request->validate([
             'status' => ['required', 'in:' . implode(',', array_keys(Inquiry::STATUSES))],
@@ -76,7 +76,7 @@ class InquiryController extends Controller
     public function destroy(int $id): RedirectResponse
     {
         $inquiry = Inquiry::findOrFail($id);
-        $this->authorizeCityId($inquiry->city_id);
+        $this->authorizeCityAccess($inquiry->city_id ? (int) $inquiry->city_id : null);
         $inquiry->delete();
 
         return redirect()->route('admin.inquiries.index')

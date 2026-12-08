@@ -46,11 +46,29 @@ trait ManagesPageSections
         }
 
         $validated['is_active'] = $request->boolean('is_active', true);
-        $validated['body'] = isset($validated['body']) ? HtmlSanitizer::clean($validated['body']) : null;
+        $validated['body'] = isset($validated['body']) ? HtmlSanitizer::clean($validated['body'], true) : null;
 
         if (!empty($validated['cta_url'])) {
-            $safe = HtmlSanitizer::safeUrl($validated['cta_url']);
-            $validated['cta_url'] = $safe ?? $validated['cta_url'];
+            $validated['cta_url'] = HtmlSanitizer::safeUrl($validated['cta_url']);
+        }
+
+        // Enforce city scoping when user is restricted to specific city editions
+        $user = \Illuminate\Support\Facades\Auth::user();
+        if ($user && !$user->hasAllCitiesAccess()) {
+            $allowed = $user->allowedCityIds() ?? [];
+            if (!empty($validated['city_id']) && !in_array((int) $validated['city_id'], $allowed, true)) {
+                $validated['city_id'] = $allowed[0] ?? null;
+            }
+            if (!empty($validated['target_city_ids'])) {
+                $filtered = array_values(array_intersect($validated['target_city_ids'], $allowed));
+                $validated['target_city_ids'] = !empty($filtered) ? $filtered : null;
+            }
+            if (!empty($validated['article_id'])) {
+                $articleCityId = \App\Models\Article::whereKey($validated['article_id'])->value('city_id');
+                if (!$articleCityId || !in_array((int) $articleCityId, $allowed, true)) {
+                    $validated['article_id'] = null;
+                }
+            }
         }
 
         if ($request->hasFile('image_file')) {

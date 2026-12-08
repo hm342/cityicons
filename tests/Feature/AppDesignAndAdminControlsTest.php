@@ -1141,9 +1141,9 @@ class AppDesignAndAdminControlsTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Fake minimal valid PDF + 1x1 JPEG data URL generated cover
+        // Fake minimal valid PDF + 1x1 valid PNG data URL generated cover
         $pdf = \Illuminate\Http\UploadedFile::fake()->create('issue03.pdf', 120, 'application/pdf');
-        $fakePngDataUrl = 'data:image/png;base64,' . base64_encode('fake-image-bytes');
+        $fakePngDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
         $this->actingAs($admin)->post('/admin/magazine-editions', [
             'city_id' => $city->id,

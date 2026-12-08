@@ -111,7 +111,7 @@
                   <form action="{{ route('admin.subscribers.destroy', $sub->id) }}" method="POST" style="display:inline;" data-confirm="Remove subscriber?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm" title="Remove">
+                    <button type="submit" class="btn btn-danger btn-sm" title="Remove" aria-label="Remove {{ $sub->email }}">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </form>

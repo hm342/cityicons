@@ -94,7 +94,7 @@
                 @elseif($nom->status === 'rejected')
                   <span class="badge" style="background:#eee; color:#666;">Rejected</span>
                 @else
-                  <span class="badge badge-warning">{{ $nom->status }}</span>
+                  <span class="badge badge-warning">{{ ucfirst($nom->status) }}</span>
                 @endif
               </td>
               <td style="text-align:right; white-space:nowrap;">
@@ -102,13 +102,13 @@
                   <i class="fa-solid fa-eye"></i> Review
                 </a>
                 @if(Auth::user() && Auth::user()->hasPermission('nominations.manage'))
-                  <a href="{{ route('admin.nominations.edit', $nom->id) }}" class="btn btn-secondary btn-sm" title="Edit Nomination">
+                  <a href="{{ route('admin.nominations.edit', $nom->id) }}" class="btn btn-secondary btn-sm" title="Edit Nomination" aria-label="Edit {{ $nom->nominee_name }}">
                     <i class="fa-solid fa-pen-to-square"></i>
                   </a>
                   <form action="{{ route('admin.nominations.destroy', $nom->id) }}" method="POST" style="display:inline;" data-confirm="Delete this nomination permanently?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete" aria-label="Delete {{ $nom->nominee_name }}">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </form>

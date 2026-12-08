@@ -37,7 +37,9 @@
               $roleName = $user->roleDisplayName();
               $hasAll = $user->hasAllCitiesAccess();
               $allowedIds = $hasAll ? [] : ($user->allowedCityIds() ?? []);
-              $allowedNames = $hasAll ? collect() : \App\Models\City::whereIn('id', $allowedIds)->pluck('name');
+              $allowedNames = $hasAll
+                ? collect()
+                : collect($allowedIds)->map(fn ($id) => $cityNamesById[$id] ?? null)->filter()->values();
               $isOverride = !$user->isSuperAdmin() && in_array($user->city_scope ?? 'inherit', ['all', 'selected'], true);
             @endphp
             <tr>
@@ -88,7 +90,7 @@
                   <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" style="display:inline;" data-confirm="Delete this user account?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm">
+                    <button type="submit" class="btn btn-danger btn-sm" aria-label="Delete {{ $user->name }}">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </form>

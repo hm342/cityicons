@@ -95,7 +95,7 @@
                 <form action="{{ route('admin.cities.destroy', $city->id) }}" method="POST" style="display:inline;" data-confirm="Delete {{ $city->name }} edition? All content isolated to {{ $city->name }} will also be removed/trashed cleanly.">
                   @csrf
                   @method('DELETE')
-                  <button type="submit" class="btn btn-danger btn-sm" title="Delete City Edition">
+                  <button type="submit" class="btn btn-danger btn-sm" title="Delete City Edition" aria-label="Delete {{ $city->name }}">
                     <i class="fa-solid fa-trash"></i>
                   </button>
                 </form>

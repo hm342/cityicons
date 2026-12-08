@@ -91,7 +91,7 @@
                 <form action="{{ route('admin.inquiries.destroy', $inq->id) }}" method="POST" style="display:inline;" data-confirm="Delete this inquiry?">
                   @csrf
                   @method('DELETE')
-                  <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+                  <button type="submit" class="btn btn-danger btn-sm" title="Delete inquiry" aria-label="Delete inquiry from {{ $inq->fullName() }}"><i class="fa-solid fa-trash"></i></button>
                 </form>
               </td>
             </tr>

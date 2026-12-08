@@ -99,10 +99,10 @@
       </div>
 
       <div style="display:flex; gap:10px;">
-        <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">
+        <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center; white-space:nowrap;">
           <i class="fa-solid fa-check"></i> {{ $isEdit ? 'Save Media Kit' : 'Create Media Kit' }}
         </button>
-        <a href="{{ route('admin.media-kits.index') }}" class="btn btn-secondary">Cancel</a>
+        <a href="{{ route('admin.media-kits.index') }}" class="btn btn-secondary" style="white-space:nowrap;">Cancel</a>
       </div>
     </div>
   </div>

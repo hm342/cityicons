@@ -195,7 +195,7 @@
                     <form action="{{ route('admin.articles.force-destroy', $art->id) }}" method="POST" style="display:inline;" data-confirm="Permanently delete this story?">
                       @csrf
                       @method('DELETE')
-                      <button type="submit" class="btn btn-danger btn-sm" title="Delete Permanently">
+                      <button type="submit" class="btn btn-danger btn-sm" title="Delete Permanently" aria-label="Permanently delete {{ $art->title }}">
                         <i class="fa-solid fa-trash"></i>
                       </button>
                     </form>
@@ -213,7 +213,7 @@
                     <form action="{{ route('admin.articles.destroy', $art->id) }}" method="POST" style="display:inline;" data-confirm="Move this story to trash?">
                       @csrf
                       @method('DELETE')
-                      <button type="submit" class="btn btn-danger btn-sm" title="Move to Trash">
+                      <button type="submit" class="btn btn-danger btn-sm" title="Move to Trash" aria-label="Move {{ $art->title }} to Trash">
                         <i class="fa-solid fa-trash"></i>
                       </button>
                     </form>

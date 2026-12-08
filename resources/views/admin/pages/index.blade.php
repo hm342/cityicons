@@ -68,7 +68,7 @@
                 <form action="{{ route('admin.pages.destroy', $p->id) }}" method="POST" style="display:inline;" data-confirm="Delete custom page {{ $p->title }}?">
                   @csrf
                   @method('DELETE')
-                  <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                  <button type="submit" class="btn btn-danger btn-sm" title="Delete" aria-label="Delete {{ $p->title }}">
                     <i class="fa-solid fa-trash"></i>
                   </button>
                 </form>

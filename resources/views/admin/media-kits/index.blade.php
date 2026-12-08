@@ -89,7 +89,7 @@
                   <form action="{{ route('admin.media-kits.destroy', $kit->id) }}" method="POST" style="display:inline;" data-confirm="Delete this media kit?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete" aria-label="Delete {{ $kit->title }}"><i class="fa-solid fa-trash"></i></button>
                   </form>
                 @endif
               </td>

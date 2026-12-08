@@ -91,7 +91,7 @@
                   <form action="{{ route('admin.ad-banners.destroy', $ad->id) }}" method="POST" style="display:inline;" data-confirm="Delete this ad banner?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete ad banner" aria-label="Delete {{ $ad->brand_name ?: 'ad banner' }}"><i class="fa-solid fa-trash"></i></button>
                   </form>
                 @endif
               </td>

@@ -99,7 +99,7 @@
                   <form action="{{ route('admin.categories.destroy', $cat->id) }}" method="POST" style="display:inline;" data-confirm="Delete category {{ $cat->name }}?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete" aria-label="Delete {{ $cat->name }}">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </form>

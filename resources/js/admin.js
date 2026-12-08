@@ -277,6 +277,7 @@ function initAdminPage() {
       const txt = banner.querySelector('span')?.textContent?.trim();
       if (txt) {
         showToast(txt, banner.classList.contains('alert-error') ? 'error' : 'success');
+        banner.remove();
       }
     }
   });

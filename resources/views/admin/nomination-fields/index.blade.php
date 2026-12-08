@@ -174,7 +174,7 @@
                   <form action="{{ route('admin.nomination-fields.destroy', $field->id) }}" method="POST" style="display:inline;" data-confirm="Delete field {{ $field->label }}?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm">
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete" aria-label="Delete field {{ $field->label }}">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </form>

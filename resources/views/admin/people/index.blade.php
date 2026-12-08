@@ -196,7 +196,7 @@
                     <form action="{{ route('admin.people.force-destroy', $p->id) }}" method="POST" style="display:inline;" data-confirm="Permanently delete this profile?">
                       @csrf
                       @method('DELETE')
-                      <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+                      <button type="submit" class="btn btn-danger btn-sm" title="Delete Permanently" aria-label="Permanently delete {{ $p->name }}"><i class="fa-solid fa-trash"></i></button>
                     </form>
                   @endif
                 @else
@@ -212,7 +212,7 @@
                     <form action="{{ route('admin.people.destroy', $p->id) }}" method="POST" style="display:inline;" data-confirm="Move this profile to trash?">
                       @csrf
                       @method('DELETE')
-                      <button type="submit" class="btn btn-danger btn-sm" title="Move to Trash">
+                      <button type="submit" class="btn btn-danger btn-sm" title="Move to Trash" aria-label="Move {{ $p->name }} to Trash">
                         <i class="fa-solid fa-trash"></i>
                       </button>
                     </form>

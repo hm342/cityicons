@@ -295,7 +295,7 @@
                     <span class="badge badge-info">Ready for content</span>
                   @else
                     <span style="font-size:12px; font-weight:600;">
-                      {{ $cHealth->articles_count }} Articles · {{ $cHealth->people_count }} Icons · {{ $cHealth->magazine_editions_count }} Magazines
+                      {{ $cHealth->articles_count }} {{ \Illuminate\Support\Str::plural('Article', $cHealth->articles_count) }} · {{ $cHealth->people_count }} {{ \Illuminate\Support\Str::plural('Icon', $cHealth->people_count) }} · {{ $cHealth->magazine_editions_count }} {{ \Illuminate\Support\Str::plural('Magazine', $cHealth->magazine_editions_count) }}
                     </span>
                   @endif
                 </td>
@@ -310,7 +310,7 @@
                   <a href="{{ route('admin.switch-city', $cHealth->id) }}" class="btn btn-sm btn-primary">
                     <i class="fa-solid fa-arrow-right"></i> Open {{ $cHealth->name }}
                   </a>
-                  <a href="{{ url('/' . $cHealth->slug) }}" target="_blank" class="btn btn-secondary btn-sm" title="View Public City Page">
+                  <a href="{{ url('/' . $cHealth->slug) }}" target="_blank" class="btn btn-secondary btn-sm" title="View Public {{ $cHealth->name }} Page" aria-label="View Public {{ $cHealth->name }} Page">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                   </a>
                 </td>
@@ -491,7 +491,7 @@
                       @elseif($nom->status === 'converted')
                         <span class="badge badge-info">Profile</span>
                       @else
-                        <span class="badge badge-warning">{{ $nom->status }}</span>
+                        <span class="badge badge-warning">{{ ucfirst($nom->status) }}</span>
                       @endif
                     </td>
                     <td style="text-align:right;">

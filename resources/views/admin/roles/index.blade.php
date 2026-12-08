@@ -85,7 +85,7 @@
                   <form action="{{ route('admin.roles.destroy', $role->id) }}" method="POST" style="display:inline;" data-confirm="Delete custom role {{ $role->name }}?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm" title="Delete role">
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete role" aria-label="Delete {{ $role->name }}">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </form>

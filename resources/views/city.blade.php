@@ -14,12 +14,50 @@
   $cityTagline = is_object($city) ? ($city->tagline ?? null) : null;
   $sectionsList = $citySections ?? (is_object($city) ? \App\Support\PageSections::resolveCitySections($city) : []);
   $heroEnabled = ($sectionsList['hero']['enabled'] ?? true);
+  $cityCanonical = url('/' . $cityId);
+  $cityDesc = $cityTagline
+    ?: "Independent city-focused documentation of living culture, architecture, icons, and rising voices across {$cityName}.";
+  $cityOgImage = $heroCover
+    ? (str_starts_with($heroCover, 'http') ? $heroCover : asset(ltrim($heroCover, '/')))
+    : null;
+  $citySchema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'CollectionPage',
+    'name' => $pageTitle,
+    'description' => $cityDesc,
+    'url' => $cityCanonical,
+  ];
+  $cityBreadcrumb = [
+    '@context' => 'https://schema.org',
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => [
+      ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')],
+      ['@type' => 'ListItem', 'position' => 2, 'name' => $cityName, 'item' => $cityCanonical],
+    ],
+  ];
 @endphp
 
-<x-layouts.app :title="$pageTitle" :city="$city" activeCity="city-home" :transparentHeader="true" :darkTheme="true">
+<x-layouts.app
+  :title="$pageTitle"
+  :description="$cityDesc"
+  :canonical="$cityCanonical"
+  :ogImage="$cityOgImage"
+  :ogImageAlt="$cityName . ' Icons'"
+  :city="$city"
+  activeCity="city-home"
+  :transparentHeader="true"
+  :darkTheme="true"
+>
+  @push('schema')
+    <script type="application/ld+json">{!! json_encode($citySchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! json_encode($cityBreadcrumb, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+  @endpush
 
   @if(!$heroEnabled)
-    <x-city-header :city="$city" active="city-home" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="city-home" />
+    </x-slot:header>
+    <h1 class="sr-only">{{ $cityName }} Icons</h1>
   @endif
 
   @foreach($sectionsList as $secKey => $secCfg)
@@ -62,7 +100,8 @@
 
         @forelse($heroSlides as $idx => $slide)
           <div class="rm-hero-slide {{ $idx === 0 ? 'active is-active' : '' }}">
-            <div class="rm-hero-bg" data-rm-parallax="hero" style="{{ ($slide->cover_image ?: $heroCover) ? "background-image: url('" . ($slide->cover_image ?: $heroCover) . "');" : 'background:#141417;' }}"></div>
+            @php $slideBg = $slide->cover_image ?: $heroCover; @endphp
+            <div class="rm-hero-bg" data-rm-parallax="hero" @if($slideBg) style="background-image: url('{{ e($slideBg) }}');" @else style="background:#141417;" @endif></div>
             <div class="rm-hero-overlay"></div>
             <div class="rm-hero-content">
               <span class="cat-italic">{{ $slide->category ? $slide->category->name : ($isFlagship ? 'Flagship Edition' : 'City Edition') }}</span>
@@ -80,7 +119,7 @@
         @empty
           <div class="rm-hero-slide active is-active {{ $heroCover ? '' : 'rm-hero-slide--fallback' }}">
             @if($heroCover)
-              <div class="rm-hero-bg" data-rm-parallax="hero" style="background-image: url('{{ $heroCover }}');"></div>
+              <div class="rm-hero-bg" data-rm-parallax="hero" style="background-image: url('{{ e($heroCover) }}');"></div>
             @endif
             <div class="rm-hero-overlay"></div>
             <div class="rm-hero-content">
@@ -286,7 +325,7 @@
                   <div class="tile-card-overlay"></div>
                   <div class="tile-card-body">
                     <span class="cat-italic">{{ $person->category ? $person->category->name : 'Style' }}</span>
-                    <h4 class="tile-title">{{ $person->name }}</h4>
+                    <h3 class="tile-title">{{ $person->name }}</h3>
                   </div>
                 </a>
               @endforeach
@@ -363,7 +402,7 @@
                 <div class="tile-card-overlay"></div>
                 <div class="tile-card-body">
                   <span class="cat-italic">{{ $story->category ? $story->category->name : 'Feature' }}</span>
-                  <h4 class="tile-title" style="font-size:1.15rem;">{{ $story->title }}</h4>
+                  <h3 class="tile-title" style="font-size:1.15rem;">{{ $story->title }}</h3>
                 </div>
               </a>
             @endforeach

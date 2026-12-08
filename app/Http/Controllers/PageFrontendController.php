@@ -7,6 +7,66 @@ use App\Models\CustomPage;
 
 class PageFrontendController extends Controller
 {
+    public function about()
+    {
+        $custom = CustomPage::with(['category', 'city', 'sections'])
+            ->where('slug', 'about')
+            ->where('is_active', true)
+            ->first();
+
+        if ($custom) {
+            return $this->renderPage($custom, null);
+        }
+
+        return view('pages.about', ['active' => 'about']);
+    }
+
+    public function contact(?string $citySlug = null)
+    {
+        if ($citySlug !== null) {
+            $city = City::where('slug', strtolower($citySlug))
+                ->where('is_active', true)
+                ->firstOrFail();
+
+            return view('pages.contact', ['city' => $city, 'active' => 'contact']);
+        }
+
+        $custom = CustomPage::with(['category', 'city', 'sections'])
+            ->where('slug', 'contact')
+            ->where('is_active', true)
+            ->first();
+
+        if ($custom) {
+            return $this->renderPage($custom, null);
+        }
+
+        return view('pages.contact', ['active' => 'contact']);
+    }
+
+    public function policy(string $slug = 'editorial')
+    {
+        $cleanSlug = strtolower($slug);
+        $custom = CustomPage::with(['category', 'city', 'sections'])
+            ->where('slug', 'policies-' . $cleanSlug)
+            ->where('is_active', true)
+            ->first();
+
+        if ($custom) {
+            return $this->renderPage($custom, null);
+        }
+
+        return view('pages.policy', ['slug' => $cleanSlug]);
+    }
+
+    public function cityPolicy(string $citySlug, string $slug = 'editorial')
+    {
+        $city = City::where('slug', strtolower($citySlug))
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        return view('pages.policy', ['city' => $city, 'slug' => strtolower($slug)]);
+    }
+
     /**
      * Render a National custom page (/p/{slug} or /page/{slug}).
      */

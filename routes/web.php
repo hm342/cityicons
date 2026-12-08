@@ -34,35 +34,19 @@ use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\PublicNewsletterController;
 use App\Http\Controllers\PublicNominationController;
 use App\Http\Controllers\SearchFrontendController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
+
+// ── 0. SEO DISCOVERY (SITEMAP & ROBOTS) ─────────────────────────
+Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 // ── 1. MAIN HOMEPAGE: ALL-INDIA CITYICONS PORTAL ────────────────
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // ── 2. GLOBAL / MAIN SITE INFORMATION & INTERACTION ─────────────
-Route::get('/about', function () {
-    $custom = \App\Models\CustomPage::with(['category', 'city', 'sections'])
-        ->where('slug', 'about')
-        ->where('is_active', true)
-        ->first();
-    if ($custom) {
-        return app(\App\Http\Controllers\PageFrontendController::class)->renderPage($custom, null);
-    }
-
-    return view('pages.about', ['active' => 'about']);
-})->name('about');
-
-Route::get('/contact', function () {
-    $custom = \App\Models\CustomPage::with(['category', 'city', 'sections'])
-        ->where('slug', 'contact')
-        ->where('is_active', true)
-        ->first();
-    if ($custom) {
-        return app(\App\Http\Controllers\PageFrontendController::class)->renderPage($custom, null);
-    }
-
-    return view('pages.contact', ['active' => 'contact']);
-})->name('contact');
+Route::get('/about', [PageFrontendController::class, 'about'])->name('about');
+Route::get('/contact', [PageFrontendController::class, 'contact'])->name('contact');
 
 Route::post('/contact', [PublicInquiryController::class, 'storeContact'])->name('contact.submit')->middleware('throttle:10,1');
 Route::get('/advertise', [PublicInquiryController::class, 'advertise'])->name('advertise');
@@ -73,18 +57,7 @@ Route::get('/ad/{id}', [PublicAdController::class, 'redirect'])->whereNumber('id
 
 Route::get('/search', [SearchFrontendController::class, 'search'])->name('search');
 
-Route::get('/policies/{slug?}', function ($slug = 'editorial') {
-    $cleanSlug = strtolower($slug);
-    $custom = \App\Models\CustomPage::with(['category', 'city', 'sections'])
-        ->where('slug', 'policies-' . $cleanSlug)
-        ->where('is_active', true)
-        ->first();
-    if ($custom) {
-        return app(\App\Http\Controllers\PageFrontendController::class)->renderPage($custom, null);
-    }
-
-    return view('pages.policy', ['slug' => $cleanSlug]);
-})->name('policy.show');
+Route::get('/policies/{slug?}', [PageFrontendController::class, 'policy'])->name('policy.show');
 
 // National Editorial Archives & Portals
 Route::get('/nominate', [PublicNominationController::class, 'cityNominate'])->name('nominate');
@@ -316,16 +289,8 @@ Route::get('/{city}/nominate', [PublicNominationController::class, 'cityNominate
 Route::get('/{city}/advertise', [PublicInquiryController::class, 'advertise'])->name('city.advertise');
 Route::get('/{city}/featured-brands', [BrandFrontendController::class, 'cityBrands'])->name('city.brands');
 Route::get('/{city}/p/{slug}', [PageFrontendController::class, 'cityShow'])->name('city.custom-page.show');
-Route::get('/{city}/contact', function ($city) {
-    $c = \App\Models\City::where('slug', strtolower($city))->where('is_active', true)->firstOrFail();
-
-    return view('pages.contact', ['city' => $c, 'active' => 'contact']);
-})->name('city.contact');
-Route::get('/{city}/policies/{slug?}', function ($city, $slug = 'editorial') {
-    $c = \App\Models\City::where('slug', strtolower($city))->where('is_active', true)->firstOrFail();
-
-    return view('pages.policy', ['city' => $c, 'slug' => strtolower($slug)]);
-})->name('city.policy.show');
+Route::get('/{city}/contact', [PageFrontendController::class, 'contact'])->name('city.contact');
+Route::get('/{city}/policies/{slug?}', [PageFrontendController::class, 'cityPolicy'])->name('city.policy.show');
 Route::get('/{city}/dispatch', [ArticleFrontendController::class, 'cityInCity'])->name('city.dispatch');
 Route::get('/{city}/in-{targetCity}', [ArticleFrontendController::class, 'cityInCity'])
     ->where('targetCity', '[a-zA-Z0-9\-]+')

@@ -2,11 +2,74 @@
   $hasCity = !empty($article->city);
   $cSlug = $hasCity ? $article->city->slug : null;
   $cName = $hasCity ? $article->city->name : 'CityIcons';
+  $articleTitle = ($article->meta_title ?: $article->title) . ($hasCity ? " — {$cName} · CITYICONS" : " — CITYICONS");
+  $articleDesc = $article->meta_description
+    ?: ($article->excerpt ?: \Illuminate\Support\Str::limit(strip_tags((string) $article->body), 155));
+  $articleUrl = url('/article/' . ($article->slug ?: $article->id));
+  $articleImage = $article->cover_image
+    ? (str_starts_with($article->cover_image, 'http') ? $article->cover_image : asset(ltrim($article->cover_image, '/')))
+    : null;
+  $articleSchema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'NewsArticle',
+    'headline' => $article->title,
+    'description' => \Illuminate\Support\Str::limit(strip_tags((string) $articleDesc), 160),
+    'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $articleUrl],
+    'url' => $articleUrl,
+    'datePublished' => optional($article->published_at ?? $article->created_at)->toAtomString(),
+    'dateModified' => optional($article->updated_at ?? $article->published_at)->toAtomString(),
+    'author' => ['@type' => 'Person', 'name' => $article->author_name ?: 'CityIcons Editorial Desk'],
+    'publisher' => [
+      '@type' => 'NewsMediaOrganization',
+      'name' => $siteSettings['site_name'] ?? 'CITYICONS',
+    ],
+  ];
+  if ($articleImage) {
+    $articleSchema['image'] = [$articleImage];
+  }
+  $breadcrumbs = [
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')],
+  ];
+  if ($hasCity) {
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => $cName, 'item' => url('/' . $cSlug)];
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 3, 'name' => 'Stories', 'item' => url('/' . $cSlug . '/stories')];
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 4, 'name' => $article->title, 'item' => $articleUrl];
+  } else {
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'Stories', 'item' => url('/stories')];
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $article->title, 'item' => $articleUrl];
+  }
+  $breadcrumbSchema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => $breadcrumbs,
+  ];
 @endphp
 
-<x-layouts.app title="{{ $article->title }} — CITYICONS" :city="$article->city" :darkTheme="true" :transparentHeader="true">
+<x-layouts.app
+  :title="$articleTitle"
+  :description="$articleDesc"
+  :canonical="$articleUrl"
+  ogType="article"
+  :ogImage="$articleImage"
+  :ogImageAlt="$article->title"
+  :articleMeta="[
+    'published_time' => optional($article->published_at)->toAtomString(),
+    'modified_time' => optional($article->updated_at)->toAtomString(),
+    'author' => $article->author_name ?: 'Editorial Desk',
+    'section' => $article->category?->name,
+  ]"
+  :city="$article->city"
+  :darkTheme="true"
+  :transparentHeader="true"
+>
+  @push('schema')
+    <script type="application/ld+json">{!! json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+  @endpush
 
-  <x-city-header :city="$article->city" active="stories" />
+  <x-slot:header>
+    <x-city-header :city="$article->city" active="stories" />
+  </x-slot:header>
 
   <article style="padding: 40px 0 80px;">
     <div class="rm-container">
@@ -77,7 +140,7 @@
         <div style="font-family:var(--font-sans); font-size:1.125rem; line-height:1.85; color:#d6d6d6;">
           @php $rawBody = $article->body ?? ''; @endphp
           @if(strip_tags($rawBody) !== $rawBody)
-            {!! \App\Support\HtmlSanitizer::clean($rawBody) !!}
+            {!! \App\Support\HtmlSanitizer::clean($rawBody, true) !!}
           @else
             @foreach(explode("\n", $rawBody) as $para)
               @if(trim($para))

@@ -1,6 +1,12 @@
 @props([
   'title' => null,
   'description' => null,
+  'canonical' => null,
+  'robots' => 'index, follow',
+  'ogType' => 'website',
+  'ogImage' => null,
+  'ogImageAlt' => null,
+  'articleMeta' => null,
   'activeCity' => 'all',
   'city' => null,
   'transparentHeader' => false,
@@ -15,11 +21,40 @@
   @php
     $siteBrand = $siteSettings['site_name'] ?? 'CITYICONS';
     $siteTagline = !empty($siteSettings['tagline']) ? $siteSettings['tagline'] : "India's City Magazine";
+    $resolvedTitle = $title ?: "{$siteBrand} — {$siteTagline}";
     $defaultMetaDesc = "{$siteBrand} — {$siteTagline}. Independent city-focused editorial documentation across India.";
+    $resolvedDesc = \Illuminate\Support\Str::limit(trim(strip_tags((string) ($description ?: $defaultMetaDesc))), 160);
     $logoMetaUrl = !empty($siteSettings['site_logo_light']) ? asset(ltrim($siteSettings['site_logo_light'], '/')) : asset('images/logo-cityicons.png');
+    $resolvedOgImage = $ogImage ?: $logoMetaUrl;
+    $resolvedOgImageAlt = $ogImageAlt ?: $resolvedTitle;
+    $resolvedCanonical = $canonical ?: url()->current();
+    $baseOrgSchema = [
+      '@context' => 'https://schema.org',
+      '@type' => 'NewsMediaOrganization',
+      'name' => $siteBrand,
+      'url' => url('/'),
+      'logo' => [
+        '@type' => 'ImageObject',
+        'url' => $logoMetaUrl,
+      ],
+      'description' => $defaultMetaDesc,
+    ];
+    $websiteSchema = [
+      '@context' => 'https://schema.org',
+      '@type' => 'WebSite',
+      'name' => $siteBrand,
+      'url' => url('/'),
+      'potentialAction' => [
+        '@type' => 'SearchAction',
+        'target' => url('/search') . '?q={search_term_string}',
+        'query-input' => 'required name=search_term_string',
+      ],
+    ];
   @endphp
-  <meta name="description" content="{{ $description ?? $defaultMetaDesc }}">
-  <title>{{ $title ?? "{$siteBrand} — {$siteTagline}" }}</title>
+  <title>{{ $resolvedTitle }}</title>
+  <meta name="description" content="{{ $resolvedDesc }}">
+  <meta name="robots" content="{{ $robots }}">
+  <link rel="canonical" href="{{ $resolvedCanonical }}">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,10 +65,38 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=20261208a">
 
-  <meta property="og:title" content="{{ $title ?? "{$siteBrand} — {$siteTagline}" }}">
-  <meta property="og:description" content="{{ $description ?? $defaultMetaDesc }}">
-  <meta property="og:image" content="{{ $logoMetaUrl }}">
-  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ $siteBrand }}">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:type" content="{{ $ogType }}">
+  <meta property="og:url" content="{{ $resolvedCanonical }}">
+  <meta property="og:title" content="{{ $resolvedTitle }}">
+  <meta property="og:description" content="{{ $resolvedDesc }}">
+  <meta property="og:image" content="{{ $resolvedOgImage }}">
+  <meta property="og:image:alt" content="{{ $resolvedOgImageAlt }}">
+  @if(is_array($articleMeta))
+    @if(!empty($articleMeta['published_time']))
+      <meta property="article:published_time" content="{{ $articleMeta['published_time'] }}">
+    @endif
+    @if(!empty($articleMeta['modified_time']))
+      <meta property="article:modified_time" content="{{ $articleMeta['modified_time'] }}">
+    @endif
+    @if(!empty($articleMeta['author']))
+      <meta property="article:author" content="{{ $articleMeta['author'] }}">
+    @endif
+    @if(!empty($articleMeta['section']))
+      <meta property="article:section" content="{{ $articleMeta['section'] }}">
+    @endif
+  @endif
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ $resolvedTitle }}">
+  <meta name="twitter:description" content="{{ $resolvedDesc }}">
+  <meta name="twitter:image" content="{{ $resolvedOgImage }}">
+  <meta name="twitter:image:alt" content="{{ $resolvedOgImageAlt }}">
+
+  <script type="application/ld+json">{!! json_encode($baseOrgSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+  <script type="application/ld+json">{!! json_encode($websiteSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+  @stack('schema')
   <style>
     #site-progress-bar {
       position: fixed;
@@ -71,6 +134,8 @@
     <x-header :city="$city" />
   @endif
 
+  {{ $header ?? '' }}
+
   <!-- Main Content Slot -->
   <main id="main-content">
     {{ $slot }}
@@ -101,7 +166,7 @@
       <div class="ci-pub-alert-icon is-info" id="ci-pub-alert-icon">
         <i class="fas fa-circle-info"></i>
       </div>
-      <h3 class="ci-pub-alert-title" id="ci-pub-alert-title">Notice</h3>
+      <p class="ci-pub-alert-title" id="ci-pub-alert-title">Notice</p>
       <p class="ci-pub-alert-message" id="ci-pub-alert-message"></p>
       <div class="ci-pub-alert-actions">
         <button type="button" class="ci-pub-btn ci-pub-btn--secondary" id="ci-pub-alert-cancel">Cancel</button>

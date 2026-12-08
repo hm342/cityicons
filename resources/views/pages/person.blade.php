@@ -10,12 +10,68 @@
   $safeInstagram = $rawInsta !== ''
     ? (\App\Support\HtmlSanitizer::safeUrl($rawInsta) ?? 'https://instagram.com/' . ltrim($rawInsta, '@/'))
     : null;
+  $personTitle = "{$person->name} — " . ($person->category ? $person->category->name : 'Icon') . " · " . ($hasCity ? $cName . ' Icons' : 'CityIcons');
+  $personDesc = $person->tagline
+    ?: \Illuminate\Support\Str::limit(trim(($person->profession ? $person->profession . ' — ' : '') . strip_tags((string) ($person->bio ?? ''))), 155)
+    ?: "{$person->name} documented in " . ($hasCity ? "{$cName} Icons" : 'CityIcons India') . '.';
+  $personUrl = url('/person/' . ($person->slug ?: $person->id));
+  $portraitRaw = $person->portrait_image ?: $person->cover_image;
+  $personImage = $portraitRaw
+    ? (str_starts_with($portraitRaw, 'http') ? $portraitRaw : asset(ltrim($portraitRaw, '/')))
+    : null;
+  $personSchema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'Person',
+    'name' => $person->name,
+    'description' => \Illuminate\Support\Str::limit(strip_tags((string) $personDesc), 160),
+    'url' => $personUrl,
+  ];
+  if ($person->profession) {
+    $personSchema['jobTitle'] = $person->profession;
+  }
+  if ($person->organization) {
+    $personSchema['worksFor'] = ['@type' => 'Organization', 'name' => $person->organization];
+  }
+  if ($personImage) {
+    $personSchema['image'] = $personImage;
+  }
+  $sameAs = array_values(array_filter([$safeWebsite, $safeLinkedIn, $safeInstagram]));
+  if (!empty($sameAs)) {
+    $personSchema['sameAs'] = $sameAs;
+  }
+  $breadcrumbs = [
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')],
+  ];
+  if ($hasCity) {
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => $cName, 'item' => url('/' . $cSlug)];
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $tierName, 'item' => url('/' . $cSlug . '/' . $tierSlug)];
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 4, 'name' => $person->name, 'item' => $personUrl];
+  } else {
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => $tierName, 'item' => url('/' . $tierSlug)];
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $person->name, 'item' => $personUrl];
+  }
 @endphp
 
-<x-layouts.app title="{{ $person->name }} — {{ $person->category ? $person->category->name : 'Icon' }} · {{ $hasCity ? $cName . ' Icons' : 'CityIcons' }}" :city="$person->city" :darkTheme="true" :transparentHeader="true">
+<x-layouts.app
+  :title="$personTitle"
+  :description="$personDesc"
+  :canonical="$personUrl"
+  ogType="profile"
+  :ogImage="$personImage"
+  :ogImageAlt="$person->name"
+  :city="$person->city"
+  :darkTheme="true"
+  :transparentHeader="true"
+>
+  @push('schema')
+    <script type="application/ld+json">{!! json_encode($personSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $breadcrumbs], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+  @endpush
 
-  <!-- Real Moments Subpage Navigation Header -->
-  <x-city-header :city="$person->city" :active="$tierSlug" />
+  <x-slot:header>
+    <!-- Real Moments Subpage Navigation Header -->
+    <x-city-header :city="$person->city" :active="$tierSlug" />
+  </x-slot:header>
 
   <article style="padding: 40px 0 80px;">
     <div class="rm-container">

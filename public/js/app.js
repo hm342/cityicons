@@ -270,7 +270,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   bindTrack('city-news-track', 'btn-strip-prev', 'btn-strip-next');
-  bindTrack('ahmedabad-cinema-track', 'btn-ahmd-prev', 'btn-ahmd-next');
   document.querySelectorAll('[data-track-prev]').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.getElementById(btn.getAttribute('data-track-prev'))?.scrollBy({ left: -320, behavior: 'smooth' });

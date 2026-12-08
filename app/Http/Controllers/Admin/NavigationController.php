@@ -276,10 +276,9 @@ class NavigationController extends Controller
 
         $checkedIds = array_map('intval', $validated['menu_category_ids'] ?? []);
 
-        foreach (Category::whereNull('city_id')->get() as $cat) {
-            $cat->update([
-                'show_in_menu' => in_array((int) $cat->id, $checkedIds, true),
-            ]);
+        Category::whereNull('city_id')->update(['show_in_menu' => false]);
+        if (!empty($checkedIds)) {
+            Category::whereNull('city_id')->whereIn('id', $checkedIds)->update(['show_in_menu' => true]);
         }
 
         // Remove any legacy manual main nav items so menu stays strictly driven by selected Categories
@@ -313,10 +312,13 @@ class NavigationController extends Controller
         $orders = $validated['city_orders'] ?? [];
 
         foreach (City::all() as $city) {
-            $city->update([
+            $city->fill([
                 'show_in_nav' => in_array($city->id, $selectedIds, true),
                 'sort_order' => isset($orders[$city->id]) ? (int) $orders[$city->id] : $city->sort_order,
             ]);
+            if ($city->isDirty()) {
+                $city->save();
+            }
         }
 
         $this->clearCache();
@@ -329,8 +331,10 @@ class NavigationController extends Controller
         Cache::forget('menu_categories');
         Cache::forget('all_categories');
         Cache::forget('site_navigation');
+        Cache::forget('nav_group_flags');
         Cache::forget('site_settings');
         Cache::forget('nav_box_cities');
         Cache::forget('active_cities_nav');
+        Cache::forget('sitemap_xml');
     }
 }

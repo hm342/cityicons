@@ -33,6 +33,7 @@ class PageSection extends Model
         'shelf' => '3D Magazine Bookshelf Rack',
         'split' => 'Split Editorial Feature + Visual',
         'centered' => 'Centered Manifesto / Prose Band',
+        'carousel' => 'Horizontal Scroll Carousel',
     ];
 
     public const SORT_OPTIONS = [

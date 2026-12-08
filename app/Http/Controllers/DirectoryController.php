@@ -75,8 +75,9 @@ class DirectoryController extends Controller
 
         $categoryGroups = collect();
         if (!$request->filled('category') && (int) $request->input('page', 1) === 1) {
-            $categoryGroups = $categories->map(function (Category $cat) use ($city, $tier) {
-                $catIds = Category::where('slug', $cat->slug)->where('is_active', true)->pluck('id');
+            $catIdsBySlug = Category::where('is_active', true)->get(['id', 'slug'])->groupBy('slug');
+            $categoryGroups = $categories->map(function (Category $cat) use ($city, $tier, $catIdsBySlug) {
+                $catIds = ($catIdsBySlug->get($cat->slug) ?? collect())->pluck('id');
                 $items = Person::with(['category', 'categories', 'city'])
                     ->published()
                     ->inCategories($catIds)

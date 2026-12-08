@@ -128,6 +128,7 @@ class HomeController extends Controller
                 ->whereNull('city_id')
                 ->whereIn('placement', ['all', 'home'])
                 ->inRandomOrder()
+                ->limit(10)
                 ->get()
             : collect();
 

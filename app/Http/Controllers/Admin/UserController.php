@@ -34,8 +34,9 @@ class UserController extends Controller
             ->paginate(20);
 
         $roles = Role::with('cities')->orderByDesc('is_super_admin')->orderBy('name')->get();
+        $cityNamesById = City::pluck('name', 'id');
 
-        return view('admin.users.index', compact('users', 'roles'));
+        return view('admin.users.index', compact('users', 'roles', 'cityNamesById'));
     }
 
     public function create()

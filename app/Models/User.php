@@ -179,7 +179,8 @@ class User extends Authenticatable
         }
 
         if ($this->city_scope === 'selected') {
-            return $this->cities()->pluck('cities.id')->map(fn ($id): int => (int) $id)->values()->all();
+            $collection = $this->relationLoaded('cities') ? $this->cities : $this->cities()->get(['cities.id']);
+            return $collection->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
         }
 
         $resolved = $this->resolvedRole();

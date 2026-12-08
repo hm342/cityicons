@@ -8,9 +8,10 @@
   $navGroups = $siteNavigation ?? collect();
   $filterScope = fn ($items) => collect($items)->filter(fn ($item) => $item->scope === 'all' || $item->scope === ($hasCity ? 'city' : 'national'));
 
-  $hasConfiguredMain = \App\Models\NavigationItem::where('group', 'main')->exists();
-  $hasConfiguredPub = \App\Models\NavigationItem::where('group', 'publication')->exists();
-  $hasConfiguredPolicies = \App\Models\NavigationItem::where('group', 'policies')->exists();
+  $groupFlags = $navGroupFlags ?? [];
+  $hasConfiguredMain = (bool) ($groupFlags['main'] ?? false);
+  $hasConfiguredPub = (bool) ($groupFlags['publication'] ?? false);
+  $hasConfiguredPolicies = (bool) ($groupFlags['policies'] ?? false);
 
   if ($hasCity) {
       $mainLinks = collect();

@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Article;
 use App\Models\Category;
 use App\Models\City;
+use App\Models\CustomPage;
 use App\Models\Inquiry;
 use App\Models\NavigationItem;
 use App\Models\Nomination;
+use App\Models\Person;
 use App\Models\Setting;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
@@ -121,16 +124,56 @@ class AppServiceProvider extends ServiceProvider
             });
             $menuCategories = Category::hydrate($menuCategoryRows);
 
+            $navGroupFlags = Cache::remember('nav_group_flags', 3600, function (): array {
+                if (!Schema::hasTable('navigation_items')) {
+                    return [];
+                }
+
+                return NavigationItem::query()
+                    ->whereIn('group', ['main', 'publication', 'policies', 'footer_explore', 'footer_policies'])
+                    ->select('group')
+                    ->distinct()
+                    ->pluck('group')
+                    ->flip()
+                    ->map(fn (): bool => true)
+                    ->all();
+            });
+
             $view->with([
                 'siteSettings' => $siteSettings,
                 'navCities' => $navCities,
                 'navBoxCities' => $navBoxCities,
                 'siteNavigation' => $siteNavigation,
                 'menuCategories' => $menuCategories,
+                'navGroupFlags' => $navGroupFlags,
             ]);
         });
 
+        // Invalidate sitemap XML & nav caches cleanly when content changes
+        $forgetSitemap = static function (): void {
+            Cache::forget('sitemap_xml');
+        };
+        foreach ([Article::class, Person::class, City::class, Category::class, CustomPage::class] as $modelClass) {
+            $modelClass::saved($forgetSitemap);
+            $modelClass::deleted($forgetSitemap);
+        }
+        NavigationItem::saved(static function (): void {
+            Cache::forget('nav_group_flags');
+            Cache::forget('site_navigation');
+        });
+        NavigationItem::deleted(static function (): void {
+            Cache::forget('nav_group_flags');
+            Cache::forget('site_navigation');
+        });
+
         View::composer(['layouts.admin', 'admin.*', 'components.admin.*'], function ($view): void {
+            $req = request();
+            $cached = $req?->attributes->get('_admin_composer_cache');
+            if (is_array($cached)) {
+                $view->with($cached);
+                return;
+            }
+
             $user = Auth::user();
             $allowedCityIds = $user?->allowedCityIds();
             $userHasAllCities = $user ? $user->hasAllCitiesAccess() : true;
@@ -167,12 +210,12 @@ class AppServiceProvider extends ServiceProvider
             if (Schema::hasTable('nominations')) {
                 $nomQuery = Nomination::where('status', 'pending');
                 if ($activeAdminCity) {
-                    $escaped = addcslashes($activeAdminCity->name, '%_');
+                    $escaped = addcslashes($activeAdminCity->name, '\\%_');
                     $nomQuery->where('nominee_city', 'like', "%{$escaped}%");
                 } elseif ($allowedCityIds !== null && $globalAdminCities->isNotEmpty()) {
                     $nomQuery->where(function ($q) use ($globalAdminCities): void {
                         foreach ($globalAdminCities as $c) {
-                            $escaped = addcslashes($c->name, '%_');
+                            $escaped = addcslashes($c->name, '\\%_');
                             $q->orWhere('nominee_city', 'like', "%{$escaped}%");
                         }
                     });
@@ -191,12 +234,17 @@ class AppServiceProvider extends ServiceProvider
                 $newInquiriesCount = $inqQuery->count();
             }
 
-            $view->with('globalAdminCities', $globalAdminCities)
-                ->with('activeAdminCity', $activeAdminCity)
-                ->with('userHasAllCities', $userHasAllCities)
-                ->with('allowedCityIds', $allowedCityIds)
-                ->with('pendingNominationsCount', $pendingNominationsCount)
-                ->with('newInquiriesCount', $newInquiriesCount);
+            $payload = [
+                'globalAdminCities' => $globalAdminCities,
+                'activeAdminCity' => $activeAdminCity,
+                'userHasAllCities' => $userHasAllCities,
+                'allowedCityIds' => $allowedCityIds,
+                'pendingNominationsCount' => $pendingNominationsCount,
+                'newInquiriesCount' => $newInquiriesCount,
+            ];
+
+            $req?->attributes->set('_admin_composer_cache', $payload);
+            $view->with($payload);
         });
     }
 }

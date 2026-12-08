@@ -8,8 +8,9 @@
   $navGroups = $siteNavigation ?? collect();
   $filterScope = fn ($items) => collect($items)->filter(fn ($item) => $item->scope === 'all' || $item->scope === ($hasCity ? 'city' : 'national'));
 
-  $hasConfiguredExplore = !$hasCity && \App\Models\NavigationItem::where('group', 'footer_explore')->exists();
-  $hasConfiguredFooterPolicies = !$hasCity && \App\Models\NavigationItem::where('group', 'footer_policies')->exists();
+  $groupFlags = $navGroupFlags ?? [];
+  $hasConfiguredExplore = !$hasCity && (bool) ($groupFlags['footer_explore'] ?? false);
+  $hasConfiguredFooterPolicies = !$hasCity && (bool) ($groupFlags['footer_policies'] ?? false);
 
   $exploreLinks = $filterScope($navGroups->get('footer_explore', collect()));
   $permanentPubLinks = \App\Support\EditorialLinks::permanentPublicationLinks($city);

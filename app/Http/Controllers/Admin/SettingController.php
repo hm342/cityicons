@@ -227,19 +227,22 @@ class SettingController extends Controller
             $orders = $validated['city_home_orders'] ?? [];
 
             foreach (City::all() as $city) {
-                $city->update([
+                $city->fill([
                     'show_on_home' => in_array($city->id, $homeCityIds, true),
                     'home_layout' => $layouts[$city->id] ?? $city->home_layout ?? 'grid',
                     'home_sort_order' => isset($orders[$city->id]) ? (int) $orders[$city->id] : ($city->home_sort_order ?? 0),
                 ]);
+                if ($city->isDirty()) {
+                    $city->save();
+                }
             }
         }
 
         Cache::forget('site_settings');
-        Cache::forget('site_ga_id');
         Cache::forget('nav_box_cities');
         Cache::forget('active_cities_nav');
         Cache::forget('national_sections');
+        Cache::forget('sitemap_xml');
 
         return back()->with('success', 'Site settings, landing sections, and homepage city controls updated.');
     }

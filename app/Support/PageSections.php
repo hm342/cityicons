@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Cache;
 use App\Models\Article;
 use App\Models\City;
 use App\Models\MagazineEdition;
@@ -222,51 +223,42 @@ class PageSections
      */
     public static function citySectionAvailability(City $city): array
     {
-        $heroIds = Article::published()
-            ->where('city_id', $city->id)
-            ->orderByDesc('is_featured')
-            ->latest()
-            ->limit(3)
-            ->pluck('id');
+        return Cache::remember("city_section_avail_{$city->id}", 300, function () use ($city): array {
+            $hasIcons = Person::published()
+                ->where('city_id', $city->id)
+                ->where(function ($q): void {
+                    $q->where('type', 'icon')->orWhereNull('type');
+                })
+                ->exists();
 
-        $hasIcons = Person::published()
-            ->where('city_id', $city->id)
-            ->where(function ($q): void {
-                $q->where('type', 'icon')->orWhereNull('type');
-            })
-            ->exists();
+            $hasRising = Person::published()
+                ->where('city_id', $city->id)
+                ->where('type', 'rising')
+                ->exists();
 
-        $hasRising = Person::published()
-            ->where('city_id', $city->id)
-            ->where('type', 'rising')
-            ->exists();
+            $hasStories = Article::published()
+                ->where('city_id', $city->id)
+                ->exists();
 
-        $hasStories = Article::published()
-            ->where('city_id', $city->id)
-            ->exists();
+            $hasList = Person::published()
+                ->where('city_id', $city->id)
+                ->exists();
 
-        $hasList = Person::published()
-            ->where('city_id', $city->id)
-            ->exists();
+            $hasMagazine = MagazineEdition::where('is_active', true)
+                ->where('city_id', $city->id)
+                ->exists();
 
-        $hasMagazine = MagazineEdition::where('is_active', true)
-            ->where('city_id', $city->id)
-            ->exists();
-
-        $hasInCity = Article::published()
-            ->where('city_id', $city->id)
-            ->exists();
-
-        return [
-            'hero' => true,
-            'manifesto' => true,
-            'featured_icons' => $hasIcons,
-            'rising' => $hasRising,
-            'stories' => $hasStories,
-            'the_list' => $hasList,
-            'magazine' => $hasMagazine,
-            'in_city' => $hasInCity,
-            'closing' => true,
-        ];
+            return [
+                'hero' => true,
+                'manifesto' => true,
+                'featured_icons' => $hasIcons,
+                'rising' => $hasRising,
+                'stories' => $hasStories,
+                'the_list' => $hasList,
+                'magazine' => $hasMagazine,
+                'in_city' => $hasStories,
+                'closing' => true,
+            ];
+        });
     }
 }

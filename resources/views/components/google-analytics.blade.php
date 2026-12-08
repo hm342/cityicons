@@ -1,9 +1,7 @@
 @php
-  $rawGaId = \Illuminate\Support\Facades\Cache::remember('site_ga_id', 3600, function () {
-      return \App\Models\Setting::get('google_analytics_id')
-          ?: config('services.google.analytics_id')
-          ?: env('GOOGLE_ANALYTICS_ID');
-  });
+  $rawGaId = $siteSettings['google_analytics_id']
+      ?? config('services.google.analytics_id')
+      ?? env('GOOGLE_ANALYTICS_ID');
 
   $gaId = is_string($rawGaId) && preg_match('/^(G|UA|AW|DC)-[A-Za-z0-9-]+$/', trim($rawGaId))
       ? trim($rawGaId)

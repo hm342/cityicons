@@ -27,7 +27,9 @@ class StoryNotificationService
 
         $article->loadMissing(['city', 'category']);
 
-        $subscribers = Subscriber::query()
+        $sentCount = 0;
+
+        Subscriber::query()
             ->where('is_active', true)
             ->where(function ($query) use ($article): void {
                 $query->whereNull('city_id');
@@ -35,26 +37,25 @@ class StoryNotificationService
                     $query->orWhere('city_id', $article->city_id);
                 }
             })
-            ->get();
+            ->orderBy('id')
+            ->chunkById(100, function ($subscribers) use ($article, &$sentCount): void {
+                foreach ($subscribers as $subscriber) {
+                    if (empty($subscriber->unsubscribe_token)) {
+                        $subscriber->forceFill(['unsubscribe_token' => Str::random(48)])->saveQuietly();
+                    }
 
-        $sentCount = 0;
-
-        foreach ($subscribers as $subscriber) {
-            if (empty($subscriber->unsubscribe_token)) {
-                $subscriber->forceFill(['unsubscribe_token' => Str::random(48)])->saveQuietly();
-            }
-
-            try {
-                Mail::to($subscriber->email)->send(new NewStoryPublishedMail($article, $subscriber));
-                $sentCount++;
-            } catch (\Throwable $exception) {
-                Log::warning('Failed sending new story notification.', [
-                    'article_id' => $article->id,
-                    'subscriber_id' => $subscriber->id,
-                    'error' => $exception->getMessage(),
-                ]);
-            }
-        }
+                    try {
+                        Mail::to($subscriber->email)->send(new NewStoryPublishedMail($article, $subscriber));
+                        $sentCount++;
+                    } catch (\Throwable $exception) {
+                        Log::warning('Failed sending new story notification.', [
+                            'article_id' => $article->id,
+                            'subscriber_id' => $subscriber->id,
+                            'error' => $exception->getMessage(),
+                        ]);
+                    }
+                }
+            });
 
         $article->forceFill(['notified_at' => now()])->saveQuietly();
 

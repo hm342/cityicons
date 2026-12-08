@@ -7,15 +7,27 @@
   $pageTitle = $isCity
     ? "Rising — {$cName} Rising Talent: The names building what comes next."
     : "Rising Talent — All-India Emerging Voices · CITYICONS";
+  $pageDesc = $isCity
+    ? "Rising documents emerging changemakers, artists, creators, and entrepreneurs in {$cName} with independent editorial selection."
+    : "Emerging founders, artists, researchers, and civic changemakers building what comes next across India.";
 @endphp
 
-<x-layouts.app :title="$pageTitle" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$pageTitle"
+  :description="$pageDesc"
+  :canonical="$baseRoute"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="rising" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="rising" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 80px;">
+  <div style="padding: 40px 0 80px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -149,6 +161,6 @@
       @endif
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

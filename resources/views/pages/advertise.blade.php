@@ -41,10 +41,19 @@
   $cardSurface = $isCity ? '#18181c' : '#ffffff';
 @endphp
 
-<x-layouts.app :title="'Advertise With Us — ' . ($isCity ? $cName . ' Icons' : 'CityIcons') . ' · CITYICONS'" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="'Advertise With Us — ' . ($isCity ? $cName . ' Icons' : 'CityIcons') . ' · CITYICONS'"
+  :description="$advDek"
+  :canonical="$isCity ? url('/' . $cSlug . '/advertise') : url('/advertise')"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="advertise" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="advertise" />
+    </x-slot:header>
   @endif
 
   <div style="padding: 40px 0 88px;">
@@ -305,9 +314,9 @@
 
         <aside style="display:flex; flex-direction:column; gap:24px;">
           <div class="editorial-light-panel">
-            <h3 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 12px; color:{{ $inkColor }};">
+            <h2 style="font-family:var(--font-main); font-size:1.22rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 12px; color:{{ $inkColor }};">
               Direct Sales &amp; Partnerships Desk
-            </h3>
+            </h2>
             <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 12px;">
               Prefer to write directly to our partnerships leadership? Reach us by email for rate cards, sponsorship calendars, or custom collaborations:
             </p>
@@ -317,9 +326,9 @@
           </div>
 
           <div class="editorial-light-panel">
-            <h4 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 10px;">
+            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 10px;">
               Editorial Independence Policy
-            </h4>
+            </h3>
             <blockquote style="font-family:var(--font-quote); font-style:italic; font-size:1.05rem; line-height:1.68; color:{{ $mutedColor }}; border-left:2px solid var(--vogue-red); padding-left:14px; margin:0;">
               “{{ $disclosureText }}”
             </blockquote>

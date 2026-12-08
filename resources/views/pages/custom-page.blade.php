@@ -9,13 +9,23 @@
     : ($page->title . ' — ' . ($isCity ? "{$cName} Icons" : ($siteSettings['site_name'] ?? 'CITYICONS')));
 @endphp
 
-<x-layouts.app :title="$pageTitle" :description="$page->meta_description ?? null" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$pageTitle"
+  :description="$page->meta_description ?: $page->subtitle"
+  :canonical="$isCity ? url('/' . $cSlug . '/p/' . $page->slug) : url('/p/' . $page->slug)"
+  :ogImage="$page->hero_image ? asset(ltrim($page->hero_image, '/')) : null"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="custom-page" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="custom-page" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 80px;">
+  <div style="padding: 40px 0 80px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -100,11 +110,16 @@
           <div class="rm-grid-cards" style="margin-bottom:48px;">
             @foreach($people as $person)
               <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-grid-card">
-                <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                @if($pImg)
+                  <img src="{{ $pImg }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                @else
+                  <div class="rm-grid-card-img ci-img-fallback"></div>
+                @endif
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
                   <span class="cat-italic">{{ $person->category ? $person->category->name : strtoupper($person->type ?? 'Icon') }}</span>
-                  <h3 class="rm-grid-card-title">{{ $person->name }}</h3>
+                  <h2 class="rm-grid-card-title">{{ $person->name }}</h2>
                   <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">{{ $person->profession }}</p>
                 </div>
               </a>
@@ -136,9 +151,9 @@
 
     @if(isset($pageSections) && $pageSections->isNotEmpty())
       @foreach($pageSections as $entry)
-        <x-cms.section-renderer :section="$entry['section']" :data="$entry['data']" :isCity="$isCity" />
+        <x-cms.section-renderer :section="$entry['section']" :data="$entry['data']" :isCity="$isCity" :isFirstHero="false" />
       @endforeach
     @endif
-  </main>
+  </div>
 
 </x-layouts.app>

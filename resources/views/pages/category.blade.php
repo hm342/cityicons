@@ -12,15 +12,28 @@
   $headingColor = $isCity ? '#ffffff' : 'var(--vogue-text)';
   $mutedColor = $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)';
   $hasAnyContent = ($categoryArticles->count() + $categoryBlogs->count() + $categoryPeople->count() + $categoryEditions->count()) > 0;
+  $pageDesc = $category->description
+    ?: ($isCity
+      ? "Explore {$category->name} stories, icons, and print editions curated for {$cName}."
+      : "Explore verified articles, long-form stories, icons, and print volumes in {$category->name} across India.");
 @endphp
 
-<x-layouts.app :title="$pageTitle" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$pageTitle"
+  :description="$pageDesc"
+  :canonical="$categoryAction"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="stories" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="stories" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 88px;">
+  <div style="padding: 40px 0 88px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -87,7 +100,11 @@
               <div class="rm-grid-cards">
                 @foreach($categoryArticles as $item)
                   <a href="{{ url('/article/' . $item->id) }}" class="rm-grid-card">
-                    <img src="{{ $item->cover_image }}" alt="{{ $item->title }}" class="rm-grid-card-img" loading="lazy">
+                    @if($item->cover_image)
+                      <img src="{{ $item->cover_image }}" alt="{{ $item->title }}" class="rm-grid-card-img" loading="lazy">
+                    @else
+                      <div class="rm-grid-card-img ci-img-fallback"></div>
+                    @endif
                     <div class="rm-grid-card-overlay"></div>
                     <div class="rm-grid-card-body">
                       <span class="cat-italic">{{ $category->name }}</span>
@@ -201,7 +218,12 @@
               <div class="rm-grid-cards">
                 @foreach($categoryPeople as $person)
                   <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-grid-card">
-                    <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                    @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                    @if($pImg)
+                      <img src="{{ $pImg }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                    @else
+                      <div class="rm-grid-card-img ci-img-fallback"></div>
+                    @endif
                     <div class="rm-grid-card-overlay"></div>
                     <div class="rm-grid-card-body">
                       <span class="cat-italic">{{ ucfirst($person->type ?? 'Icon') }}</span>
@@ -215,11 +237,16 @@
                 @foreach($categoryPeople as $person)
                   <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-card">
                     <div class="vogue-card__img-wrap">
-                      <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+                      @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                      @if($pImg)
+                        <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
+                      @else
+                        <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                      @endif
                     </div>
                     <div class="vogue-card__body">
                       <span class="vogue-rubric vogue-rubric--red">
-                        {{ $person->city ? $person->city->name : ($person->city_name ?: 'National') }} &middot; {{ ucfirst($person->type ?? 'Icon') }}
+                        {{ $person->city ? $person->city->name : 'National' }} &middot; {{ ucfirst($person->type ?? 'Icon') }}
                       </span>
                       <h3 class="vogue-card__title">{{ $person->name }}</h3>
                       @if($person->tagline)
@@ -276,6 +303,6 @@
       @endif
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

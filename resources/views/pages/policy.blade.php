@@ -13,7 +13,7 @@
       'content' => '
         <p>Bhavnagar Icons independently selects stories based on editorial relevance, credible work, verifiable achievement, public value and connection to Bhavnagar.</p>
         <p><strong>Editorial selection cannot be purchased.</strong></p>
-        <h3>Our editorial team retains final authority over:</h3>
+        <h2>Our editorial team retains final authority over:</h2>
         <ul>
           <li>Story selection</li>
           <li>Category placement</li>
@@ -53,7 +53,7 @@
       'num' => '15',
       'content' => '
         <p>Accuracy is central to our editorial work.</p>
-        <h3>Before publication, we seek to verify significant factual claims including:</h3>
+        <h2>Before publication, we seek to verify significant factual claims including:</h2>
         <ul>
           <li>Names and preferred public names</li>
           <li>Current designations</li>
@@ -87,7 +87,7 @@
       'content' => '
         <p>We are committed to correcting verified factual errors transparently and promptly.</p>
         <p>Readers and subjects may report a possible error by contacting: <strong>editorial@cityicons.in</strong></p>
-        <h3>Please include:</h3>
+        <h2>Please include:</h2>
         <ul>
           <li>The story title or page link</li>
           <li>The information believed to be incorrect</li>
@@ -130,13 +130,13 @@
       'title' => 'Privacy Policy',
       'num' => '20',
       'content' => '
-        <h3>Information We Collect</h3>
+        <h2>Information We Collect</h2>
         <p>We may collect information submitted through nomination forms, contact forms, advertising enquiries, newsletter subscriptions, correction requests, and website analytics.</p>
-        <h3>How We Use Information</h3>
+        <h2>How We Use Information</h2>
         <p>Information may be used to review nominations, conduct editorial verification, respond to enquiries, maintain records, and send updates where consent has been granted.</p>
-        <h3>Sharing of Information</h3>
+        <h2>Sharing of Information</h2>
         <p><strong>We do not sell personal information.</strong> Information is shared only with technical service providers as strictly necessary for operations.</p>
-        <h3>Grievance & Rights</h3>
+        <h2>Grievance &amp; Rights</h2>
         <p>You may request access, correction or deletion of eligible personal information by contacting: <strong>editorial@cityicons.in</strong></p>
         <p><small>Last updated: 18 November 2026</small></p>
       '
@@ -155,9 +155,9 @@
       'num' => '22',
       'content' => '
         <p>By accessing or using this website, you agree to these Terms of Use. In these Terms, "CityIcons", "Bhavnagar Icons", "we", "us" and "our" refer to the operator of cityicons.in.</p>
-        <h3>No Award or Official Status</h3>
+        <h2>No Award or Official Status</h2>
         <p>Publication by Bhavnagar Icons does not confer an award, legal title, certification, membership or official status. Icons and Rising are editorial categories.</p>
-        <h3>Governing Jurisdiction</h3>
+        <h2>Governing Jurisdiction</h2>
         <p>These terms are governed by the applicable laws of India. Any dispute will be subject to the jurisdiction of the competent courts in Bhavnagar, Gujarat.</p>
         <p><small>Last updated: 18 November 2026</small></p>
       '
@@ -185,26 +185,38 @@
   $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
   $current = $policies[$slug] ?? $policies['editorial'];
   $renderedContent = str_replace('editorial@cityicons.in', e($contactEmail), $current['content']);
+  $safeCName = e($cName);
+  $safeSiteName = e($siteSettings['site_name'] ?? 'CityIcons');
   if ($isCity && $cName !== 'Bhavnagar') {
-      $renderedContent = str_replace('Bhavnagar Icons', $cName . ' Icons', $renderedContent);
-      $renderedContent = str_replace('to Bhavnagar', 'to ' . $cName, $renderedContent);
-      $renderedContent = str_replace('connected to Bhavnagar', 'connected to ' . $cName, $renderedContent);
-      $renderedContent = str_replace('Bhavnagar, Gujarat', $cName . ', India', $renderedContent);
+      $renderedContent = str_replace('Bhavnagar Icons', $safeCName . ' Icons', $renderedContent);
+      $renderedContent = str_replace('to Bhavnagar', 'to ' . $safeCName, $renderedContent);
+      $renderedContent = str_replace('connected to Bhavnagar', 'connected to ' . $safeCName, $renderedContent);
+      $renderedContent = str_replace('Bhavnagar, Gujarat', $safeCName . ', India', $renderedContent);
   } elseif (!$isCity) {
-      $renderedContent = str_replace('Bhavnagar Icons', ($siteSettings['site_name'] ?? 'CityIcons'), $renderedContent);
+      $renderedContent = str_replace('Bhavnagar Icons', $safeSiteName, $renderedContent);
       $renderedContent = str_replace('to Bhavnagar', "to India's cities", $renderedContent);
       $renderedContent = str_replace('connected to Bhavnagar', "connected to India's cities", $renderedContent);
       $renderedContent = str_replace('competent courts in Bhavnagar, Gujarat', 'competent courts in India', $renderedContent);
   }
+  $policyCanonical = $cSlug ? url('/' . $cSlug . '/policies/' . $slug) : url('/policies/' . $slug);
 @endphp
 
-<x-layouts.app :title="$current['title'] . ' — ' . ($isCity ? $cName . ' Icons' : 'CityIcons') . ' Policies'" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$current['title'] . ' — ' . ($isCity ? $cName . ' Icons' : 'CityIcons') . ' Policies'"
+  :description="$current['title'] . ' governing editorial independence, verification, and reader privacy at ' . ($isCity ? $cName . ' Icons' : ($siteSettings['site_name'] ?? 'CityIcons')) . '.'"
+  :canonical="$policyCanonical"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="policies" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="policies" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 80px;">
+  <div style="padding: 40px 0 80px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -237,9 +249,9 @@
 
         <!-- Policy Navigation Sidebar -->
         <div class="editorial-light-panel">
-          <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
+          <h2 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
             Policies Directory
-          </h3>
+          </h2>
 
           <ul style="list-style:none; font-size:0.8125rem; line-height:2.2; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
             @foreach($policies as $key => $p)
@@ -261,6 +273,6 @@
       </div>
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

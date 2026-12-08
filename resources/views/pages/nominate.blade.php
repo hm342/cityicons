@@ -13,13 +13,22 @@
   }
 @endphp
 
-<x-layouts.app :title="'Nominate a Story — ' . ($isCity ? $cName . ' Icons' : 'CityIcons Network') . ' · CITYICONS'" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="'Nominate a Story — ' . ($isCity ? $cName . ' Icons' : 'CityIcons Network') . ' · CITYICONS'"
+  :description="$isCity ? 'Nominate yourself or another individual for editorial consideration by ' . $cName . ' Icons.' : 'Nominate yourself or another inspiring individual across any CityIcons India edition.'"
+  :canonical="$isCity ? url('/' . $cSlug . '/nominate') : url('/nominate')"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="nominate" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="nominate" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 80px;">
+  <div style="padding: 40px 0 80px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -69,9 +78,9 @@
             @csrf
 
             @foreach($fieldGroups as $sectionTitle => $sectionFields)
-              <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin:{{ $loop->first ? '0' : '24px' }} 0 16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
+              <h2 style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin:{{ $loop->first ? '0' : '24px' }} 0 16px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-bottom:8px;">
                 {{ $sectionTitle }}
-              </h3>
+              </h2>
 
               @php
                 $nonCheckboxes = $sectionFields->where('type', '!=', 'checkbox')->values();
@@ -203,9 +212,9 @@
         <!-- Sidebar Notice -->
         <aside style="display:flex; flex-direction:column; gap:24px;">
           <div class="editorial-light-panel">
-            <h3 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; margin-bottom:12px;">
+            <h2 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.35rem; font-weight:{{ $isCity ? '700' : '500' }}; margin-bottom:12px;">
               Important Notice
-            </h3>
+            </h2>
             <p style="font-size:0.9rem; line-height:1.65; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin-bottom:12px;">
               CityIcons retains complete editorial independence over selection, category, framing, presentation and publication timing.
             </p>
@@ -218,9 +227,9 @@
           </div>
 
           <div class="editorial-light-panel">
-            <h4 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px;">
+            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px;">
               Need Assistance?
-            </h4>
+            </h3>
             <p style="font-size:0.875rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; line-height:1.6; margin:0;">
               For inquiries regarding the nomination process or editorial criteria, write to:<br>
               <a href="mailto:{{ $contactEmail }}" style="font-weight:700; text-decoration:underline;">{{ $contactEmail }}</a>
@@ -231,6 +240,6 @@
       </div>
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

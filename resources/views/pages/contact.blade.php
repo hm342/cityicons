@@ -41,10 +41,23 @@
   $borderColor = $isCity ? 'var(--border-dark)' : 'var(--vogue-border)';
 @endphp
 
-<x-layouts.app :title="$contactTitle . ' · CITYICONS'" active="contact" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$contactTitle . ' · CITYICONS'"
+  :description="$contactDek"
+  :canonical="$isCity ? url('/' . $cSlug . '/contact') : url('/contact')"
+  active="contact"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
+  @push('schema')
+    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'ContactPage', 'name' => $contactTitle, 'description' => $contactDek, 'url' => $isCity ? url('/' . $cSlug . '/contact') : url('/contact')], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+  @endpush
 
   @if($isCity)
-    <x-city-header :city="$city" active="contact" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="contact" />
+    </x-slot:header>
   @endif
 
   <div style="padding: 40px 0 88px;">
@@ -150,9 +163,9 @@
         <!-- Right Column: Matching Open Hairline Editorial & Commercial Desks -->
         <aside style="display:flex; flex-direction:column; gap:28px;">
           <div style="border-top:2px solid {{ $inkColor }}; padding-top:24px;">
-            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
+            <h2 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
               General &amp; Story Desk
-            </h3>
+            </h2>
             <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 12px;">
               {{ $editorialNote }}
             </p>
@@ -168,9 +181,9 @@
           </div>
 
           <div style="border-top:1px solid {{ $borderColor }}; padding-top:22px;">
-            <h3 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
+            <h2 style="font-family:var(--font-main); font-size:1.25rem; font-weight:700; letter-spacing:-0.015em; margin:0 0 8px; color:{{ $inkColor }};">
               Advertise With Us
-            </h3>
+            </h2>
             <p style="font-size:0.94rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 12px;">
               {{ $advertiseNote }}
             </p>
@@ -185,9 +198,9 @@
           </div>
 
           <div style="border-top:1px solid {{ $borderColor }}; padding-top:22px;">
-            <h4 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 8px; color:{{ $inkColor }};">
+            <h3 style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 8px; color:{{ $inkColor }};">
               Response Window
-            </h4>
+            </h3>
             <p style="font-size:0.9rem; line-height:1.68; color:{{ $mutedColor }}; margin:0 0 10px;">
               {{ $responseNotice }}
             </p>

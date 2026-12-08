@@ -2,6 +2,7 @@
   'section',
   'data' => [],
   'isCity' => false,
+  'isFirstHero' => true,
 ])
 
 @php
@@ -34,7 +35,11 @@
             <div class="hero-big-banner__bottom-shade"></div>
             <div class="hero-big-banner__content-overlay">
               <div class="hero-big-banner__content-box">
-                <h1 class="hero-big-banner__hed">{{ $section->title }}</h1>
+                @if($isFirstHero)
+                  <h1 class="hero-big-banner__hed">{{ $section->title }}</h1>
+                @else
+                  <h2 class="hero-big-banner__hed">{{ $section->title }}</h2>
+                @endif
               </div>
             </div>
           </a>
@@ -59,7 +64,11 @@
             <div class="hero-big-banner__bottom-shade"></div>
             <div class="hero-big-banner__content-overlay">
               <div class="hero-big-banner__content-box">
-                <h1 class="hero-big-banner__hed">{{ $coverArticle->title }}</h1>
+                @if($isFirstHero)
+                  <h1 class="hero-big-banner__hed">{{ $coverArticle->title }}</h1>
+                @else
+                  <h2 class="hero-big-banner__hed">{{ $coverArticle->title }}</h2>
+                @endif
               </div>
             </div>
           </a>
@@ -91,9 +100,15 @@
                 <span class="vogue-rubric" style="color:rgba(255,255,255,0.82); margin-bottom:14px;">
                   {{ $siteBrandName }} · {{ $siteSettings['tagline'] ?? 'All-India Editorial Network' }}
                 </span>
-                <h1 class="hero-big-banner__hed">
-                  {{ $section->title ?: ($siteSettings['hero_headline'] ?? 'Stories, People & Cities Across India.') }}
-                </h1>
+                @if($isFirstHero)
+                  <h1 class="hero-big-banner__hed">
+                    {{ $section->title ?: ($siteSettings['hero_headline'] ?? 'Stories, People & Cities Across India.') }}
+                  </h1>
+                @else
+                  <h2 class="hero-big-banner__hed">
+                    {{ $section->title ?: ($siteSettings['hero_headline'] ?? 'Stories, People & Cities Across India.') }}
+                  </h2>
+                @endif
                 <p class="hero-big-banner__fallback-dek">
                   {{ $section->subtitle ?: ($siteSettings['hero_tagline'] ?? ($siteSettings['hero_subline'] ?? 'Curating the defining voices in culture, architecture, hospitality, and modern heritage.')) }}
                 </p>
@@ -166,7 +181,7 @@
           </div>
           <a href="{{ url('/' . $secSlug) }}"
              class="ci-city-showcase-empty"
-             style="--city-accent: {{ $secCity->accent_color ?: '#b51622' }};{{ $secCity->hero_image ? " background-image: linear-gradient(120deg, rgba(12,12,15,0.88), rgba(12,12,15,0.58)), url('{$secCity->hero_image}');" : '' }}">
+             style="--city-accent: {{ $secCity->accent_color ?: '#b51622' }};{{ $secCity->hero_image ? " background-image: linear-gradient(120deg, rgba(12,12,15,0.88), rgba(12,12,15,0.58)), url('" . e($secCity->hero_image) . "');" : '' }}">
             <div class="ci-city-showcase-empty__inner">
               <h3 class="ci-city-showcase-empty__title">{{ $secCity->name }} Icons</h3>
               <p class="ci-city-showcase-empty__desc">

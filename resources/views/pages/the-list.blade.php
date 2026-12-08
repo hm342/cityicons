@@ -6,15 +6,27 @@
   $pageTitle = $isCity
     ? "The List — {$cName} Monthly Editorial Archive · CITYICONS"
     : "The List — All-India Monthly Editorial Archive · CITYICONS";
+  $pageDesc = $isCity
+    ? "The List presents monthly editorial profiles published by {$cName} Icons in alphabetical order."
+    : "A monthly editorial record in people and stories across India's CityIcons editions.";
 @endphp
 
-<x-layouts.app :title="$pageTitle" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$pageTitle"
+  :description="$pageDesc"
+  :canonical="$baseRoute"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="the-list" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="the-list" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 80px;">
+  <div style="padding: 40px 0 80px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -91,17 +103,22 @@
               @foreach($entries as $person)
                 <article class="rm-blog-card">
                   <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-blog-media" aria-label="{{ $person->name }}">
-                    <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+                    @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                    @if($pImg)
+                      <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
+                    @else
+                      <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                    @endif
                   </a>
 
                   <div class="rm-blog-content">
                     <div>
                       <span class="cat-italic">{{ $person->category ? $person->category->name : 'Icon' }}</span>
-                      <h3 class="rm-blog-title">
+                      <h2 class="rm-blog-title">
                         <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}">{{ $person->name }}</a>
-                      </h3>
+                      </h2>
                       <div class="rm-blog-excerpt">
-                        {{ $person->bio_summary ?: ($person->profession . ' in ' . $cName . ' documenting verified achievement and lasting contribution to the permanent record.') }}
+                        {{ $person->tagline ?: ($person->profession . ' in ' . $cName . ' documenting verified achievement and lasting contribution to the permanent record.') }}
                       </div>
                     </div>
 
@@ -120,13 +137,18 @@
             @foreach($entries as $person)
               <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-card">
                 <div class="vogue-card__img-wrap">
-                  <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+                  @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                  @if($pImg)
+                    <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
+                  @else
+                    <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                  @endif
                 </div>
                 <div class="vogue-card__body">
                   <span class="vogue-rubric vogue-rubric--red">
                     {{ $person->category ? $person->category->name : 'Icon' }}{{ $person->city ? ' · ' . $person->city->name : '' }}
                   </span>
-                  <h3 class="vogue-card__title">{{ $person->name }}</h3>
+                  <h2 class="vogue-card__title">{{ $person->name }}</h2>
                   <div style="font-size:0.78rem; color:var(--vogue-muted); margin-top:auto;">
                     {{ $person->profession }}
                   </div>
@@ -147,6 +169,6 @@
       @endif
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

@@ -1,16 +1,25 @@
 @php
-  $cName = isset($city) ? (is_object($city) ? $city->name : ucfirst($city)) : 'Bhavnagar';
-  $cSlug = isset($city) ? (is_object($city) ? $city->slug : strtolower($city)) : 'bhavnagar';
-  $isFlagship = ($cSlug === 'bhavnagar');
-  $baseRoute = url('/' . $cSlug . '/in-' . $cSlug);
+  $siteBrand = $siteSettings['site_name'] ?? 'CityIcons';
+  $cName = isset($city) ? (is_object($city) ? $city->name : ucfirst($city)) : $siteBrand;
+  $cSlug = isset($city) ? (is_object($city) ? $city->slug : strtolower($city)) : null;
+  $baseRoute = $cSlug ? url('/' . $cSlug . '/in-' . $cSlug) : url('/stories');
 @endphp
 
-<x-layouts.app :title="'In ' . $cName . ' — Events, culture and moments shaping the city · CITYICONS'" :city="$city ?? null" :darkTheme="true" :transparentHeader="true">
+<x-layouts.app
+  :title="'In ' . $cName . ' — Events, culture and moments shaping the city · CITYICONS'"
+  :description="'Selective coverage of events, exhibitions, performances, and cultural moments in ' . $cName . '.'"
+  :canonical="$baseRoute"
+  :city="$city ?? null"
+  :darkTheme="true"
+  :transparentHeader="true"
+>
 
-  <!-- Real Moments Subpage Navigation Header -->
-  <x-city-header :city="$city" active="in-city" />
+  <x-slot:header>
+    <!-- Real Moments Subpage Navigation Header -->
+    <x-city-header :city="$city" active="in-city" />
+  </x-slot:header>
 
-  <main style="padding: 40px 0 80px;">
+  <div style="padding: 40px 0 80px;">
     <div class="rm-container">
       
       <!-- Page Header -->
@@ -54,11 +63,15 @@
         <div class="rm-grid-cards">
           @foreach($articles as $art)
             <a href="{{ url('/article/' . $art->id) }}" class="rm-grid-card">
-              <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
+              @if($art->cover_image)
+                <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
+              @else
+                <div class="rm-grid-card-img ci-img-fallback"></div>
+              @endif
               <div class="rm-grid-card-overlay"></div>
               <div class="rm-grid-card-body">
                 <span class="cat-italic">{{ $art->category ? $art->category->name : 'Culture' }}</span>
-                <h3 class="rm-grid-card-title">{{ $art->title }}</h3>
+                <h2 class="rm-grid-card-title">{{ $art->title }}</h2>
                 <div class="post-share-inline">
                   <span class="share-txt">Explore Moment &rarr;</span>
                   <span style="margin-left:auto; font-size:0.75rem; color:var(--text-dim);">
@@ -82,6 +95,6 @@
       @endif
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

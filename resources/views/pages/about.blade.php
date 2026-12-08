@@ -54,10 +54,23 @@
   $borderColor = $isCity ? 'var(--border-dark)' : 'var(--vogue-border)';
 @endphp
 
-<x-layouts.app :title="$aboutTitle . ' — Editorial Platform · CITYICONS'" active="about" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$aboutTitle . ' — Editorial Platform · CITYICONS'"
+  :description="$aboutDek"
+  :canonical="$isCity ? url('/' . $cSlug . '/about') : url('/about')"
+  active="about"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
+  @push('schema')
+    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'AboutPage', 'name' => $aboutTitle, 'description' => $aboutDek, 'url' => url('/about')], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+  @endpush
 
   @if($isCity)
-    <x-city-header :city="$city" active="about" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="about" />
+    </x-slot:header>
   @endif
 
   <div style="padding: 40px 0 88px;">

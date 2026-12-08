@@ -621,10 +621,11 @@
       }
     });
 
-    document.addEventListener('keydown', (e) => {
+    window.addEventListener('keydown', (e) => {
       const modal = document.getElementById('ciBookReaderModal');
       if (!modal || modal.hidden) return;
       if (e.key === 'Escape') {
+        e.preventDefault();
         closeModal();
       } else if (e.key === 'ArrowRight' && activePageFlip) {
         getAudioContext();
@@ -633,7 +634,7 @@
         getAudioContext();
         activePageFlip.flipPrev();
       }
-    });
+    }, { capture: true });
 
     let resizeTimer = null;
     window.addEventListener('resize', () => {

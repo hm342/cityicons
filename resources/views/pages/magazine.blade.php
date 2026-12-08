@@ -8,15 +8,27 @@
   $pageTitle = $isCity
     ? "{$cName} Icons Magazine — Interactive Print & Digital Editions · CITYICONS"
     : "CityIcons Magazine — Interactive Print & Digital Editions · CITYICONS";
+  $pageDesc = $isCity
+    ? "Explore quarterly print and interactive digital flipbook magazine volumes curated by {$cName} Icons."
+    : "Interactive print and digital magazine editions documenting defining Indian cities, culture, and people.";
 @endphp
 
-<x-layouts.app :title="$pageTitle" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$pageTitle"
+  :description="$pageDesc"
+  :canonical="$isCity ? url('/' . $cSlug . '/magazine') : url('/magazine')"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="magazine" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="magazine" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 84px;">
+  <div style="padding: 40px 0 84px;">
     <div class="{{ $isCity ? 'rm-container-wide' : 'vogue-container' }}">
 
       @if($isCity)
@@ -80,6 +92,6 @@
       </div>
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

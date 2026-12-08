@@ -6,15 +6,27 @@
   $pageTitle = $isCity
     ? "Stories — {$cName} Editorial Profiles & Features · CITYICONS"
     : "Editorial Stories — All-India Profiles & Features · CITYICONS";
+  $pageDesc = $isCity
+    ? "Long-form editorial stories, profiles, cultural narratives, and features connected to {$cName}."
+    : "Long-form profiles, architecture features, cultural narratives, and dispatches across CityIcons India.";
 @endphp
 
-<x-layouts.app :title="$pageTitle" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$pageTitle"
+  :description="$pageDesc"
+  :canonical="$baseRoute"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="stories" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="stories" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 80px;">
+  <div style="padding: 40px 0 80px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -141,13 +153,17 @@
       @elseif($stories->count() > 0)
         @if($isCity)
           <div class="rm-grid-cards">
-            @foreach($stories as $story)
-              <a href="{{ url('/article/' . $story->id) }}" class="rm-grid-card">
-                <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" class="rm-grid-card-img" loading="lazy">
-                <div class="rm-grid-card-overlay"></div>
-                <div class="rm-grid-card-body">
-                  <span class="cat-italic">{{ $story->category ? $story->category->name : 'Story' }}</span>
-                  <h3 class="rm-grid-card-title">{{ $story->title }}</h3>
+                @foreach($stories as $story)
+                  <a href="{{ url('/article/' . $story->id) }}" class="rm-grid-card">
+                    @if($story->cover_image)
+                      <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" class="rm-grid-card-img" loading="lazy">
+                    @else
+                      <div class="rm-grid-card-img ci-img-fallback"></div>
+                    @endif
+                    <div class="rm-grid-card-overlay"></div>
+                    <div class="rm-grid-card-body">
+                      <span class="cat-italic">{{ $story->category ? $story->category->name : 'Story' }}</span>
+                      <h2 class="rm-grid-card-title">{{ $story->title }}</h2>
                   <div class="post-share-inline" style="margin-top:8px;">
                     <span class="share-txt">Read Story &rarr;</span>
                     <span style="margin-left:auto; font-size:0.75rem; color:var(--text-dim);">{{ $story->read_time ?? '5 min' }}</span>
@@ -161,13 +177,17 @@
             @foreach($stories as $story)
               <a href="{{ url('/article/' . $story->id) }}" class="vogue-card">
                 <div class="vogue-card__img-wrap">
-                  <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" loading="lazy">
+                  @if($story->cover_image)
+                    <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" loading="lazy">
+                  @else
+                    <div class="ci-img-fallback"><span>{{ $story->category ? $story->category->name : 'Story' }}</span></div>
+                  @endif
                 </div>
                 <div class="vogue-card__body">
                   <span class="vogue-rubric vogue-rubric--red">
                     {{ $story->category ? $story->category->name : 'Story' }}{{ $story->city ? ' · ' . $story->city->name : '' }}
                   </span>
-                  <h3 class="vogue-card__title">{{ $story->title }}</h3>
+                  <h2 class="vogue-card__title">{{ $story->title }}</h2>
                   <div style="font-size:0.75rem; color:var(--vogue-muted); margin-top:auto;">
                     By {{ $story->author_name ?? 'Editorial Staff' }} · {{ $story->read_time ?? '5 min' }}
                   </div>
@@ -192,6 +212,6 @@
       @endif
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

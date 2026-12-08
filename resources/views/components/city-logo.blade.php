@@ -7,13 +7,14 @@
 ])
 
 @php
-  $cSlug = $city ? (is_object($city) ? $city->slug : (string)$city) : 'bhavnagar';
-  $cName = $city ? (is_object($city) ? $city->name : ucfirst($cSlug)) : 'Bhavnagar';
-  $url = $href ?? url('/' . $cSlug);
+  $siteFallback = $siteSettings['site_name'] ?? 'CityIcons';
+  $cSlug = $city ? (is_object($city) ? $city->slug : (string)$city) : null;
+  $cName = $city ? (is_object($city) ? $city->name : ucfirst((string)$city)) : $siteFallback;
+  $url = $href ?? ($cSlug ? url('/' . $cSlug) : url('/'));
   
   $isWhite = ($theme === 'white' || $theme === 'light-text');
   $suffix = $isWhite ? '-white' : '';
-  $imageRelPath = 'images/logo-' . $cSlug . $suffix . '.png';
+  $imageRelPath = $cSlug ? ('images/logo-' . $cSlug . $suffix . '.png') : ('images/logo-cityicons' . ($isWhite ? '-white' : '') . '.png');
   $imageExists = file_exists(public_path($imageRelPath));
   
   $themeClass = $isWhite ? 'rm-city-brand-logo--white' : 'rm-city-brand-logo--dark';

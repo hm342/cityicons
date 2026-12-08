@@ -2,19 +2,28 @@
   $isCity = !empty($city);
   $cName = $isCity ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons India';
   $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
-  $contactHref = $isCity ? url('/' . $cSlug . '/contact') : url('/contact');
+  $contactHref = $isCity ? url('/' . $cSlug . '/advertise#advertise-inquiry-form') : url('/advertise#advertise-inquiry-form');
   $pageTitle = $isCity
     ? "Featured Brands — {$cName} Commercial Storytelling & Collaborations · CITYICONS"
     : "Featured Brands — Commercial Storytelling & Collaborations · CITYICONS";
 @endphp
 
-<x-layouts.app :title="$pageTitle" :city="$city ?? null" :darkTheme="$isCity" :transparentHeader="$isCity">
+<x-layouts.app
+  :title="$pageTitle"
+  :description="$isCity ? 'Featured Brands presents paid collaborations with businesses, institutions and founders in ' . $cName . '.' : 'Paid brand storytelling and institutional collaborations across CityIcons India.'"
+  :canonical="$isCity ? url('/' . $cSlug . '/featured-brands') : url('/featured-brands')"
+  :city="$city ?? null"
+  :darkTheme="$isCity"
+  :transparentHeader="$isCity"
+>
 
   @if($isCity)
-    <x-city-header :city="$city" active="brands" />
+    <x-slot:header>
+      <x-city-header :city="$city" active="brands" />
+    </x-slot:header>
   @endif
 
-  <main style="padding: 40px 0 80px;">
+  <div style="padding: 40px 0 80px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -61,7 +70,7 @@
       @if($brands && $brands->count() > 0)
         <div>
           <div style="padding:0 0 24px; text-align:left;">
-            <h3 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.65rem; font-weight:{{ $isCity ? '700' : '500' }}; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }}; margin-top:6px;">Credible Commercial Collaborations</h3>
+            <h2 style="font-family:{{ $isCity ? 'var(--font-sans)' : 'var(--font-didot)' }}; font-size:1.65rem; font-weight:{{ $isCity ? '700' : '500' }}; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }}; margin-top:6px;">Credible Commercial Collaborations</h2>
           </div>
 
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:24px;">
@@ -71,17 +80,18 @@
                   <span style="font-size:0.65rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--vogue-red);">
                     {{ $b->disclosure_text ?? 'COMMERCIAL PARTNER' }}{{ !$isCity && $b->city ? ' · ' . $b->city->name : '' }}
                   </span>
-                  <h4 style="font-family:var(--font-sans); font-size:1.35rem; font-weight:700; margin:8px 0 12px; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }};">
+                  <h3 style="font-family:var(--font-sans); font-size:1.35rem; font-weight:700; margin:8px 0 12px; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }};">
                     {{ $b->name }}
-                  </h4>
+                  </h3>
                   <p style="font-size:0.92rem; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; line-height:1.6; margin-bottom:18px;">
                     {{ $b->description }}
                   </p>
                 </div>
 
-                @if($b->website_url)
+                @php $safeBrandUrl = \App\Support\HtmlSanitizer::safeUrl($b->website_url); @endphp
+                @if($safeBrandUrl)
                   <div style="border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }}; padding-top:14px;">
-                    <a href="{{ $b->website_url }}" target="_blank" rel="noopener noreferrer" style="font-size:0.75rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }}; text-decoration:underline;">
+                    <a href="{{ $safeBrandUrl }}" target="_blank" rel="noopener noreferrer" style="font-size:0.75rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:{{ $isCity ? '#ffffff' : 'var(--vogue-black)' }}; text-decoration:underline;">
                       Visit Official Site &rarr;
                     </a>
                   </div>
@@ -102,6 +112,6 @@
       @endif
 
     </div>
-  </main>
+  </div>
 
 </x-layouts.app>

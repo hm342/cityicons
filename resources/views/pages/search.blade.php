@@ -1,4 +1,10 @@
-<x-layouts.app title="Search CityIcons — People, stories, categories or subjects" activeCity="search">
+<x-layouts.app
+  title="Search CityIcons — People, stories, categories or subjects"
+  description="Search verified editorial profiles, city stories, living culture, and categories across CityIcons India."
+  :canonical="url('/search')"
+  robots="noindex, follow"
+  activeCity="search"
+>
 
   <section style="padding: 40px 0 80px;">
     <div class="vogue-container">
@@ -37,7 +43,12 @@
               @foreach($people as $p)
                 <a href="{{ url('/person/' . ($p->slug ?: $p->id)) }}" class="vogue-card">
                   <div class="vogue-card__img-wrap">
-                    <img src="{{ $p->portrait_image ?: $p->cover_image }}" alt="{{ $p->name }}" loading="lazy">
+                    @php $pImg = $p->portrait_image ?: $p->cover_image; @endphp
+                    @if($pImg)
+                      <img src="{{ $pImg }}" alt="{{ $p->name }}" loading="lazy">
+                    @else
+                      <div class="ci-img-fallback"><span>{{ $p->name }}</span></div>
+                    @endif
                   </div>
                   <div class="vogue-card__body">
                     <span class="vogue-rubric vogue-rubric--red">{{ strtoupper($p->type) }}</span>
@@ -62,7 +73,11 @@
               @foreach($articles as $art)
                 <a href="{{ url('/article/' . $art->id) }}" class="vogue-card">
                   <div class="vogue-card__img-wrap">
-                    <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" loading="lazy">
+                    @if($art->cover_image)
+                      <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" loading="lazy">
+                    @else
+                      <div class="ci-img-fallback"><span>{{ $art->category ? $art->category->name : 'Story' }}</span></div>
+                    @endif
                   </div>
                   <div class="vogue-card__body">
                     <span class="vogue-rubric">

@@ -355,7 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
     activateSlide(0);
 
     function startTimer() {
-      if (total > 1 && !reducedMotion) {
+      if (total > 1 && !prefersReducedMotion) {
         timer = setInterval(() => activateSlide(current + 1), 7000);
       }
     }

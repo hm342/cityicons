@@ -293,10 +293,12 @@ button {
 .menu-toggle-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   cursor: pointer;
+  min-width: 44px;
   min-height: 44px;
-  padding: 8px 4px;
+  padding: 8px 10px;
   font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 700;
@@ -307,8 +309,9 @@ button {
 }
 
 .site-master-header.is-scrolled .menu-toggle-btn {
-  min-height: 34px;
-  padding: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 10px;
 }
 
 .menu-toggle-btn .burger-icon {
@@ -4946,29 +4949,33 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
     min-height: 44px;
   }
   .rm-header-row {
+    display: grid;
+    grid-template-columns: minmax(44px, auto) minmax(0, 1fr) auto;
+    align-items: center;
     gap: 6px;
   }
   .rm-header-left,
   .rm-header-right {
-    flex: 1 1 0;
+    flex: initial;
     min-width: 0;
-    gap: 4px;
+    gap: 2px;
   }
   .rm-city-brand-logo__img {
-    height: 32px;
-    max-width: 140px;
+    height: 28px;
+    max-width: 118px;
   }
   .rm-header-overlay.is-sticky .rm-city-brand-logo__img,
   .rm-subpage-header.is-sticky .rm-city-brand-logo__img {
-    height: 24px;
+    height: 22px;
   }
   .rm-menu-btn {
     min-width: 44px;
     min-height: 44px;
   }
   .rm-header-btn-nominate {
-    padding: 6px 10px;
-    font-size: 0.625rem;
+    padding: 6px 8px;
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
   }
   .rm-header-overlay.is-sticky .rm-header-btn-nominate,
   .rm-subpage-header.is-sticky .rm-header-btn-nominate {
@@ -5031,19 +5038,16 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
 .ci-ad-band--delayed {
   display: grid;
   grid-template-rows: 1fr;
-  padding: 22px 0 0;
-  min-height: 156px;
-  opacity: 0;
+  padding: 18px 0 0;
+  opacity: 1;
   overflow: hidden;
-  pointer-events: none;
-  transition: opacity 0.55s var(--ease-editorial) 0.1s;
+  pointer-events: auto;
 }
 
 .ci-ad-band--delayed > .ci-ad-band__inner {
   min-height: 0;
   overflow: hidden;
-  transform: translateY(-6px);
-  transition: transform 0.65s var(--ease-editorial) 0.08s;
+  transform: none;
 }
 
 .ci-ad-band--delayed.is-revealed {

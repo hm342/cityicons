@@ -22,7 +22,7 @@
 
   <aside
     class="ci-ad-band {{ $dark ? 'ci-ad-band--dark' : '' }} {{ $delayed ? 'ci-ad-band--delayed' : '' }}"
-    @if($delayed) data-ad-delay="{{ (int) $delayMs }}" aria-hidden="true" @endif
+    @if($delayed) data-ad-delay="{{ (int) $delayMs }}" @endif
     aria-label="Advertisement"
   >
     <div class="ci-ad-band__inner">

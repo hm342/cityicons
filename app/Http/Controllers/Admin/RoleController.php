@@ -110,6 +110,9 @@ class RoleController extends Controller
     {
         $this->ensureAllCitiesAccess();
         $role = Role::with('cities')->findOrFail($id);
+        if ($role->is_super_admin && !Auth::user()?->isSuperAdmin()) {
+            abort(403, 'Only a Super Admin can manage the Super Admin role.');
+        }
         $permissionGroups = AdminPermissions::groups();
         $cities = City::orderBy('sort_order')->orderBy('name')->get();
 
@@ -166,14 +169,6 @@ class RoleController extends Controller
             if ((int) $actor->role_id === (int) $role->id) {
                 abort(403, 'You cannot modify permissions of your own assigned role.');
             }
-            foreach ($permissions as $perm) {
-                if (!$actor->hasPermission($perm)) {
-                    abort(403, 'You cannot grant permissions you do not hold.');
-                }
-            }
-        }
-        $actor = Auth::user();
-        if ($actor && !$actor->isSuperAdmin()) {
             foreach ($permissions as $perm) {
                 if (!$actor->hasPermission($perm)) {
                     abort(403, 'You cannot grant permissions you do not hold.');

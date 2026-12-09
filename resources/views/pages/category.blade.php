@@ -21,7 +21,8 @@
 <x-layouts.app
   :title="$pageTitle"
   :description="$pageDesc"
-  :canonical="$categoryAction"
+  :canonical="\App\Support\EditorialLinks::listingCanonical($categoryAction)"
+  :robots="\App\Support\EditorialLinks::listingRobots()"
   :city="$city ?? null"
   :darkTheme="$isCity"
   :transparentHeader="$isCity"
@@ -99,7 +100,7 @@
             @if($isCity)
               <div class="rm-grid-cards">
                 @foreach($categoryArticles as $item)
-                  <a href="{{ url('/article/' . $item->id) }}" class="rm-grid-card">
+                  <a href="{{ $item->publicUrl() }}" class="rm-grid-card">
                     @if($item->cover_image)
                       <img src="{{ $item->cover_image }}" alt="{{ $item->title }}" class="rm-grid-card-img" loading="lazy">
                     @else
@@ -120,7 +121,7 @@
             @else
               <div class="vogue-4col-grid">
                 @foreach($categoryArticles as $item)
-                  <a href="{{ url('/article/' . $item->id) }}" class="vogue-card">
+                  <a href="{{ $item->publicUrl() }}" class="vogue-card">
                     <div class="vogue-card__img-wrap">
                       <img src="{{ $item->cover_image }}" alt="{{ $item->title }}" loading="lazy">
                     </div>
@@ -160,7 +161,7 @@
             @if($isCity)
               <div class="rm-grid-cards">
                 @foreach($categoryBlogs as $blog)
-                  <a href="{{ url('/article/' . $blog->id) }}" class="rm-grid-card">
+                  <a href="{{ $blog->publicUrl() }}" class="rm-grid-card">
                     <img src="{{ $blog->cover_image }}" alt="{{ $blog->title }}" class="rm-grid-card-img" loading="lazy">
                     <div class="rm-grid-card-overlay"></div>
                     <div class="rm-grid-card-body">
@@ -177,7 +178,7 @@
             @else
               <div class="vogue-4col-grid">
                 @foreach($categoryBlogs as $blog)
-                  <a href="{{ url('/article/' . $blog->id) }}" class="vogue-card">
+                  <a href="{{ $blog->publicUrl() }}" class="vogue-card">
                     <div class="vogue-card__img-wrap">
                       <img src="{{ $blog->cover_image }}" alt="{{ $blog->title }}" loading="lazy">
                     </div>

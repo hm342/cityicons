@@ -221,7 +221,7 @@
 
           <div class="rm-grid-cards">
             @foreach($related as $rel)
-              <a href="{{ url('/article/' . $rel->id) }}" class="rm-grid-card">
+              <a href="{{ $rel->publicUrl() }}" class="rm-grid-card">
                 <img src="{{ $rel->cover_image }}" alt="{{ $rel->title }}" class="rm-grid-card-img" loading="lazy">
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">

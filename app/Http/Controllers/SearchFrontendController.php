@@ -55,7 +55,7 @@ class SearchFrontendController extends Controller
                     'category' => $a->category->name ?? 'Story',
                     'city' => $a->city->name ?? null,
                     'image' => $a->cover_image,
-                    'url' => url('/article/' . $a->id),
+                    'url' => $a->publicUrl(),
                 ]),
                 'people' => $people->map(fn($p) => [
                     'id' => $p->id,
@@ -66,7 +66,7 @@ class SearchFrontendController extends Controller
                     'image' => $p->portrait_image ?: $p->cover_image,
                     'url' => url('/person/' . ($p->slug ?: $p->id)),
                 ]),
-            ]);
+            ])->header('X-Robots-Tag', 'noindex, nofollow');
         }
 
         return view('pages.search', compact('term', 'articles', 'people'));

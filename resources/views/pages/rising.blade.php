@@ -15,7 +15,8 @@
 <x-layouts.app
   :title="$pageTitle"
   :description="$pageDesc"
-  :canonical="$baseRoute"
+  :canonical="\App\Support\EditorialLinks::listingCanonical($baseRoute)"
+  :robots="\App\Support\EditorialLinks::listingRobots()"
   :city="$city ?? null"
   :darkTheme="$isCity"
   :transparentHeader="$isCity"

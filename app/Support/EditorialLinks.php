@@ -158,4 +158,30 @@ class EditorialLinks
 
         return $links->values();
     }
+
+    /**
+     * Build clean canonical URL preserving valid page > 1 while stripping filter/search noise.
+     */
+    public static function listingCanonical(string $baseUrl): string
+    {
+        $page = (int) request()->query('page', 1);
+
+        return $page > 1 ? ($baseUrl . '?page=' . $page) : $baseUrl;
+    }
+
+    /**
+     * Direct filtered/searched listing views to noindex, follow while keeping canonical pages indexable.
+     *
+     * @param array<int, string> $filterKeys
+     */
+    public static function listingRobots(array $filterKeys = ['q', 'category', 'letter']): string
+    {
+        foreach ($filterKeys as $key) {
+            if (request()->filled($key)) {
+                return 'noindex, follow';
+            }
+        }
+
+        return 'index, follow';
+    }
 }

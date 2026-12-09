@@ -51,7 +51,7 @@
         </div>
       @elseif($coverArticle)
         <div class="hero-big-banner" id="hero-banner">
-          <a href="{{ url('/article/' . $coverArticle->id) }}" class="hero-big-banner__img-wrap" style="display:block;" aria-label="{{ $coverArticle->title }}">
+          <a href="{{ $coverArticle->publicUrl() }}" class="hero-big-banner__img-wrap" style="display:block;" aria-label="{{ $coverArticle->title }}">
             @if($coverArticle->cover_image)
               <img src="{{ $coverArticle->cover_image }}" alt="{{ $coverArticle->title }}" loading="eager">
             @else
@@ -72,7 +72,7 @@
               </div>
             </div>
           </a>
-          <a href="{{ url('/article/' . $coverArticle->id) }}" class="hero-big-banner__details" style="display:block;">
+          <a href="{{ $coverArticle->publicUrl() }}" class="hero-big-banner__details" style="display:block;">
             <span class="vogue-rubric vogue-rubric--red">
               {{ $coverArticle->category ? $coverArticle->category->name : 'Editorial' }} · {{ $section->title ?: 'Cover Feature' }}
             </span>
@@ -142,7 +142,7 @@
         </div>
         <div class="city-news-track" id="city-news-track">
           @foreach($items as $art)
-            <a href="{{ url('/article/' . $art->id) }}" class="city-news-mini-card">
+            <a href="{{ $art->publicUrl() }}" class="city-news-mini-card">
               <div class="city-news-mini-card__img">
                 @if($art->cover_image)
                   <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" loading="lazy">
@@ -203,7 +203,7 @@
             </a>
           </div>
           @if($secLead)
-            <a href="{{ url('/article/' . $secLead->id) }}" class="city-cinema-banner" style="display:block;">
+            <a href="{{ $secLead->publicUrl() }}" class="city-cinema-banner" style="display:block;">
               @if($secLead->cover_image)
                 <img src="{{ $secLead->cover_image }}" alt="{{ $secLead->title }}">
               @else
@@ -228,7 +228,7 @@
               </div>
               <div class="city-cinema-carousel-track" id="cinema-track-{{ $secSlug }}">
                 @foreach($secItems as $a)
-                  <a href="{{ url('/article/' . $a->id) }}" class="city-cinema-card">
+                  <a href="{{ $a->publicUrl() }}" class="city-cinema-card">
                     <div class="city-cinema-card__media">
                       @if($a->cover_image)
                         <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" loading="lazy">
@@ -259,7 +259,7 @@
             <div class="vogue-sticky-col">
               <article class="vogue-sticky-lead">
                 @if($secLead)
-                  <a href="{{ url('/article/' . $secLead->id) }}" class="vogue-sticky-lead__card">
+                  <a href="{{ $secLead->publicUrl() }}" class="vogue-sticky-lead__card">
                     @if($secLead->cover_image)
                       <img class="vogue-sticky-lead__img" src="{{ $secLead->cover_image }}" alt="{{ $secLead->title }}" loading="lazy">
                     @else
@@ -277,7 +277,7 @@
             </div>
             <div class="vogue-scroll-right-grid">
               @foreach($secItems->take(6) as $a)
-                <a href="{{ url('/article/' . $a->id) }}" class="vogue-sub-card">
+                <a href="{{ $a->publicUrl() }}" class="vogue-sub-card">
                   <div class="vogue-sub-card__media">
                     @if($a->cover_image)
                       <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" loading="lazy">
@@ -467,7 +467,7 @@
           <div class="vogue-sticky-section">
             <div class="vogue-sticky-col">
               <article class="vogue-sticky-lead">
-                <a href="{{ url('/article/' . $lead->id) }}" class="vogue-sticky-lead__card">
+                <a href="{{ $lead->publicUrl() }}" class="vogue-sticky-lead__card">
                   @if($lead->cover_image)
                     <img class="vogue-sticky-lead__img" src="{{ $lead->cover_image }}" alt="{{ $lead->title }}" loading="lazy">
                   @else
@@ -484,7 +484,7 @@
             </div>
             <div class="vogue-scroll-right-grid">
               @foreach($rest->take(6) as $a)
-                <a href="{{ url('/article/' . $a->id) }}" class="vogue-sub-card">
+                <a href="{{ $a->publicUrl() }}" class="vogue-sub-card">
                   <div class="vogue-sub-card__media">
                     @if($a->cover_image)
                       <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" loading="lazy">
@@ -501,7 +501,7 @@
         @elseif($layout === 'list')
           <div style="border-top:1px solid var(--vogue-border);">
             @foreach($articles as $a)
-              <a href="{{ url('/article/' . $a->id) }}" style="display:grid; grid-template-columns:160px minmax(0,1fr); gap:24px; padding:22px 0; border-bottom:1px solid var(--vogue-border); align-items:center;">
+              <a href="{{ $a->publicUrl() }}" style="display:grid; grid-template-columns:160px minmax(0,1fr); gap:24px; padding:22px 0; border-bottom:1px solid var(--vogue-border); align-items:center;">
                 <div style="aspect-ratio:4/3; overflow:hidden; background:#eee;">
                   @if($a->cover_image)
                     <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
@@ -520,7 +520,7 @@
         @else
           <div class="vogue-4col-grid">
             @foreach($articles as $a)
-              <a href="{{ url('/article/' . $a->id) }}" class="vogue-4col-card">
+              <a href="{{ $a->publicUrl() }}" class="vogue-4col-card">
                 <div class="vogue-4col-card__media">
                   @if($a->cover_image)
                     <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" loading="lazy">

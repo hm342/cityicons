@@ -71,7 +71,7 @@
             </h2>
             <div class="vogue-4col-grid">
               @foreach($articles as $art)
-                <a href="{{ url('/article/' . $art->id) }}" class="vogue-card">
+                <a href="{{ $art->publicUrl() }}" class="vogue-card">
                   <div class="vogue-card__img-wrap">
                     @if($art->cover_image)
                       <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" loading="lazy">

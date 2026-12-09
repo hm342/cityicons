@@ -14,7 +14,8 @@
 <x-layouts.app
   :title="$pageTitle"
   :description="$pageDesc"
-  :canonical="$baseRoute"
+  :canonical="\App\Support\EditorialLinks::listingCanonical($baseRoute)"
+  :robots="\App\Support\EditorialLinks::listingRobots()"
   :city="$city ?? null"
   :darkTheme="$isCity"
   :transparentHeader="$isCity"
@@ -118,7 +119,7 @@
             @if($isCity)
               <div class="rm-grid-cards">
                 @foreach($cGroup->items as $gStory)
-                  <a href="{{ url('/article/' . $gStory->id) }}" class="rm-grid-card">
+                  <a href="{{ $gStory->publicUrl() }}" class="rm-grid-card">
                     <img src="{{ $gStory->cover_image }}" alt="{{ $gStory->title }}" class="rm-grid-card-img" loading="lazy">
                     <div class="rm-grid-card-overlay"></div>
                     <div class="rm-grid-card-body">
@@ -131,7 +132,7 @@
             @else
               <div class="vogue-4col-grid">
                 @foreach($cGroup->items as $gStory)
-                  <a href="{{ url('/article/' . $gStory->id) }}" class="vogue-card">
+                  <a href="{{ $gStory->publicUrl() }}" class="vogue-card">
                     <div class="vogue-card__img-wrap">
                       <img src="{{ $gStory->cover_image }}" alt="{{ $gStory->title }}" loading="lazy">
                     </div>
@@ -154,7 +155,7 @@
         @if($isCity)
           <div class="rm-grid-cards">
                 @foreach($stories as $story)
-                  <a href="{{ url('/article/' . $story->id) }}" class="rm-grid-card">
+                  <a href="{{ $story->publicUrl() }}" class="rm-grid-card">
                     @if($story->cover_image)
                       <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" class="rm-grid-card-img" loading="lazy">
                     @else
@@ -175,7 +176,7 @@
         @else
           <div class="vogue-4col-grid">
             @foreach($stories as $story)
-              <a href="{{ url('/article/' . $story->id) }}" class="vogue-card">
+              <a href="{{ $story->publicUrl() }}" class="vogue-card">
                 <div class="vogue-card__img-wrap">
                   @if($story->cover_image)
                     <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" loading="lazy">

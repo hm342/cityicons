@@ -62,7 +62,7 @@
       @if($articles->count() > 0)
         <div class="rm-grid-cards">
           @foreach($articles as $art)
-            <a href="{{ url('/article/' . $art->id) }}" class="rm-grid-card">
+            <a href="{{ $art->publicUrl() }}" class="rm-grid-card">
               @if($art->cover_image)
                 <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
               @else

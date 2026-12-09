@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\City;
 use App\Models\CustomPage;
+use App\Support\EditorialLinks;
 
 class PageFrontendController extends Controller
 {
@@ -55,6 +56,10 @@ class PageFrontendController extends Controller
             return $this->renderPage($custom, null);
         }
 
+        if (!array_key_exists($cleanSlug, EditorialLinks::policies())) {
+            abort(404);
+        }
+
         return view('pages.policy', ['slug' => $cleanSlug]);
     }
 
@@ -64,7 +69,12 @@ class PageFrontendController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        return view('pages.policy', ['city' => $city, 'slug' => strtolower($slug)]);
+        $cleanSlug = strtolower($slug);
+        if (!array_key_exists($cleanSlug, EditorialLinks::policies())) {
+            abort(404);
+        }
+
+        return view('pages.policy', ['city' => $city, 'slug' => $cleanSlug]);
     }
 
     /**

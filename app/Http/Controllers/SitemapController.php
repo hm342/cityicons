@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\City;
 use App\Models\CustomPage;
 use App\Models\Person;
+use App\Support\EditorialLinks;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -31,12 +32,15 @@ class SitemapController extends Controller
                 ['path' => '/advertise', 'priority' => '0.7', 'freq' => 'monthly'],
                 ['path' => '/about', 'priority' => '0.6', 'freq' => 'monthly'],
                 ['path' => '/contact', 'priority' => '0.6', 'freq' => 'monthly'],
-                ['path' => '/policies/editorial', 'priority' => '0.4', 'freq' => 'yearly'],
-                ['path' => '/policies/advertising', 'priority' => '0.4', 'freq' => 'yearly'],
-                ['path' => '/policies/privacy', 'priority' => '0.4', 'freq' => 'yearly'],
-                ['path' => '/policies/cookies', 'priority' => '0.4', 'freq' => 'yearly'],
-                ['path' => '/policies/terms', 'priority' => '0.4', 'freq' => 'yearly'],
             ];
+
+            foreach (array_keys(EditorialLinks::policies()) as $policySlug) {
+                $nationalRoutes[] = [
+                    'path' => '/policies/' . $policySlug,
+                    'priority' => '0.4',
+                    'freq' => 'yearly',
+                ];
+            }
 
             foreach ($nationalRoutes as $entry) {
                 $urls[] = [
@@ -46,6 +50,10 @@ class SitemapController extends Controller
                     'priority' => $entry['priority'],
                 ];
             }
+
+            $activeCategories = Schema::hasTable('categories')
+                ? Category::where('is_active', true)->get(['city_id', 'slug', 'updated_at'])
+                : collect();
 
             if (Schema::hasTable('cities')) {
                 $cities = City::where('is_active', true)
@@ -75,13 +83,39 @@ class SitemapController extends Controller
                             'priority' => $sub['priority'],
                         ];
                     }
+
+                    $urls[] = [
+                        'loc' => url('/' . $city->slug . '/in-' . $city->slug),
+                        'lastmod' => $lastmod,
+                        'changefreq' => 'weekly',
+                        'priority' => '0.7',
+                    ];
+
+                    foreach (array_keys(EditorialLinks::policies()) as $policySlug) {
+                        $urls[] = [
+                            'loc' => url('/' . $city->slug . '/policies/' . $policySlug),
+                            'lastmod' => $lastmod,
+                            'changefreq' => 'yearly',
+                            'priority' => '0.3',
+                        ];
+                    }
+
+                    $cityCats = $activeCategories
+                        ->filter(fn ($c) => $c->city_id === null || (int) $c->city_id === (int) $city->id)
+                        ->unique('slug');
+                    foreach ($cityCats as $cityCat) {
+                        $urls[] = [
+                            'loc' => url('/' . $city->slug . '/category/' . $cityCat->slug),
+                            'lastmod' => ($cityCat->updated_at ?? $city->updated_at ?? now())->toAtomString(),
+                            'changefreq' => 'weekly',
+                            'priority' => '0.6',
+                        ];
+                    }
                 }
             }
 
-            if (Schema::hasTable('categories')) {
-                $categories = Category::whereNull('city_id')
-                    ->where('is_active', true)
-                    ->get(['slug', 'updated_at']);
+            if ($activeCategories->isNotEmpty()) {
+                $categories = $activeCategories->whereNull('city_id')->unique('slug');
 
                 foreach ($categories as $category) {
                     $urls[] = [
@@ -172,6 +206,9 @@ class SitemapController extends Controller
             'Disallow: /admin/',
             'Disallow: /admin',
             'Disallow: /search?',
+            'Disallow: /ad/',
+            'Disallow: /media-kit/',
+            'Disallow: /unsubscribe/',
             '',
             'Sitemap: ' . url('/sitemap.xml'),
             '',

@@ -92,4 +92,12 @@ class Article extends Model
     {
         return $query->where('section', $section);
     }
+
+    /**
+     * Canonical slug-preferred public URL for this article/story.
+     */
+    public function publicUrl(): string
+    {
+        return url('/article/' . ($this->slug ?: $this->id));
+    }
 }

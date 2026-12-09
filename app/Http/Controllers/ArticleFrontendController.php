@@ -34,7 +34,7 @@ class ArticleFrontendController extends Controller
 
         if ($request->filled('q')) {
             $term = $request->q;
-            $escapedTerm = addcslashes($term, '%_');
+            $escapedTerm = addcslashes($term, '\\%_');
             $query->where(function ($b) use ($escapedTerm) {
                 $b->where('title', 'like', "%{$escapedTerm}%")
                   ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
@@ -69,7 +69,7 @@ class ArticleFrontendController extends Controller
 
         if ($request->filled('q')) {
             $term = $request->q;
-            $escapedTerm = addcslashes($term, '%_');
+            $escapedTerm = addcslashes($term, '\\%_');
             $query->where(function ($b) use ($escapedTerm) {
                 $b->where('title', 'like', "%{$escapedTerm}%")
                   ->orWhere('excerpt', 'like', "%{$escapedTerm}%")

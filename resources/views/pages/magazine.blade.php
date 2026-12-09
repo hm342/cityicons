@@ -13,10 +13,15 @@
     : "Interactive print and digital magazine editions documenting defining Indian cities, culture, and people.";
 @endphp
 
+@php
+  $magazineBase = $isCity ? url('/' . $cSlug . '/magazine') : url('/magazine');
+@endphp
+
 <x-layouts.app
   :title="$pageTitle"
   :description="$pageDesc"
-  :canonical="$isCity ? url('/' . $cSlug . '/magazine') : url('/magazine')"
+  :canonical="\App\Support\EditorialLinks::listingCanonical($magazineBase)"
+  :robots="\App\Support\EditorialLinks::listingRobots(['edition', 'page'])"
   :city="$city ?? null"
   :darkTheme="$isCity"
   :transparentHeader="$isCity"

@@ -322,7 +322,7 @@
               </h3>
               <div style="display:flex; flex-direction:column; gap:16px;">
                 @foreach($relatedArticles as $art)
-                  <a href="{{ url('/article/' . $art->id) }}" style="display:flex; gap:12px; align-items:center; text-decoration:none;">
+                  <a href="{{ $art->publicUrl() }}" style="display:flex; gap:12px; align-items:center; text-decoration:none;">
                     <div style="width:72px; height:54px; flex-shrink:0; overflow:hidden; background:#181818; border-radius:2px;">
                       <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" style="width:100%; height:100%; object-fit:cover;">
                     </div>

@@ -65,7 +65,7 @@
         @if($isCity)
           <div class="rm-grid-cards" style="margin-bottom:48px;">
             @foreach($articles as $art)
-              <a href="{{ url('/article/' . $art->id) }}" class="rm-grid-card">
+              <a href="{{ $art->publicUrl() }}" class="rm-grid-card">
                 <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
@@ -81,7 +81,7 @@
         @else
           <div class="vogue-4col-grid" style="margin-bottom:56px;">
             @foreach($articles as $art)
-              <a href="{{ url('/article/' . $art->id) }}" class="vogue-4col-card">
+              <a href="{{ $art->publicUrl() }}" class="vogue-4col-card">
                 <div class="vogue-4col-card__media">
                   @if($art->cover_image)
                     <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" loading="lazy">

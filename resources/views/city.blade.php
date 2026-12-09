@@ -110,7 +110,7 @@
               @else
                 <h2 class="rm-hero-title">{{ $slide->title }}</h2>
               @endif
-              <a href="{{ url('/article/' . $slide->id) }}" class="btn-pill rm-btn-effect">
+              <a href="{{ $slide->publicUrl() }}" class="btn-pill rm-btn-effect">
                 <span>View Post</span>
                 <span aria-hidden="true">&rarr;</span>
               </a>
@@ -376,7 +376,7 @@
 
           <div class="rm-tiles-3-top">
             @foreach($topStories as $story)
-              <a href="{{ url('/article/' . $story->id) }}" class="tile-card">
+              <a href="{{ $story->publicUrl() }}" class="tile-card">
                 @if($story->cover_image)
                   <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" class="tile-card-img" loading="lazy">
                 @else
@@ -393,7 +393,7 @@
 
           <div class="rm-tiles-3-bottom">
             @foreach($bottomStories as $story)
-              <a href="{{ url('/article/' . $story->id) }}" class="tile-card">
+              <a href="{{ $story->publicUrl() }}" class="tile-card">
                 @if($story->cover_image)
                   <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" class="tile-card-img" loading="lazy">
                 @else
@@ -524,7 +524,7 @@
         <div class="rm-container">
           <div class="rm-grid-cards">
             @foreach($inCityStories as $art)
-              <a href="{{ url('/article/' . $art->id) }}" class="rm-grid-card">
+              <a href="{{ $art->publicUrl() }}" class="rm-grid-card">
                 @if($art->cover_image)
                   <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
                 @else

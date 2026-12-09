@@ -1181,10 +1181,8 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 }
 
 .editorial-page-header {
-  border-bottom: 2px solid var(--vogue-black);
-.editorial-page-header {
   padding: 24px 0 18px;
-  border-bottom: 1px solid var(--vogue-border);
+  border-bottom: 2px solid var(--vogue-black);
   margin-bottom: 28px;
 }
 

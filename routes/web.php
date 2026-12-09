@@ -148,6 +148,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware(['permission:nominations.view'])->group(function (): void {
             Route::get('/nominations', [NominationController::class, 'index'])->name('nominations.index');
             Route::get('/nominations/{id}', [NominationController::class, 'show'])->whereNumber('id')->name('nominations.show');
+            Route::get('/nominations/{id}/document', [NominationController::class, 'downloadDocument'])->whereNumber('id')->name('nominations.document');
             Route::get('/nomination-fields', [NominationFieldController::class, 'index'])->name('nomination-fields.index');
         });
         Route::middleware(['permission:nominations.manage'])->group(function (): void {

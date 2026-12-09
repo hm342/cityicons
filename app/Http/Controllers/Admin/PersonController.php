@@ -334,6 +334,12 @@ class PersonController extends Controller
     {
         $person = Person::onlyTrashed()->findOrFail($id);
         $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
+        $gallery = is_array($person->gallery_images) ? $person->gallery_images : [];
+        \App\Support\UploadedFileCleaner::deleteStoredPath(
+            $person->portrait_image,
+            $person->cover_image,
+            ...$gallery
+        );
         $person->tags()->detach();
         $person->forceDelete();
 

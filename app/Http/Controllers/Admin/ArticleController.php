@@ -350,6 +350,13 @@ class ArticleController extends Controller
     {
         $article = Article::onlyTrashed()->findOrFail($id);
         $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
+        $gallery = is_array($article->gallery_images) ? $article->gallery_images : [];
+        \App\Support\UploadedFileCleaner::deleteStoredPath(
+            $article->cover_image,
+            $article->pdf_path,
+            $article->author_avatar,
+            ...$gallery
+        );
         $article->tags()->detach();
         $article->forceDelete();
 

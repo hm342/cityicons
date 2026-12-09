@@ -67,8 +67,7 @@ class PublicNominationController extends Controller
 
         $imagePath = null;
         if ($request->hasFile('documents')) {
-            $path = $request->file('documents')->store('nominations', 'public');
-            $imagePath = '/storage/' . $path;
+            $imagePath = $request->file('documents')->store('private/nominations', 'local');
         }
 
         $narrativeParts = [];
@@ -119,8 +118,7 @@ class PublicNominationController extends Controller
             $val = null;
             if ($field->type === 'file') {
                 if ($request->hasFile($k)) {
-                    $uploaded = $request->file($k)->store('nominations', 'public');
-                    $val = '/storage/' . $uploaded;
+                    $val = $request->file($k)->store('private/nominations', 'local');
                 }
             } elseif ($field->type === 'checkbox') {
                 $val = $request->boolean($k) ? 'Yes' : 'No';

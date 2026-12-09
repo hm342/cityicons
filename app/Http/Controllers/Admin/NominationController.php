@@ -10,7 +10,9 @@ use App\Models\Nomination;
 use App\Models\Person;
 use App\Support\HtmlSanitizer;
 use App\Support\SlugGenerator;
+use App\Support\UploadedFileCleaner;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class NominationController extends Controller
@@ -150,8 +152,7 @@ class NominationController extends Controller
         $validated['consent_terms'] = $request->boolean('consent_terms', $existing?->consent_terms ?? true);
 
         if ($request->hasFile('nominee_image_file')) {
-            $path = $request->file('nominee_image_file')->store('nominations', 'public');
-            $validated['nominee_image_path'] = '/storage/' . $path;
+            $validated['nominee_image_path'] = $request->file('nominee_image_file')->store('private/nominations', 'local');
         }
 
         unset($validated['nominee_image_file']);
@@ -208,6 +209,7 @@ class NominationController extends Controller
 
         $resolvedCityId = $this->resolveSubmittedCityId($city?->id);
         $slug = SlugGenerator::unique(Person::class, $nomination->nominee_name);
+        $portraitPath = $this->copyNominationImageToPublicPersonStorage($nomination->nominee_image_path);
 
         $person = Person::create([
             'name' => $nomination->nominee_name,
@@ -218,8 +220,8 @@ class NominationController extends Controller
             'bio' => '<p>' . e($nomination->nominee_description) . '</p>',
             'city_id' => $resolvedCityId,
             'category_id' => $nomination->nominee_category_id,
-            'portrait_image' => $nomination->nominee_image_path,
-            'cover_image' => $nomination->nominee_image_path,
+            'portrait_image' => $portraitPath,
+            'cover_image' => $portraitPath,
             'social_instagram' => $nomination->nominee_social_instagram,
             'social_linkedin' => HtmlSanitizer::safeUrl($nomination->nominee_social_linkedin),
             'website' => HtmlSanitizer::safeUrl($nomination->nominee_website),
@@ -238,13 +240,91 @@ class NominationController extends Controller
             ->with('success', 'Nomination converted to profile draft! You can now refine the bio and publish.');
     }
 
+    public function downloadDocument(Request $request, $id)
+    {
+        $nomination = Nomination::findOrFail($id);
+        $this->authorizeNominationCity($nomination);
+
+        $fieldKey = (string) $request->query('field', '');
+        $storedPath = $nomination->nominee_image_path;
+
+        if ($fieldKey !== '' && is_array($nomination->custom_answers)) {
+            $match = collect($nomination->custom_answers)->first(
+                fn ($row): bool => is_array($row) && ($row['key'] ?? '') === $fieldKey && ($row['type'] ?? '') === 'file'
+            );
+            $storedPath = is_array($match) ? ($match['value'] ?? null) : null;
+        }
+
+        if (!$storedPath || !is_string($storedPath) || str_contains($storedPath, '..')) {
+            abort(404);
+        }
+
+        if (str_starts_with($storedPath, 'private/')) {
+            $disk = Storage::disk('local');
+            $rel = $storedPath;
+        } elseif (str_starts_with($storedPath, '/storage/nominations/')) {
+            $disk = Storage::disk('public');
+            $rel = ltrim(substr($storedPath, strlen('/storage/')), '/');
+        } else {
+            abort(404);
+        }
+
+        if (!$disk->exists($rel)) {
+            abort(404);
+        }
+
+        return response()->file($disk->path($rel), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function destroy($id)
     {
         $nomination = Nomination::findOrFail($id);
         $this->authorizeNominationCity($nomination);
+
+        $paths = [$nomination->nominee_image_path];
+        if (is_array($nomination->custom_answers)) {
+            foreach ($nomination->custom_answers as $ans) {
+                if (is_array($ans) && ($ans['type'] ?? '') === 'file' && !empty($ans['value'])) {
+                    $paths[] = (string) $ans['value'];
+                }
+            }
+        }
+        UploadedFileCleaner::deleteStoredPath(...$paths);
+
         $nomination->delete();
 
         return redirect()->route('admin.nominations.index')->with('success', 'Nomination record deleted.');
+    }
+
+    private function copyNominationImageToPublicPersonStorage(?string $storedPath): ?string
+    {
+        if (!$storedPath || str_contains($storedPath, '..')) {
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($storedPath, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return null;
+        }
+
+        if (str_starts_with($storedPath, '/storage/')) {
+            return $storedPath;
+        }
+
+        if (str_starts_with($storedPath, 'private/') && Storage::disk('local')->exists($storedPath)) {
+            $contents = Storage::disk('local')->get($storedPath);
+            $info = @getimagesizefromstring($contents);
+            if ($info) {
+                $target = 'people/' . Str::random(24) . '.' . $ext;
+                Storage::disk('public')->put($target, $contents);
+                return '/storage/' . $target;
+            }
+        }
+
+        return null;
     }
 
     private function authorizeNominationCity(Nomination $nomination): void

@@ -58,9 +58,22 @@
         @endif
 
         @if($nomination->nominee_image_path)
+          @php
+            $docUrl = route('admin.nominations.document', $nomination->id);
+            $isPdfAttachment = strtolower(pathinfo((string) $nomination->nominee_image_path, PATHINFO_EXTENSION)) === 'pdf';
+          @endphp
           <div style="margin-bottom:24px;">
             <strong style="font-size:12px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:8px;">Supporting Attachment:</strong>
-            <img src="{{ $nomination->nominee_image_path }}" alt="" style="max-width:100%; max-height:280px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color);">
+            @if($isPdfAttachment)
+              <a href="{{ $docUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-file-pdf"></i> Open Supporting PDF Document
+              </a>
+            @else
+              <img src="{{ $docUrl }}" alt="Nomination supporting image" style="max-width:100%; max-height:280px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color); display:block; margin-bottom:8px;">
+              <a href="{{ $docUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-download"></i> View Full Attachment
+              </a>
+            @endif
           </div>
         @endif
 
@@ -75,7 +88,13 @@
                   {{ $ans['label'] ?? $ans['key'] ?? 'Field' }}
                 </div>
                 <div style="font-size:13px; color:var(--text-dark); word-break:break-word;">
-                  {{ $ans['value'] ?? '—' }}
+                  @if(($ans['type'] ?? '') === 'file' && !empty($ans['value']) && !empty($ans['key']))
+                    <a href="{{ route('admin.nominations.document', ['id' => $nomination->id, 'field' => $ans['key']]) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                      <i class="fa-solid fa-paperclip"></i> Open Uploaded File
+                    </a>
+                  @else
+                    {{ $ans['value'] ?? '—' }}
+                  @endif
                 </div>
               </div>
             @endforeach

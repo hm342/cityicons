@@ -29,7 +29,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email'    => ['required', 'string', 'email:rfc,dns'],
+            'email'    => ['required', 'string', 'email:rfc'],
             'password' => ['required', 'string'],
         ]);
 

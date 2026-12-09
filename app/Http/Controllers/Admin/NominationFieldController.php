@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\NominationFormField;
 use Illuminate\Http\RedirectResponse;
@@ -10,8 +11,11 @@ use Illuminate\Support\Str;
 
 class NominationFieldController extends Controller
 {
+    use ScopesToAllowedCities;
+
     public function index()
     {
+        $this->ensureAllCitiesAccess();
         NominationFormField::ensureDefaults();
 
         $fields = NominationFormField::orderBy('sort_order')->orderBy('id')->get();
@@ -22,6 +26,7 @@ class NominationFieldController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $validated = $request->validate([
             'label' => ['required', 'string', 'max:255'],
             'field_key' => ['nullable', 'string', 'max:80'],
@@ -69,6 +74,7 @@ class NominationFieldController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $field = NominationFormField::findOrFail($id);
 
         $validated = $request->validate([
@@ -103,6 +109,7 @@ class NominationFieldController extends Controller
 
     public function toggle(int $id): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $field = NominationFormField::findOrFail($id);
         $field->update(['is_active' => !$field->is_active]);
 
@@ -112,6 +119,7 @@ class NominationFieldController extends Controller
 
     public function move(Request $request, int $id): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $direction = $request->input('direction', 'up');
         $ordered = NominationFormField::orderBy('sort_order')->orderBy('id')->get()->values();
         $idx = $ordered->search(fn (NominationFormField $f): bool => $f->id === $id);
@@ -136,6 +144,7 @@ class NominationFieldController extends Controller
 
     public function destroy(int $id): RedirectResponse
     {
+        $this->ensureAllCitiesAccess();
         $field = NominationFormField::findOrFail($id);
         if ($field->is_core) {
             $field->update(['is_active' => false]);

@@ -47,10 +47,9 @@ class TagController extends Controller
             'city_id' => ['nullable', 'exists:cities,id'],
         ]);
 
-        $user = Auth::user();
         $activeCityId = $this->effectiveAdminCityId();
-        if (!$user->hasAllCitiesAccess()) {
-            $validated['city_id'] = $activeCityId;
+        if (!Auth::user()->hasAllCitiesAccess()) {
+            $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null, false);
         } elseif ($activeCityId && !$request->boolean('is_global')) {
             $validated['city_id'] = $activeCityId;
         }

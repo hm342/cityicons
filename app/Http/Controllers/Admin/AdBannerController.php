@@ -43,11 +43,12 @@ class AdBannerController extends Controller
         $validated['ad_type'] = $adType;
 
         if ($adType === 'article' && !empty($validated['article_id'])) {
-            $article = Article::find($validated['article_id']);
+            $article = Article::findOrFail($validated['article_id']);
+            $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
             if (empty($validated['brand_name'])) {
-                $validated['brand_name'] = $article?->title ?: 'Paid Editorial Story';
+                $validated['brand_name'] = $article->title ?: 'Paid Editorial Story';
             }
-            $validated['target_url'] = '/article/' . $validated['article_id'];
+            $validated['target_url'] = '/article/' . $article->id;
             $validated['cta_label'] = !empty($validated['cta_label']) ? $validated['cta_label'] : 'Read Story';
         } else {
             $validated['article_id'] = null;
@@ -93,11 +94,12 @@ class AdBannerController extends Controller
         $validated['ad_type'] = $adType;
 
         if ($adType === 'article' && !empty($validated['article_id'])) {
-            $article = Article::find($validated['article_id']);
+            $article = Article::findOrFail($validated['article_id']);
+            $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
             if (empty($validated['brand_name'])) {
-                $validated['brand_name'] = $article?->title ?: $banner->brand_name;
+                $validated['brand_name'] = $article->title ?: $banner->brand_name;
             }
-            $validated['target_url'] = '/article/' . $validated['article_id'];
+            $validated['target_url'] = '/article/' . $article->id;
             $validated['cta_label'] = !empty($validated['cta_label']) ? $validated['cta_label'] : 'Read Story';
         } else {
             $validated['article_id'] = null;

@@ -10,6 +10,7 @@ use App\Support\AdminPermissions;
 use App\Support\SlugGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class RoleController extends Controller
@@ -70,6 +71,14 @@ class RoleController extends Controller
         if (!$allCities) {
             $permissions = array_values(array_diff($permissions, ['cities.manage', 'navigation.manage', 'settings.manage', 'roles.manage', 'users.manage']));
         }
+        $actor = Auth::user();
+        if ($actor && !$actor->isSuperAdmin()) {
+            foreach ($permissions as $perm) {
+                if (!$actor->hasPermission($perm)) {
+                    abort(403, 'You cannot grant permissions you do not hold.');
+                }
+            }
+        }
         if (empty($permissions)) {
             return back()
                 ->withErrors(['permissions' => 'Grant at least one permission so users with this role can access the admin panel.'])
@@ -119,6 +128,9 @@ class RoleController extends Controller
         ]);
 
         if ($role->is_super_admin) {
+            if (!Auth::user()?->isSuperAdmin()) {
+                abort(403, 'Only a Super Admin can modify the Super Admin role.');
+            }
             $role->update([
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? $role->description,
@@ -143,6 +155,25 @@ class RoleController extends Controller
         $permissions = array_values(array_unique($validated['permissions'] ?? []));
         if (!$allCities) {
             $permissions = array_values(array_diff($permissions, ['cities.manage', 'navigation.manage', 'settings.manage', 'roles.manage', 'users.manage']));
+        }
+        $actor = Auth::user();
+        if ($actor && !$actor->isSuperAdmin()) {
+            if ((int) $actor->role_id === (int) $role->id) {
+                abort(403, 'You cannot modify permissions of your own assigned role.');
+            }
+            foreach ($permissions as $perm) {
+                if (!$actor->hasPermission($perm)) {
+                    abort(403, 'You cannot grant permissions you do not hold.');
+                }
+            }
+        }
+        $actor = Auth::user();
+        if ($actor && !$actor->isSuperAdmin()) {
+            foreach ($permissions as $perm) {
+                if (!$actor->hasPermission($perm)) {
+                    abort(403, 'You cannot grant permissions you do not hold.');
+                }
+            }
         }
         if (empty($permissions)) {
             return back()

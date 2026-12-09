@@ -143,4 +143,58 @@ trait ScopesToAllowedCities
 
         return null;
     }
+
+    /**
+     * Restrict submitted category IDs to global categories or those belonging to the user's allowed cities.
+     *
+     * @param array<int, int> $categoryIds
+     * @return array<int, int>
+     */
+    protected function filterAllowedCategoryIds(array $categoryIds): array
+    {
+        if (empty($categoryIds) || Auth::user()?->hasAllCitiesAccess()) {
+            return $categoryIds;
+        }
+
+        $allowed = $this->allowedCityIds() ?? [];
+
+        return \App\Models\Category::whereIn('id', $categoryIds)
+            ->where(function ($q) use ($allowed): void {
+                $q->whereNull('city_id');
+                if (!empty($allowed)) {
+                    $q->orWhereIn('city_id', $allowed);
+                }
+            })
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Restrict submitted tag IDs to global tags or those belonging to the user's allowed cities.
+     *
+     * @param array<int, int> $tagIds
+     * @return array<int, int>
+     */
+    protected function filterAllowedTagIds(array $tagIds): array
+    {
+        if (empty($tagIds) || Auth::user()?->hasAllCitiesAccess()) {
+            return $tagIds;
+        }
+
+        $allowed = $this->allowedCityIds() ?? [];
+
+        return \App\Models\Tag::whereIn('id', $tagIds)
+            ->where(function ($q) use ($allowed): void {
+                $q->whereNull('city_id');
+                if (!empty($allowed)) {
+                    $q->orWhereIn('city_id', $allowed);
+                }
+            })
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
 }

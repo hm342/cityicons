@@ -57,7 +57,13 @@ trait ManagesPageSections
         if ($user && !$user->hasAllCitiesAccess()) {
             $allowed = $user->allowedCityIds() ?? [];
             if (!empty($validated['city_id']) && !in_array((int) $validated['city_id'], $allowed, true)) {
-                $validated['city_id'] = $allowed[0] ?? null;
+                abort(403, 'You cannot assign sections to a city outside your scope.');
+            }
+            if (!empty($validated['category_id'])) {
+                $catCityId = \App\Models\Category::whereKey($validated['category_id'])->value('city_id');
+                if ($catCityId && !in_array((int) $catCityId, $allowed, true)) {
+                    abort(403, 'You cannot select a category from another city edition.');
+                }
             }
             if (!empty($validated['target_city_ids'])) {
                 $filtered = array_values(array_intersect($validated['target_city_ids'], $allowed));

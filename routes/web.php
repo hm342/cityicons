@@ -161,6 +161,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware(['permission:nominations.view,brands.view,settings.manage'])->group(function (): void {
             Route::get('/inquiries', [AdminInquiryController::class, 'index'])->name('inquiries.index');
             Route::get('/inquiries/{id}', [AdminInquiryController::class, 'show'])->whereNumber('id')->name('inquiries.show');
+        });
+        Route::middleware(['permission:nominations.manage,brands.manage,settings.manage'])->group(function (): void {
             Route::put('/inquiries/{id}', [AdminInquiryController::class, 'update'])->whereNumber('id')->name('inquiries.update');
             Route::delete('/inquiries/{id}', [AdminInquiryController::class, 'destroy'])->whereNumber('id')->name('inquiries.destroy');
         });
@@ -169,16 +171,16 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware(['permission:categories.view'])->get('/categories', [CategoryController::class, 'index'])->name('categories.index');
         Route::middleware(['permission:categories.manage'])->group(function (): void {
             Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
-            Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
+            Route::put('/categories/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('categories.update');
             Route::post('/categories/{id}/toggle-menu', [CategoryController::class, 'toggleMenu'])->whereNumber('id')->name('categories.toggle-menu');
-            Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+            Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->whereNumber('id')->name('categories.destroy');
         });
 
         Route::middleware(['permission:tags.view'])->get('/tags', [TagController::class, 'index'])->name('tags.index');
         Route::middleware(['permission:tags.manage'])->group(function (): void {
             Route::post('/tags', [TagController::class, 'store'])->name('tags.store');
-            Route::put('/tags/{id}', [TagController::class, 'update'])->name('tags.update');
-            Route::delete('/tags/{id}', [TagController::class, 'destroy'])->name('tags.destroy');
+            Route::put('/tags/{id}', [TagController::class, 'update'])->whereNumber('id')->name('tags.update');
+            Route::delete('/tags/{id}', [TagController::class, 'destroy'])->whereNumber('id')->name('tags.destroy');
         });
 
         // Brands (Featured Partners), Ad Banners & Media Kits
@@ -188,17 +190,17 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/media-kits', [MediaKitController::class, 'index'])->name('media-kits.index');
         });
         Route::middleware(['permission:brands.manage'])->group(function (): void {
-            Route::resource('brands', BrandController::class)->except(['index']);
-            Route::resource('ad-banners', AdBannerController::class)->except(['index', 'show']);
+            Route::resource('brands', BrandController::class)->except(['index'])->where(['brand' => '[0-9]+']);
+            Route::resource('ad-banners', AdBannerController::class)->except(['index', 'show'])->where(['ad_banner' => '[0-9]+']);
             Route::post('/ad-banners/{id}/toggle', [AdBannerController::class, 'toggle'])->whereNumber('id')->name('ad-banners.toggle');
-            Route::resource('media-kits', MediaKitController::class)->except(['index', 'show']);
+            Route::resource('media-kits', MediaKitController::class)->except(['index', 'show'])->where(['media_kit' => '[0-9]+']);
             Route::post('/media-kits/{id}/toggle', [MediaKitController::class, 'toggle'])->whereNumber('id')->name('media-kits.toggle');
         });
 
         // Magazine Editions
         Route::middleware(['permission:magazine.view'])->get('/magazine-editions', [MagazineEditionController::class, 'index'])->name('magazine-editions.index');
         Route::middleware(['permission:magazine.manage'])->group(function (): void {
-            Route::resource('magazine-editions', MagazineEditionController::class)->except(['index']);
+            Route::resource('magazine-editions', MagazineEditionController::class)->except(['index'])->where(['magazine_edition' => '[0-9]+']);
         });
 
         // Subscribers (Full CRUD + Export + Toggle)
@@ -221,19 +223,19 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/cities', [CityController::class, 'index'])->name('cities.index');
             Route::get('/cities/create', [CityController::class, 'create'])->name('cities.create');
             Route::post('/cities', [CityController::class, 'store'])->name('cities.store');
-            Route::get('/cities/{id}/edit', [CityController::class, 'edit'])->name('cities.edit');
-            Route::put('/cities/{id}', [CityController::class, 'update'])->name('cities.update');
-            Route::delete('/cities/{id}', [CityController::class, 'destroy'])->name('cities.destroy');
+            Route::get('/cities/{id}/edit', [CityController::class, 'edit'])->whereNumber('id')->name('cities.edit');
+            Route::put('/cities/{id}', [CityController::class, 'update'])->whereNumber('id')->name('cities.update');
+            Route::delete('/cities/{id}', [CityController::class, 'destroy'])->whereNumber('id')->name('cities.destroy');
         });
 
         // Navigation & Menus
         Route::middleware(['permission:navigation.manage'])->group(function (): void {
             Route::get('/navigation', [NavigationController::class, 'index'])->name('navigation.index');
             Route::post('/navigation', [NavigationController::class, 'store'])->name('navigation.store');
-            Route::put('/navigation/{id}', [NavigationController::class, 'update'])->name('navigation.update');
-            Route::post('/navigation/{id}/toggle', [NavigationController::class, 'toggle'])->name('navigation.toggle');
-            Route::post('/navigation/{id}/move', [NavigationController::class, 'move'])->name('navigation.move');
-            Route::delete('/navigation/{id}', [NavigationController::class, 'destroy'])->name('navigation.destroy');
+            Route::put('/navigation/{id}', [NavigationController::class, 'update'])->whereNumber('id')->name('navigation.update');
+            Route::post('/navigation/{id}/toggle', [NavigationController::class, 'toggle'])->whereNumber('id')->name('navigation.toggle');
+            Route::post('/navigation/{id}/move', [NavigationController::class, 'move'])->whereNumber('id')->name('navigation.move');
+            Route::delete('/navigation/{id}', [NavigationController::class, 'destroy'])->whereNumber('id')->name('navigation.destroy');
             Route::post('/navigation/menu-categories', [NavigationController::class, 'updateMenuCategories'])->name('navigation.menu-categories');
             Route::post('/navigation/cities-box', [NavigationController::class, 'updateCitiesBox'])->name('navigation.cities-box');
         });
@@ -248,7 +250,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::delete('/homepage/{id}', [HomepageSectionController::class, 'destroy'])->whereNumber('id')->name('homepage.destroy');
         });
         Route::middleware(['permission:pages.manage'])->group(function (): void {
-            Route::resource('pages', PageController::class)->except(['show']);
+            Route::resource('pages', PageController::class)->except(['show'])->where(['page' => '[0-9]+']);
             Route::post('/pages/{id}/sections', [PageController::class, 'storeSection'])->whereNumber('id')->name('pages.sections.store');
             Route::put('/pages/{id}/sections/{sectionId}', [PageController::class, 'updateSection'])->whereNumber('id')->whereNumber('sectionId')->name('pages.sections.update');
             Route::post('/pages/{id}/sections/{sectionId}/toggle', [PageController::class, 'toggleSection'])->whereNumber('id')->whereNumber('sectionId')->name('pages.sections.toggle');
@@ -257,15 +259,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         });
         Route::middleware(['permission:city_sections.manage'])->group(function (): void {
             Route::get('/city-sections', [CitySectionController::class, 'index'])->name('city-sections.index');
-            Route::post('/city-sections/{cityId}', [CitySectionController::class, 'update'])->name('city-sections.update');
+            Route::post('/city-sections/{cityId}', [CitySectionController::class, 'update'])->whereNumber('cityId')->name('city-sections.update');
         });
 
         // Roles & Team Access Controls
         Route::middleware(['permission:roles.manage'])->group(function (): void {
-            Route::resource('roles', RoleController::class)->except(['show']);
+            Route::resource('roles', RoleController::class)->except(['show'])->where(['role' => '[0-9]+']);
         });
         Route::middleware(['permission:users.manage'])->group(function (): void {
-            Route::resource('users', UserController::class)->except(['show']);
+            Route::resource('users', UserController::class)->except(['show'])->where(['user' => '[0-9]+']);
         });
 
         // Site & Design Settings

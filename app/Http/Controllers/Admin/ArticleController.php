@@ -113,7 +113,12 @@ class ArticleController extends Controller
         $categoryIds = $request->has('category_ids')
             ? array_values(array_unique(array_filter(array_map('intval', $request->input('category_ids', [])))))
             : (!empty($validated['category_id']) ? [(int) $validated['category_id']] : []);
+        $categoryIds = $this->filterAllowedCategoryIds($categoryIds);
         $validated['category_id'] = $categoryIds[0] ?? null;
+
+        if ($request->filled('tags')) {
+            $request->merge(['tags' => $this->filterAllowedTagIds(array_map('intval', $request->input('tags', [])))]);
+        }
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null, $request->has('city_id'));
         $validated['section'] = $validated['section'] ?? 'general';
@@ -240,7 +245,12 @@ class ArticleController extends Controller
             : ($request->has('category_id')
                 ? (!empty($validated['category_id']) ? [(int) $validated['category_id']] : [])
                 : $article->categories()->pluck('categories.id')->all());
-        $validated['category_id'] = $categoryIds[0] ?? ($validated['category_id'] ?? null);
+        $categoryIds = $this->filterAllowedCategoryIds($categoryIds);
+        $validated['category_id'] = $categoryIds[0] ?? null;
+
+        if ($request->filled('tags')) {
+            $request->merge(['tags' => $this->filterAllowedTagIds(array_map('intval', $request->input('tags', [])))]);
+        }
 
         $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $article->city_id, $request->has('city_id'));
         $validated['section'] = $validated['section'] ?? $article->section ?? 'general';

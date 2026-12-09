@@ -10,8 +10,12 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
 {
@@ -68,15 +72,23 @@ class UserController extends Controller
             'city_scope' => ['nullable', Rule::in(['inherit', 'all', 'selected'])],
             'city_ids' => ['nullable', 'array'],
             'city_ids.*' => ['integer', 'exists:cities,id'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
         ]);
 
         $role = $this->resolveSelectedRole($validated);
         if (!$role) {
             return back()->withErrors(['role_id' => 'Please choose a valid role.'])->withInput();
         }
-        if ($role->is_super_admin && !Auth::user()?->isSuperAdmin()) {
+        $actor = Auth::user();
+        if ($role->is_super_admin && !$actor?->isSuperAdmin()) {
             abort(403, 'Only a Super Admin can assign the Super Admin role.');
+        }
+        if ($actor && !$actor->isSuperAdmin()) {
+            foreach ((array) ($role->permissions ?? []) as $perm) {
+                if (!$actor->hasPermission($perm)) {
+                    abort(403, 'You cannot assign a role containing permissions you do not hold.');
+                }
+            }
         }
 
         $cityScope = $validated['city_scope'] ?? 'inherit';
@@ -138,18 +150,30 @@ class UserController extends Controller
             'city_scope' => ['nullable', Rule::in(['inherit', 'all', 'selected'])],
             'city_ids' => ['nullable', 'array'],
             'city_ids.*' => ['integer', 'exists:cities,id'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'password' => ['nullable', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
         ]);
 
         $role = $this->resolveSelectedRole($validated);
         if (!$role) {
             return back()->withErrors(['role_id' => 'Please choose a valid role.'])->withInput();
         }
-        if ($role->is_super_admin && !Auth::user()?->isSuperAdmin()) {
+        $actor = Auth::user();
+        if ($role->is_super_admin && !$actor?->isSuperAdmin()) {
             abort(403, 'Only a Super Admin can assign the Super Admin role.');
         }
 
-        if ($user->id === Auth::id() && !$role->is_super_admin && $role->slug !== 'super_admin') {
+        if ($actor && !$actor->isSuperAdmin()) {
+            if ($user->id === $actor->id && ((int) $user->role_id !== (int) $role->id || ($validated['city_scope'] ?? 'inherit') !== ($user->city_scope ?? 'inherit'))) {
+                abort(403, 'You cannot modify your own role or city scope.');
+            }
+            foreach ((array) ($role->permissions ?? []) as $perm) {
+                if (!$actor->hasPermission($perm)) {
+                    abort(403, 'You cannot assign a role containing permissions you do not hold.');
+                }
+            }
+        }
+
+        if ($user->id === Auth::id() && !$role->is_super_admin && $role->slug !== 'super_admin' && $user->isSuperAdmin()) {
             return back()->with('error', 'You cannot demote your own Super Admin role while logged in.');
         }
 
@@ -158,6 +182,10 @@ class UserController extends Controller
         if ($cityScope === 'selected' && empty($cityIds)) {
             return back()->withErrors(['city_ids' => 'Choose at least one city for custom city scope.'])->withInput();
         }
+
+        $privilegeOrPasswordChanged = !empty($validated['password'])
+            || (int) $user->role_id !== (int) $role->id
+            || ($user->city_scope ?? 'inherit') !== ($role->is_super_admin ? 'inherit' : $cityScope);
 
         $payload = [
             'name' => $validated['name'],
@@ -170,9 +198,20 @@ class UserController extends Controller
         if (!empty($validated['password'])) {
             $payload['password'] = Hash::make($validated['password']);
         }
+        if ($privilegeOrPasswordChanged && $user->id !== Auth::id()) {
+            $payload['remember_token'] = Str::random(60);
+        }
 
         $user->update($payload);
         $user->cities()->sync($role->is_super_admin ? [] : $cityIds);
+
+        if ($privilegeOrPasswordChanged && Schema::hasTable('sessions')) {
+            $sessQuery = DB::table('sessions')->where('user_id', $user->id);
+            if ($user->id === Auth::id()) {
+                $sessQuery->where('id', '!=', session()->getId());
+            }
+            $sessQuery->delete();
+        }
 
         return redirect()->route('admin.users.index')->with('success', 'Team user updated.');
     }

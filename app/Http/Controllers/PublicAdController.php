@@ -12,7 +12,7 @@ class PublicAdController extends Controller
      */
     public function redirect(int $id): RedirectResponse
     {
-        $ad = AdBanner::with('city')->findOrFail($id);
+        $ad = AdBanner::with('city')->active()->findOrFail($id);
         $ad->increment('clicks_count');
 
         return redirect()->to($ad->resolvedDestinationUrl($ad->city));

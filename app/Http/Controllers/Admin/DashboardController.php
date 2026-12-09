@@ -56,7 +56,7 @@ class DashboardController extends Controller
         if ($cityId) {
             $activeCity = City::find($cityId);
             if ($activeCity) {
-                $escapedCity = addcslashes($activeCity->name, '%_');
+                $escapedCity = addcslashes($activeCity->name, '\\%_');
                 $nominationsQuery->where('nominee_city', 'like', "%{$escapedCity}%");
             }
             $inquiriesQuery->where('city_id', $cityId);

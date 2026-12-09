@@ -146,10 +146,6 @@ class HtmlSanitizer
                     continue;
                 }
 
-                if ($tagName === 'a' && $attrName === 'rel') {
-                    continue;
-                }
-
                 $attrsToRemove[] = $attr->name;
             }
 

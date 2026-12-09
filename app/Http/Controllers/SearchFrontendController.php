@@ -20,7 +20,7 @@ class SearchFrontendController extends Controller
         $people = collect();
 
         if ($term !== '') {
-            $escapedTerm = addcslashes($term, '%_');
+            $escapedTerm = addcslashes($term, '\\%_');
 
             $articles = Article::with(['category', 'city'])
                 ->published()

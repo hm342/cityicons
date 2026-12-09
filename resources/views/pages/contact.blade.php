@@ -51,7 +51,7 @@
   :transparentHeader="$isCity"
 >
   @push('schema')
-    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'ContactPage', 'name' => $contactTitle, 'description' => $contactDek, 'url' => $isCity ? url('/' . $cSlug . '/contact') : url('/contact')], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'ContactPage', 'name' => $contactTitle, 'description' => $contactDek, 'url' => $isCity ? url('/' . $cSlug . '/contact') : url('/contact')], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
   @endpush
 
   @if($isCity)

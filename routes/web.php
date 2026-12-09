@@ -52,10 +52,10 @@ Route::post('/contact', [PublicInquiryController::class, 'storeContact'])->name(
 Route::get('/advertise', [PublicInquiryController::class, 'advertise'])->name('advertise');
 Route::get('/advertise-with-us', [PublicInquiryController::class, 'advertise'])->name('advertise.alias');
 Route::post('/advertise', [PublicInquiryController::class, 'storeAdvertise'])->name('advertise.submit')->middleware('throttle:10,1');
-Route::get('/media-kit/{id}/download', [PublicInquiryController::class, 'downloadMediaKit'])->whereNumber('id')->name('media-kit.download');
-Route::get('/ad/{id}', [PublicAdController::class, 'redirect'])->whereNumber('id')->name('ad.redirect');
+Route::get('/media-kit/{id}/download', [PublicInquiryController::class, 'downloadMediaKit'])->whereNumber('id')->middleware('throttle:30,1')->name('media-kit.download');
+Route::get('/ad/{id}', [PublicAdController::class, 'redirect'])->whereNumber('id')->middleware('throttle:60,1')->name('ad.redirect');
 
-Route::get('/search', [SearchFrontendController::class, 'search'])->name('search');
+Route::get('/search', [SearchFrontendController::class, 'search'])->middleware('throttle:60,1')->name('search');
 
 Route::get('/policies/{slug?}', [PageFrontendController::class, 'policy'])->name('policy.show');
 
@@ -74,7 +74,7 @@ Route::get('/page/{slug}', [PageFrontendController::class, 'show'])->name('custo
 Route::post('/nominate', [PublicNominationController::class, 'store'])->name('nominate.submit')->middleware('throttle:5,1');
 Route::post('/newsletter', [PublicNewsletterController::class, 'store'])->name('newsletter.submit')->middleware('throttle:10,1');
 Route::post('/subscribe', [PublicNewsletterController::class, 'store'])->name('subscribe.submit')->middleware('throttle:10,1');
-Route::get('/unsubscribe/{token}', [PublicNewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
+Route::get('/unsubscribe/{token}', [PublicNewsletterController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('newsletter.unsubscribe');
 
 // ── 3. UNIVERSAL READERS (PERSON PROFILES & ARTICLES) ───────────
 Route::get('/person/{slug}', [DirectoryController::class, 'showPerson'])->name('person.show');
@@ -94,7 +94,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
         // City Switcher Workspace (Restricted internally to user's allowed cities)
-        Route::match(['get', 'post'], '/switch-city/{id?}', [CityController::class, 'switchCity'])->name('switch-city');
+        Route::match(['get', 'post'], '/switch-city/{id?}', [CityController::class, 'switchCity'])->middleware('throttle:30,1')->name('switch-city');
 
         // Articles & Stories (Granular permission checks per operation)
         Route::middleware(['permission:articles.view'])->get('/articles', [ArticleController::class, 'index'])->name('articles.index');

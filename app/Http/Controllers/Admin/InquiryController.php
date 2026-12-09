@@ -34,7 +34,7 @@ class InquiryController extends Controller
         }
 
         if ($request->filled('search')) {
-            $s = addcslashes((string) $request->input('search'), '%_');
+            $s = addcslashes((string) $request->input('search'), '\\%_');
             $query->where(function ($q) use ($s): void {
                 $q->where('first_name', 'like', "%{$s}%")
                     ->orWhere('last_name', 'like', "%{$s}%")

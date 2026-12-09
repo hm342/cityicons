@@ -19,6 +19,20 @@ class SecurityHeadersMiddleware
         $response->headers->set('X-Content-Type-Options', 'nosniff', false);
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()', false);
+
+        // Baseline CSP blocking Flash/plugins/base hijacking & clickjacking frame-ancestors
+        $csp = implode('; ', [
+            "base-uri 'self'",
+            "object-src 'none'",
+            "frame-ancestors 'self'",
+        ]);
+        $response->headers->set('Content-Security-Policy', $csp, false);
+
+        if ($request->is('admin') || $request->is('admin/*')) {
+            $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private', true);
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow', false);
+        }
+
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains', false);
         }

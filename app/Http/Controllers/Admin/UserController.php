@@ -97,16 +97,18 @@ class UserController extends Controller
             return back()->withErrors(['city_ids' => 'Choose at least one city for custom city scope.'])->withInput();
         }
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'role' => $role->slug,
-            'role_id' => $role->id,
-            'city_scope' => $role->is_super_admin ? 'inherit' : $cityScope,
-            'password' => Hash::make($validated['password']),
-        ]);
+        DB::transaction(function () use ($validated, $role, $cityScope, $cityIds): void {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'role' => $role->slug,
+                'role_id' => $role->id,
+                'city_scope' => $role->is_super_admin ? 'inherit' : $cityScope,
+                'password' => Hash::make($validated['password']),
+            ]);
 
-        $user->cities()->sync($role->is_super_admin ? [] : $cityIds);
+            $user->cities()->sync($role->is_super_admin ? [] : $cityIds);
+        });
 
         return redirect()->route('admin.users.index')->with('success', 'Team user created successfully.');
     }
@@ -202,16 +204,18 @@ class UserController extends Controller
             $payload['remember_token'] = Str::random(60);
         }
 
-        $user->update($payload);
-        $user->cities()->sync($role->is_super_admin ? [] : $cityIds);
+        DB::transaction(function () use ($user, $payload, $role, $cityIds, $privilegeOrPasswordChanged): void {
+            $user->update($payload);
+            $user->cities()->sync($role->is_super_admin ? [] : $cityIds);
 
-        if ($privilegeOrPasswordChanged && Schema::hasTable('sessions')) {
-            $sessQuery = DB::table('sessions')->where('user_id', $user->id);
-            if ($user->id === Auth::id()) {
-                $sessQuery->where('id', '!=', session()->getId());
+            if ($privilegeOrPasswordChanged && Schema::hasTable('sessions')) {
+                $sessQuery = DB::table('sessions')->where('user_id', $user->id);
+                if ($user->id === Auth::id()) {
+                    $sessQuery->where('id', '!=', session()->getId());
+                }
+                $sessQuery->delete();
             }
-            $sessQuery->delete();
-        }
+        });
 
         return redirect()->route('admin.users.index')->with('success', 'Team user updated.');
     }

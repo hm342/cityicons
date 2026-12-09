@@ -495,6 +495,17 @@ document.addEventListener('submit', async (e) => {
     const cleanUrl = targetUrl.pathname + (params.toString() ? '?' + params.toString() : '');
     loadAdminPage(cleanUrl, true);
   } else if (method === 'POST') {
+    if (form.dataset.submitting === 'true') {
+      e.preventDefault();
+      return;
+    }
+    form.dataset.submitting = 'true';
+    const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
+    submitButtons.forEach((btn) => {
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+    });
+
     const editorEl = form.querySelector('#quill-editor');
     if (editorEl) {
       const targetInput = form.querySelector('#body-input') || form.querySelector('#bio-input');
@@ -512,6 +523,12 @@ document.addEventListener('submit', async (e) => {
     loadAdminPage(form.action, true, {
       method: 'POST',
       body: formData,
+    }).finally(() => {
+      delete form.dataset.submitting;
+      submitButtons.forEach((btn) => {
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+      });
     });
   }
 });

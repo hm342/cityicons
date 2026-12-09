@@ -8,6 +8,7 @@ use App\Models\Nomination;
 use App\Models\NominationFormField;
 use App\Models\Subscriber;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class PublicNominationController extends Controller
@@ -59,6 +60,20 @@ class PublicNominationController extends Controller
         $rules['nominee_social_linkedin'] ??= ['nullable', 'url:http,https', 'max:255'];
 
         $validated = $request->validate($rules, [], $attributes);
+
+        $nomineeName = (string) ($validated['nominee_name'] ?? 'Nominee');
+        $nomineeCity = (string) ($validated['city_connection'] ?? 'All-India');
+        $nominatorEmail = strtolower(trim((string) ($validated['email'] ?? '')));
+
+        $recentDuplicate = Nomination::where('nominee_name', $nomineeName)
+            ->where('nominator_email', $nominatorEmail)
+            ->where('nominee_city', $nomineeCity)
+            ->where('created_at', '>=', now()->subSeconds(60))
+            ->exists();
+
+        if ($recentDuplicate) {
+            return back()->with('success', 'Your nomination has already been received and recorded for editorial review.');
+        }
 
         $categoryValue = (string) ($validated['category'] ?? '');
         $cat = $categoryValue !== ''
@@ -138,57 +153,59 @@ class PublicNominationController extends Controller
 
         $fullDescription = !empty($narrativeParts) ? implode("\n\n", $narrativeParts) : 'Submitted via nomination form.';
 
-        $nomineeCity = (string) ($validated['city_connection'] ?? 'All-India');
-        $nominatorEmail = (string) ($validated['email'] ?? '');
         $nominatorName = (string) ($validated['nominator_name'] ?? 'Contributor');
 
-        Nomination::create([
-            'nominee_name' => (string) ($validated['nominee_name'] ?? 'Nominee'),
-            'nominee_city' => $nomineeCity,
-            'nominee_profession' => (string) ($validated['profession'] ?? ($categoryValue ?: 'Editorial Nominee')),
-            'nominee_category_id' => $cat?->id,
-            'nominee_description' => $fullDescription,
-            'nominee_website' => $validated['profile_link'] ?? null,
-            'nominee_social_instagram' => $validated['nominee_social_instagram'] ?? null,
-            'nominee_social_linkedin' => $validated['nominee_social_linkedin'] ?? null,
-            'nominee_image_path' => $imagePath,
-            'nominator_name' => $nominatorName,
-            'nominator_email' => $nominatorEmail,
-            'nominator_phone' => (string) ($validated['phone'] ?? ''),
-            'relationship_to_nominee' => $validated['relationship_to_nominee'] ?? null,
-            'custom_answers' => !empty($customAnswers) ? $customAnswers : null,
-            'status' => 'pending',
-            'consent_accuracy' => $request->boolean('confirm_accurate', true),
-            'consent_sharing' => $request->boolean('confirm_permission', true),
-            'consent_editorial' => $request->boolean('confirm_editorial', true),
-            'consent_no_payment' => true,
-            'consent_terms' => $request->boolean('confirm_privacy', true),
-            'submitted_at' => now(),
-        ]);
+        DB::transaction(function () use (
+            $nomineeName, $nomineeCity, $validated, $categoryValue, $cat, $fullDescription,
+            $imagePath, $nominatorName, $nominatorEmail, $customAnswers, $request
+        ): void {
+            Nomination::create([
+                'nominee_name' => $nomineeName,
+                'nominee_city' => $nomineeCity,
+                'nominee_profession' => (string) ($validated['profession'] ?? ($categoryValue ?: 'Editorial Nominee')),
+                'nominee_category_id' => $cat?->id,
+                'nominee_description' => $fullDescription,
+                'nominee_website' => $validated['profile_link'] ?? null,
+                'nominee_social_instagram' => $validated['nominee_social_instagram'] ?? null,
+                'nominee_social_linkedin' => $validated['nominee_social_linkedin'] ?? null,
+                'nominee_image_path' => $imagePath,
+                'nominator_name' => $nominatorName,
+                'nominator_email' => $nominatorEmail,
+                'nominator_phone' => (string) ($validated['phone'] ?? ''),
+                'relationship_to_nominee' => $validated['relationship_to_nominee'] ?? null,
+                'custom_answers' => !empty($customAnswers) ? $customAnswers : null,
+                'status' => 'pending',
+                'consent_accuracy' => $request->boolean('confirm_accurate', true),
+                'consent_sharing' => $request->boolean('confirm_permission', true),
+                'consent_editorial' => $request->boolean('confirm_editorial', true),
+                'consent_no_payment' => true,
+                'consent_terms' => $request->boolean('confirm_privacy', true),
+                'submitted_at' => now(),
+            ]);
 
-        if ($request->boolean('opt_newsletter') && $nominatorEmail !== '') {
-            $subscriberEmail = strtolower(trim($nominatorEmail));
-            $city = City::where('is_active', true)
-                ->where(function ($q) use ($nomineeCity): void {
-                    $q->where('slug', Str::slug($nomineeCity))
-                        ->orWhere('name', $nomineeCity);
-                })
-                ->first();
-            $existing = Subscriber::where('email', $subscriberEmail)->first();
+            if ($request->boolean('opt_newsletter') && $nominatorEmail !== '') {
+                $city = City::where('is_active', true)
+                    ->where(function ($q) use ($nomineeCity): void {
+                        $q->where('slug', Str::slug($nomineeCity))
+                            ->orWhere('name', $nomineeCity);
+                    })
+                    ->first();
+                $existing = Subscriber::where('email', $nominatorEmail)->first();
 
-            Subscriber::updateOrCreate(
-                ['email' => $subscriberEmail],
-                [
-                    'city_id' => $city?->id ?? $existing?->city_id,
-                    'name' => $existing ? $existing->name : $nominatorName,
-                    'source' => $existing ? $existing->source : 'nominate',
-                    'is_active' => true,
-                    'unsubscribe_token' => $existing?->unsubscribe_token ?: Str::random(48),
-                    'subscribed_at' => now(),
-                    'unsubscribed_at' => null,
-                ]
-            );
-        }
+                Subscriber::updateOrCreate(
+                    ['email' => $nominatorEmail],
+                    [
+                        'city_id' => $city?->id ?? $existing?->city_id,
+                        'name' => $existing ? $existing->name : $nominatorName,
+                        'source' => $existing ? $existing->source : 'nominate',
+                        'is_active' => true,
+                        'unsubscribe_token' => $existing?->unsubscribe_token ?: Str::random(48),
+                        'subscribed_at' => now(),
+                        'unsubscribed_at' => null,
+                    ]
+                );
+            }
+        });
 
         return back()->with('success', 'Thank you. Your nomination has been submitted and recorded for editorial review.');
     }

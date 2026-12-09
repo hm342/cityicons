@@ -170,7 +170,7 @@
       </div>
     @endif
 
-    <form action="{{ route('admin.login.submit') }}" method="POST">
+    <form action="{{ route('admin.login.submit') }}" method="POST" onsubmit="if (this.dataset.submitting === 'true') return false; this.dataset.submitting = 'true'; const b = this.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.innerText = 'Signing in...'; }">
       @csrf
 
       <div class="form-group">

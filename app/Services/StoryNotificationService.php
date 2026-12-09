@@ -25,7 +25,17 @@ class StoryNotificationService
             return 0;
         }
 
-        $article->loadMissing(['city', 'category']);
+        // Atomically claim notification before dispatching so concurrent publish requests cannot double-email
+        $claimed = Article::whereKey($article->id)
+            ->where('status', 'published')
+            ->whereNull('notified_at')
+            ->update(['notified_at' => now()]);
+
+        if ($claimed === 0) {
+            return 0;
+        }
+
+        $article->refresh()->loadMissing(['city', 'category']);
 
         $sentCount = 0;
 
@@ -56,8 +66,6 @@ class StoryNotificationService
                     }
                 }
             });
-
-        $article->forceFill(['notified_at' => now()])->saveQuietly();
 
         return $sentCount;
     }

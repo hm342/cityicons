@@ -11,6 +11,7 @@ use App\Support\HtmlSanitizer;
 use App\Support\SlugGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PersonController extends Controller
 {
@@ -151,12 +152,14 @@ class PersonController extends Controller
         unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
         $validated['factsheet'] = $this->extractFactsheet($request);
 
-        $person = Person::create($validated);
-        $person->categories()->sync($categoryIds);
+        DB::transaction(function () use ($validated, $categoryIds, $request): void {
+            $person = Person::create($validated);
+            $person->categories()->sync($categoryIds);
 
-        if ($request->filled('tags')) {
-            $person->tags()->sync($request->tags);
-        }
+            if ($request->filled('tags')) {
+                $person->tags()->sync($request->tags);
+            }
+        });
 
         return redirect()->route('admin.people.index')->with('success', 'Profile created successfully.');
     }
@@ -273,12 +276,14 @@ class PersonController extends Controller
             $validated['factsheet'] = $this->extractFactsheet($request);
         }
 
-        $person->update($validated);
-        $person->categories()->sync($categoryIds);
+        DB::transaction(function () use ($person, $validated, $categoryIds, $request): void {
+            $person->update($validated);
+            $person->categories()->sync($categoryIds);
 
-        if ($request->has('tags') || $request->boolean('tags_present')) {
-            $person->tags()->sync($request->input('tags', []));
-        }
+            if ($request->has('tags') || $request->boolean('tags_present')) {
+                $person->tags()->sync($request->input('tags', []));
+            }
+        });
 
         return redirect()->route('admin.people.index')->with('success', 'Profile updated successfully.');
     }

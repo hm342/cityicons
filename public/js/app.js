@@ -696,19 +696,43 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = e.target;
     if (!(form instanceof HTMLFormElement)) return;
     const confirmMsg = form.dataset.confirm;
-    if (!confirmMsg || form.dataset.confirmed === 'true') return;
+    if (confirmMsg && form.dataset.confirmed !== 'true') {
+      e.preventDefault();
+      const accepted = await window.ciConfirm(confirmMsg, {
+        title: form.dataset.confirmTitle || 'Confirm Action',
+        confirmText: form.dataset.confirmBtn || 'Continue',
+        variant: form.dataset.confirmVariant || 'danger',
+      });
 
-    e.preventDefault();
-    const accepted = await window.ciConfirm(confirmMsg, {
-      title: form.dataset.confirmTitle || 'Confirm Action',
-      confirmText: form.dataset.confirmBtn || 'Continue',
-      variant: form.dataset.confirmVariant || 'danger',
-    });
-
-    if (accepted) {
-      form.dataset.confirmed = 'true';
-      form.submit();
+      if (accepted) {
+        form.dataset.confirmed = 'true';
+        form.submit();
+      }
+      return;
     }
+
+    const method = (form.getAttribute('method') || 'GET').toUpperCase();
+    if (method === 'POST' && form.id !== 'ci-subscribe-form') {
+      if (form.dataset.submitting === 'true') {
+        e.preventDefault();
+        return;
+      }
+      form.dataset.submitting = 'true';
+      form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((btn) => {
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+      });
+    }
+  });
+
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[data-submitting="true"]').forEach((form) => {
+      delete form.dataset.submitting;
+      form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((btn) => {
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+      });
+    });
   });
 
   const flashBridge = document.getElementById('ci-flash-bridge');

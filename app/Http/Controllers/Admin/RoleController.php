@@ -11,6 +11,7 @@ use App\Support\SlugGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class RoleController extends Controller
@@ -85,17 +86,21 @@ class RoleController extends Controller
                 ->withInput();
         }
 
-        $role = Role::create([
-            'name' => $validated['name'],
-            'slug' => SlugGenerator::unique(Role::class, $validated['name']),
-            'description' => $validated['description'] ?? null,
-            'is_system' => false,
-            'is_super_admin' => false,
-            'permissions' => $permissions,
-            'all_cities' => $allCities,
-        ]);
+        $role = DB::transaction(function () use ($validated, $permissions, $allCities, $cityIds): Role {
+            $created = Role::create([
+                'name' => $validated['name'],
+                'slug' => SlugGenerator::unique(Role::class, $validated['name']),
+                'description' => $validated['description'] ?? null,
+                'is_system' => false,
+                'is_super_admin' => false,
+                'permissions' => $permissions,
+                'all_cities' => $allCities,
+            ]);
 
-        $role->cities()->sync($cityIds);
+            $created->cities()->sync($cityIds);
+
+            return $created;
+        });
 
         return redirect()->route('admin.roles.index')
             ->with('success', "Role \"{$role->name}\" created with custom permissions and city scope.");
@@ -181,14 +186,16 @@ class RoleController extends Controller
                 ->withInput();
         }
 
-        $role->update([
-            'name' => $validated['name'],
-            'description' => $validated['description'] ?? null,
-            'permissions' => $permissions,
-            'all_cities' => $allCities,
-        ]);
+        DB::transaction(function () use ($role, $validated, $permissions, $allCities, $cityIds): void {
+            $role->update([
+                'name' => $validated['name'],
+                'description' => $validated['description'] ?? null,
+                'permissions' => $permissions,
+                'all_cities' => $allCities,
+            ]);
 
-        $role->cities()->sync($cityIds);
+            $role->cities()->sync($cityIds);
+        });
 
         return redirect()->route('admin.roles.index')
             ->with('success', "Role \"{$role->name}\" updated successfully.");

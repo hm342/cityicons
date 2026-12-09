@@ -13,6 +13,7 @@ use App\Support\HtmlSanitizer;
 use App\Support\SlugGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ArticleController extends Controller
 {
@@ -165,12 +166,16 @@ class ArticleController extends Controller
 
         unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['tags'], $validated['category_ids']);
 
-        $article = Article::create($validated);
-        $article->categories()->sync($categoryIds);
+        $article = DB::transaction(function () use ($validated, $categoryIds, $request): Article {
+            $created = Article::create($validated);
+            $created->categories()->sync($categoryIds);
 
-        if ($request->filled('tags')) {
-            $article->tags()->sync($request->tags);
-        }
+            if ($request->filled('tags')) {
+                $created->tags()->sync($request->tags);
+            }
+
+            return $created;
+        });
 
         $skipNotify = !$canPublish || !$request->boolean('notify_subscribers');
         $notified = $this->notificationService->notifyForArticle($article, $skipNotify);
@@ -310,12 +315,14 @@ class ArticleController extends Controller
 
         unset($validated['cover_image_file'], $validated['pdf_file'], $validated['author_avatar_file'], $validated['gallery_images_files'], $validated['remove_gallery_images'], $validated['tags'], $validated['category_ids']);
 
-        $article->update($validated);
-        $article->categories()->sync($categoryIds);
+        DB::transaction(function () use ($article, $validated, $categoryIds, $request): void {
+            $article->update($validated);
+            $article->categories()->sync($categoryIds);
 
-        if ($request->has('tags') || $request->boolean('tags_present')) {
-            $article->tags()->sync($request->input('tags', []));
-        }
+            if ($request->has('tags') || $request->boolean('tags_present')) {
+                $article->tags()->sync($request->input('tags', []));
+            }
+        });
 
         $skipNotify = !$canPublish || !$request->boolean('notify_subscribers');
         $notified = $this->notificationService->notifyForArticle($article->fresh(), $skipNotify);

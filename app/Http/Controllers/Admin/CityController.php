@@ -14,6 +14,7 @@ use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CityController extends Controller
@@ -151,23 +152,25 @@ class CityController extends Controller
         $this->ensureAllCitiesAccess();
         $city = City::findOrFail($id);
 
-        // Keep each city completely isolated: trash city-owned articles & people so deleted city content does not bleed into National feeds
-        Article::where('city_id', $city->id)->delete();
-        Person::where('city_id', $city->id)->delete();
-        Brand::where('city_id', $city->id)->delete();
-        MagazineEdition::where('city_id', $city->id)->delete();
-        Category::where('city_id', $city->id)->delete();
-        Tag::where('city_id', $city->id)->delete();
+        DB::transaction(function () use ($city): void {
+            // Keep each city completely isolated: trash city-owned articles & people so deleted city content does not bleed into National feeds
+            Article::where('city_id', $city->id)->delete();
+            Person::where('city_id', $city->id)->delete();
+            Brand::where('city_id', $city->id)->delete();
+            MagazineEdition::where('city_id', $city->id)->delete();
+            Category::where('city_id', $city->id)->delete();
+            Tag::where('city_id', $city->id)->delete();
 
-        $city->roles()->detach();
-        $city->users()->detach();
+            $city->roles()->detach();
+            $city->users()->detach();
+            $city->delete();
+        });
 
         if (session('admin_city_id') == $city->id) {
             session()->forget('admin_city_id');
         }
 
         $cityName = $city->name;
-        $city->delete();
 
         $this->clearCityCaches();
 

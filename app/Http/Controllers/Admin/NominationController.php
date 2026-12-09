@@ -12,6 +12,7 @@ use App\Support\HtmlSanitizer;
 use App\Support\SlugGenerator;
 use App\Support\UploadedFileCleaner;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -195,46 +196,59 @@ class NominationController extends Controller
 
     public function convertToPerson(Request $request, $id)
     {
-        $nomination = Nomination::findOrFail($id);
-        $this->authorizeNominationCity($nomination);
+        $request->validate([
+            'type' => ['nullable', 'in:icon,rising,voice'],
+        ]);
+        $personType = (string) $request->input('type', 'icon');
 
-        if ($nomination->converted_to_person_id) {
+        $person = DB::transaction(function () use ($id, $personType): ?Person {
+            $nomination = Nomination::whereKey($id)->lockForUpdate()->firstOrFail();
+            $this->authorizeNominationCity($nomination);
+
+            if ($nomination->converted_to_person_id) {
+                return null;
+            }
+
+            $escapedCityName = addcslashes((string) $nomination->nominee_city, '\\%_');
+            $city = City::where('name', 'like', '%' . $escapedCityName . '%')
+                ->orWhere('slug', Str::slug((string) $nomination->nominee_city))
+                ->first();
+
+            $resolvedCityId = $this->resolveSubmittedCityId($city?->id);
+            $slug = SlugGenerator::unique(Person::class, $nomination->nominee_name);
+            $portraitPath = $this->copyNominationImageToPublicPersonStorage($nomination->nominee_image_path);
+
+            $created = Person::create([
+                'name' => $nomination->nominee_name,
+                'slug' => $slug,
+                'type' => $personType,
+                'tagline' => $nomination->nominee_profession,
+                'profession' => $nomination->nominee_profession,
+                'bio' => '<p>' . e($nomination->nominee_description) . '</p>',
+                'city_id' => $resolvedCityId,
+                'category_id' => $nomination->nominee_category_id,
+                'portrait_image' => $portraitPath,
+                'cover_image' => $portraitPath,
+                'social_instagram' => $nomination->nominee_social_instagram,
+                'social_linkedin' => HtmlSanitizer::safeUrl($nomination->nominee_social_linkedin),
+                'website' => HtmlSanitizer::safeUrl($nomination->nominee_website),
+                'status' => 'draft',
+                'year' => date('Y'),
+                'month' => date('n'),
+            ]);
+
+            $nomination->update([
+                'status' => 'converted',
+                'converted_to_person_id' => $created->id,
+                'admin_notes' => ($nomination->admin_notes ? $nomination->admin_notes . "\n" : '') . 'Converted to profile on ' . now()->toFormattedDateString(),
+            ]);
+
+            return $created;
+        });
+
+        if (!$person) {
             return back()->with('info', 'This nomination has already been converted to a profile.');
         }
-
-        $escapedCityName = addcslashes((string) $nomination->nominee_city, '%_');
-        $city = City::where('name', 'like', '%' . $escapedCityName . '%')
-            ->orWhere('slug', Str::slug((string) $nomination->nominee_city))
-            ->first();
-
-        $resolvedCityId = $this->resolveSubmittedCityId($city?->id);
-        $slug = SlugGenerator::unique(Person::class, $nomination->nominee_name);
-        $portraitPath = $this->copyNominationImageToPublicPersonStorage($nomination->nominee_image_path);
-
-        $person = Person::create([
-            'name' => $nomination->nominee_name,
-            'slug' => $slug,
-            'type' => $request->input('type', 'icon'),
-            'tagline' => $nomination->nominee_profession,
-            'profession' => $nomination->nominee_profession,
-            'bio' => '<p>' . e($nomination->nominee_description) . '</p>',
-            'city_id' => $resolvedCityId,
-            'category_id' => $nomination->nominee_category_id,
-            'portrait_image' => $portraitPath,
-            'cover_image' => $portraitPath,
-            'social_instagram' => $nomination->nominee_social_instagram,
-            'social_linkedin' => HtmlSanitizer::safeUrl($nomination->nominee_social_linkedin),
-            'website' => HtmlSanitizer::safeUrl($nomination->nominee_website),
-            'status' => 'draft',
-            'year' => date('Y'),
-            'month' => date('n'),
-        ]);
-
-        $nomination->update([
-            'status' => 'converted',
-            'converted_to_person_id' => $person->id,
-            'admin_notes' => ($nomination->admin_notes ? $nomination->admin_notes . "\n" : '') . 'Converted to profile on ' . now()->toFormattedDateString(),
-        ]);
 
         return redirect()->route('admin.people.edit', $person->id)
             ->with('success', 'Nomination converted to profile draft! You can now refine the bio and publish.');

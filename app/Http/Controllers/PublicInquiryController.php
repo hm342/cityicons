@@ -72,36 +72,49 @@ class PublicInquiryController extends Controller
 
         $email = strtolower(trim($validated['email']));
 
-        Inquiry::create([
-            'type' => 'advertise',
-            'city_id' => $validated['city_id'] ?? null,
-            'first_name' => $validated['first_name'],
-            'last_name' => $validated['last_name'],
-            'email' => $email,
-            'company' => $validated['company'],
-            'job_title' => $validated['job_title'],
-            'country_or_city' => $validated['country_or_city'],
-            'topic' => $validated['topic'],
-            'message' => $validated['message'],
-            'opt_in_updates' => $optIn,
-            'status' => 'new',
-        ]);
+        $recentDuplicate = Inquiry::where('type', 'advertise')
+            ->where('email', $email)
+            ->where('topic', $validated['topic'])
+            ->where('message', $validated['message'])
+            ->where('created_at', '>=', now()->subSeconds(60))
+            ->exists();
 
-        if ($optIn) {
-            $existing = Subscriber::where('email', $email)->first();
-            Subscriber::updateOrCreate(
-                ['email' => $email],
-                [
-                    'city_id' => $validated['city_id'] ?? $existing?->city_id,
-                    'name' => $existing ? $existing->name : trim($validated['first_name'] . ' ' . $validated['last_name']),
-                    'source' => $existing ? $existing->source : 'advertise',
-                    'is_active' => true,
-                    'unsubscribe_token' => $existing?->unsubscribe_token ?: Str::random(48),
-                    'subscribed_at' => now(),
-                    'unsubscribed_at' => null,
-                ]
-            );
+        if ($recentDuplicate) {
+            return back()->with('success', 'Your commercial inquiry has already been received by our Brand & Media Partnerships team.');
         }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $email, $optIn): void {
+            Inquiry::create([
+                'type' => 'advertise',
+                'city_id' => $validated['city_id'] ?? null,
+                'first_name' => $validated['first_name'],
+                'last_name' => $validated['last_name'],
+                'email' => $email,
+                'company' => $validated['company'],
+                'job_title' => $validated['job_title'],
+                'country_or_city' => $validated['country_or_city'],
+                'topic' => $validated['topic'],
+                'message' => $validated['message'],
+                'opt_in_updates' => $optIn,
+                'status' => 'new',
+            ]);
+
+            if ($optIn) {
+                $existing = Subscriber::where('email', $email)->first();
+                Subscriber::updateOrCreate(
+                    ['email' => $email],
+                    [
+                        'city_id' => $validated['city_id'] ?? $existing?->city_id,
+                        'name' => $existing ? $existing->name : trim($validated['first_name'] . ' ' . $validated['last_name']),
+                        'source' => $existing ? $existing->source : 'advertise',
+                        'is_active' => true,
+                        'unsubscribe_token' => $existing?->unsubscribe_token ?: Str::random(48),
+                        'subscribed_at' => now(),
+                        'unsubscribed_at' => null,
+                    ]
+                );
+            }
+        });
 
         return back()->with('success', 'Thank you. Your commercial inquiry has been received by our Brand & Media Partnerships team.');
     }
@@ -118,12 +131,25 @@ class PublicInquiryController extends Controller
             'message' => ['required', 'string', 'max:4000'],
         ]);
 
+        $contactEmail = strtolower(trim($validated['email']));
+
+        $recentDuplicate = Inquiry::where('type', 'contact')
+            ->where('email', $contactEmail)
+            ->where('topic', $validated['topic'])
+            ->where('message', $validated['message'])
+            ->where('created_at', '>=', now()->subSeconds(60))
+            ->exists();
+
+        if ($recentDuplicate) {
+            return back()->with('success', 'Your message has already been received by CityIcons.');
+        }
+
         Inquiry::create([
             'type' => 'contact',
             'city_id' => $validated['city_id'] ?? null,
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'] ?? null,
-            'email' => strtolower(trim($validated['email'])),
+            'email' => $contactEmail,
             'company' => $validated['company'] ?? null,
             'topic' => $validated['topic'],
             'message' => $validated['message'],

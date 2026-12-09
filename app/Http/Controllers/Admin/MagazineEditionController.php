@@ -63,24 +63,26 @@ class MagazineEditionController extends Controller
         ]);
 
         $validated['city_id'] = $cityId;
-        $validated['issue_number'] = !empty($validated['issue_number'])
-            ? (int) $validated['issue_number']
-            : ((int) (MagazineEdition::when($cityId, fn ($q) => $q->where('city_id', $cityId))->max('issue_number') ?? 0) + 1);
-
-        if (empty($validated['title'])) {
-            $pdfTitle = $request->hasFile('pdf_file')
-                ? trim(str_replace(['-', '_'], ' ', pathinfo($request->file('pdf_file')->getClientOriginalName(), PATHINFO_FILENAME)))
-                : '';
-            $validated['title'] = $pdfTitle !== ''
-                ? Str::limit(Str::title($pdfTitle), 120, '')
-                : 'Issue ' . str_pad((string) $validated['issue_number'], 2, '0', STR_PAD_LEFT);
-        }
-
         $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
 
         $this->processMedia($request, $validated);
 
-        MagazineEdition::create($validated);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request, $cityId): void {
+            $validated['issue_number'] = !empty($validated['issue_number'])
+                ? (int) $validated['issue_number']
+                : ((int) (MagazineEdition::when($cityId, fn ($q) => $q->where('city_id', $cityId))->max('issue_number') ?? 0) + 1);
+
+            if (empty($validated['title'])) {
+                $pdfTitle = $request->hasFile('pdf_file')
+                    ? trim(str_replace(['-', '_'], ' ', pathinfo($request->file('pdf_file')->getClientOriginalName(), PATHINFO_FILENAME)))
+                    : '';
+                $validated['title'] = $pdfTitle !== ''
+                    ? Str::limit(Str::title($pdfTitle), 120, '')
+                    : 'Issue ' . str_pad((string) $validated['issue_number'], 2, '0', STR_PAD_LEFT);
+            }
+
+            MagazineEdition::create($validated);
+        });
 
         return redirect()->route('admin.magazine-editions.index')->with('success', 'Magazine edition published and ready as interactive book.');
     }

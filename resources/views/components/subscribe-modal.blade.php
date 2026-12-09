@@ -26,6 +26,7 @@
       <input type="hidden" name="source" id="ci-subscribe-source" value="footer">
 
       <div class="ci-subscribe-input-row">
+        <label for="ci-subscribe-email" class="sr-only">Email address</label>
         <input
           type="email"
           name="email"

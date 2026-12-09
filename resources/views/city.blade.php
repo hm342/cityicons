@@ -163,16 +163,16 @@
         @endforelse
 
         @if($slideCount > 1)
-          <div class="rm-hero-arrow prev" id="rm-edge-prev" role="button" tabindex="0" aria-label="Previous Slide">
-            <i class="fas fa-chevron-left"></i>
-          </div>
-          <div class="rm-hero-arrow next" id="rm-edge-next" role="button" tabindex="0" aria-label="Next Slide">
-            <i class="fas fa-chevron-right"></i>
-          </div>
+          <button type="button" class="rm-hero-arrow prev" id="rm-edge-prev" aria-label="Previous Slide">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="rm-hero-arrow next" id="rm-edge-next" aria-label="Next Slide">
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+          </button>
 
           <div class="rm-hero-dots">
             @foreach($heroSlides as $idx => $s)
-              <span class="rm-hero-dot {{ $idx === 0 ? 'active is-active' : '' }}" role="button" tabindex="0" aria-label="Slide {{ $idx + 1 }}"></span>
+              <button type="button" class="rm-hero-dot {{ $idx === 0 ? 'active is-active' : '' }}" aria-label="Slide {{ $idx + 1 }}" @if($idx === 0) aria-current="true" @endif></button>
             @endforeach
           </div>
         @endif

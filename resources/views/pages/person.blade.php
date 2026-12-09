@@ -155,7 +155,7 @@
               </div>
             @endif
             <div style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 100%); padding:20px 24px; color:#ffffff;">
-              <div style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--vogue-red);">
+              <div style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--vogue-red-text, #ff7b82);">
                 Documented Record · {{ $cName }} Icons
               </div>
               <div style="font-family:var(--font-sans); font-size:1.15rem; font-weight:700; margin-top:4px;">
@@ -330,7 +330,7 @@
                       <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" style="width:100%; height:100%; object-fit:cover;">
                     </div>
                     <div>
-                      <span style="font-size:0.625rem; font-weight:700; color:var(--vogue-red); text-transform:uppercase; letter-spacing:1px;">
+                      <span style="font-size:0.625rem; font-weight:700; color:var(--vogue-red-text, #ff7b82); text-transform:uppercase; letter-spacing:1px;">
                         {{ $art->category ? $art->category->name : 'Story' }}
                       </span>
                       <h4 style="font-family:var(--font-sans); font-size:0.95rem; font-weight:600; line-height:1.25; margin:2px 0 0; color:#fff;">

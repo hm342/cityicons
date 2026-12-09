@@ -243,7 +243,7 @@
         @else
           <div class="admin-city-switcher-wrap">
             <i class="fa-solid fa-location-dot" style="color:var(--primary); font-size:12px;"></i>
-            <select id="admin-city-switcher" aria-label="Workspace City Switcher" onchange="if(window.switchAdminCity) { window.switchAdminCity(this.value); } else { window.location.href=this.value; }" style="padding:6px 12px; border-radius:20px; font-weight:600; font-size:12px; border:1px solid {{ $activeAdminCity ? 'var(--primary)' : 'var(--border-color)' }}; background:{{ $activeAdminCity ? 'var(--primary-light)' : '#ffffff' }}; color:{{ $activeAdminCity ? 'var(--primary-dark)' : 'var(--text-dark)' }}; cursor:pointer; outline:none; transition:all 0.2s;">
+            <select id="admin-city-switcher" aria-label="Workspace City Switcher" onchange="if(window.switchAdminCity) { window.switchAdminCity(this.value); } else { window.location.href=this.value; }" style="padding:6px 12px; border-radius:20px; font-weight:600; font-size:12px; border:1px solid {{ $activeAdminCity ? 'var(--primary)' : 'var(--border-color)' }}; background:{{ $activeAdminCity ? 'var(--primary-light)' : '#ffffff' }}; color:{{ $activeAdminCity ? 'var(--primary-dark)' : 'var(--text-dark)' }}; cursor:pointer; transition:all 0.2s;">
               @if($canAllCities)
                 <option value="{{ route('admin.switch-city', 'all') }}" {{ !$activeAdminCity ? 'selected' : '' }}>
                   Main Site (All-India)

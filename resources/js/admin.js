@@ -224,6 +224,7 @@ function openCustomDialog(options = {}) {
     cancelBtn.style.display = mode === 'alert' ? 'none' : 'inline-flex';
     cancelBtn.textContent = options.cancelLabel || 'Cancel';
 
+    const previousFocusEl = document.activeElement;
     const close = (result) => {
       modal.classList.remove('is-open');
       modal.setAttribute('aria-hidden', 'true');
@@ -231,6 +232,9 @@ function openCustomDialog(options = {}) {
       confirmBtn.removeEventListener('click', onConfirm);
       modal.removeEventListener('click', onBackdrop);
       document.removeEventListener('keydown', onKey);
+      if (previousFocusEl && typeof previousFocusEl.focus === 'function') {
+        previousFocusEl.focus();
+      }
       resolve(result);
     };
 
@@ -240,7 +244,24 @@ function openCustomDialog(options = {}) {
       if (ev.target === modal) close(false);
     };
     const onKey = (ev) => {
-      if (ev.key === 'Escape') close(false);
+      if (ev.key === 'Escape') {
+        close(false);
+        return;
+      }
+      if (ev.key === 'Tab') {
+        const focusables = Array.from(modal.querySelectorAll('button:not([disabled])')).filter((el) => el.style.display !== 'none');
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (ev.shiftKey && document.activeElement === first) {
+            ev.preventDefault();
+            last.focus();
+          } else if (!ev.shiftKey && document.activeElement === last) {
+            ev.preventDefault();
+            first.focus();
+          }
+        }
+      }
     };
 
     cancelBtn.addEventListener('click', onCancel);

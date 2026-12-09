@@ -27,6 +27,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const subscribeFeedback = document.getElementById('ci-subscribe-feedback');
   const btnToggleNavCities = document.getElementById('btn-toggle-nav-cities');
   const navCitiesPanel = document.getElementById('ci-fs-cities-panel');
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+  let lastSubscribeTrigger = null;
+
+  function trapFocusInContainer(container, e) {
+    if (e.key !== 'Tab' || !container) return;
+    const focusables = Array.from(container.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => el.offsetParent !== null && !el.hasAttribute('hidden'));
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   function syncBodyScrollLock() {
     const drawerOpen = drawer?.classList.contains('open');
@@ -73,9 +93,9 @@ document.addEventListener('DOMContentLoaded', () => {
               e.preventDefault();
               closeDrawer(false);
               setTimeout(() => {
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                target.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
                 history.replaceState(null, '', parsed.hash);
-              }, 160);
+              }, prefersReducedMotion ? 0 : 160);
               return;
             }
           }
@@ -93,8 +113,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ── 1B. SIMPLE SUBSCRIBE BOX MODAL ────────────────────────────
-  function openSubscribeModal(source = 'footer') {
+  function openSubscribeModal(source = 'footer', triggerEl = null) {
     if (!subscribeModal) return;
+    lastSubscribeTrigger = triggerEl || document.activeElement;
     if (drawer?.classList.contains('open')) closeDrawer(false);
     if (searchModal?.classList.contains('open')) closeSearch(false);
     if (subscribeSource) subscribeSource.value = source;
@@ -105,26 +126,30 @@ document.addEventListener('DOMContentLoaded', () => {
     subscribeModal.classList.add('open');
     subscribeModal.setAttribute('aria-hidden', 'false');
     syncBodyScrollLock();
-    setTimeout(() => subscribeEmail?.focus(), 100);
+    setTimeout(() => subscribeEmail?.focus(), prefersReducedMotion ? 0 : 100);
   }
 
-  function closeSubscribeModal() {
+  function closeSubscribeModal(restoreFocus = true) {
     if (!subscribeModal || !subscribeModal.classList.contains('open')) return;
     subscribeModal.classList.remove('open');
     subscribeModal.setAttribute('aria-hidden', 'true');
     syncBodyScrollLock();
+    if (restoreFocus && lastSubscribeTrigger && typeof lastSubscribeTrigger.focus === 'function') {
+      lastSubscribeTrigger.focus();
+    }
+    lastSubscribeTrigger = null;
   }
 
   document.querySelectorAll('[data-open-subscribe]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      openSubscribeModal(btn.getAttribute('data-subscribe-source') || 'footer');
+      openSubscribeModal(btn.getAttribute('data-subscribe-source') || 'footer', btn);
     });
   });
 
-  btnCloseSubscribe?.addEventListener('click', closeSubscribeModal);
+  btnCloseSubscribe?.addEventListener('click', () => closeSubscribeModal(true));
   subscribeModal?.addEventListener('click', (e) => {
-    if (e.target === subscribeModal) closeSubscribeModal();
+    if (e.target === subscribeModal) closeSubscribeModal(true);
   });
 
   subscribeForm?.addEventListener('submit', async (e) => {
@@ -249,10 +274,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 220);
   });
 
-  // ── 3. GLOBAL KEYBOARD SHORTCUTS ──────────────────────────────
+  // ── 3. GLOBAL KEYBOARD SHORTCUTS & FOCUS TRAP ─────────────────
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      const publicAlert = document.getElementById('ci-public-alert-modal');
+      if (publicAlert?.classList.contains('is-open')) {
+        trapFocusInContainer(publicAlert, e);
+        return;
+      }
+      if (subscribeModal?.classList.contains('open')) {
+        trapFocusInContainer(subscribeModal, e);
+        return;
+      }
+      if (searchModal?.classList.contains('open')) {
+        trapFocusInContainer(searchModal, e);
+        return;
+      }
+      if (drawer?.classList.contains('open')) {
+        trapFocusInContainer(drawer, e);
+        return;
+      }
+    }
+
     if (e.key === 'Escape') {
-      if (subscribeModal?.classList.contains('open')) closeSubscribeModal();
+      if (subscribeModal?.classList.contains('open')) closeSubscribeModal(true);
       if (searchModal?.classList.contains('open')) closeSearch(true);
       if (drawer?.classList.contains('open')) closeDrawer(true);
     }
@@ -263,21 +308,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const track = document.getElementById(trackId);
     if (!track) return;
     document.getElementById(prevId)?.addEventListener('click', () => {
-      track.scrollBy({ left: -320, behavior: 'smooth' });
+      track.scrollBy({ left: -320, behavior: scrollBehavior });
     });
     document.getElementById(nextId)?.addEventListener('click', () => {
-      track.scrollBy({ left: 320, behavior: 'smooth' });
+      track.scrollBy({ left: 320, behavior: scrollBehavior });
     });
   }
   bindTrack('city-news-track', 'btn-strip-prev', 'btn-strip-next');
   document.querySelectorAll('[data-track-prev]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.getElementById(btn.getAttribute('data-track-prev'))?.scrollBy({ left: -320, behavior: 'smooth' });
+      document.getElementById(btn.getAttribute('data-track-prev'))?.scrollBy({ left: -320, behavior: scrollBehavior });
     });
   });
   document.querySelectorAll('[data-track-next]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.getElementById(btn.getAttribute('data-track-next'))?.scrollBy({ left: 320, behavior: 'smooth' });
+      document.getElementById(btn.getAttribute('data-track-next'))?.scrollBy({ left: 320, behavior: scrollBehavior });
     });
   });
 
@@ -292,17 +337,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const total = slides.length;
     let current = 0;
     let timer = null;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     function activateSlide(idx) {
       if (total === 0) return;
       slides[current]?.classList.remove('active', 'is-active');
       dots[current]?.classList.remove('active', 'is-active');
+      dots[current]?.removeAttribute('aria-current');
 
       current = (idx + total) % total;
 
       slides[current]?.classList.add('active', 'is-active');
       dots[current]?.classList.add('active', 'is-active');
+      dots[current]?.setAttribute('aria-current', 'true');
     }
 
     // Ensure Slide 0 is explicitly active on load
@@ -332,13 +378,6 @@ document.addEventListener('DOMContentLoaded', () => {
         activateSlide(current + 1);
         resetTimer();
       });
-      btnNext.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          activateSlide(current + 1);
-          resetTimer();
-        }
-      });
     }
 
     if (btnPrev) {
@@ -347,13 +386,6 @@ document.addEventListener('DOMContentLoaded', () => {
         activateSlide(current - 1);
         resetTimer();
       });
-      btnPrev.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          activateSlide(current - 1);
-          resetTimer();
-        }
-      });
     }
 
     dots.forEach((dot, idx) => {
@@ -361,13 +393,6 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         activateSlide(idx);
         resetTimer();
-      });
-      dot.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          activateSlide(idx);
-          resetTimer();
-        }
       });
     });
 
@@ -423,7 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
 
     btnBackToTop.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: scrollBehavior });
     });
   }
 
@@ -456,7 +481,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ── 9. REAL MOMENTS SCROLL PARALLAX & AMBIENT REVEAL ENGINE ───
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isDarkEditorial = document.body.classList.contains('rm-dark-theme');
 
   if (!prefersReducedMotion && isDarkEditorial) {
@@ -644,6 +668,7 @@ document.addEventListener('DOMContentLoaded', () => {
       iconWrap.innerHTML = `<i class="fas ${iconClass}"></i>`;
     }
 
+    const previousFocusEl = document.activeElement;
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     confirmBtn.focus();
@@ -656,6 +681,9 @@ document.addEventListener('DOMContentLoaded', () => {
         cancelBtn.removeEventListener('click', onCancel);
         modal.removeEventListener('click', onBackdrop);
         document.removeEventListener('keydown', onKeyDown);
+        if (previousFocusEl && typeof previousFocusEl.focus === 'function') {
+          previousFocusEl.focus();
+        }
         resolve(result);
       };
 

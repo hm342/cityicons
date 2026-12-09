@@ -29,6 +29,7 @@
   --vogue-muted:       #595959;   /* >= 6.5:1 on white/light surfaces */
   --vogue-border:      #e4e4e4;
   --vogue-red:         #c81620;   /* Editorial crimson, >= 5.2:1 with white text */
+  --vogue-red-text:    #c81620;   /* Accent ink on light surfaces */
   --vogue-bg-light:    #f7f6f3;
 
   /* Dark Chronicle Palette (Design 2: City Editions — Real Moments Matte Dark) */
@@ -402,9 +403,54 @@ button {
   transition: color 0.18s var(--ease-editorial), min-width 0.24s var(--ease-editorial), min-height 0.24s var(--ease-editorial);
 }
 
+body.rm-dark-theme {
+  --vogue-red-text: #ff7b82;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-to-content {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  z-index: 100001;
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  padding: 12px 18px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 4px;
+  transition: top 0.15s ease;
+}
+
+.skip-to-content:focus,
+.skip-to-content:focus-visible {
+  top: 16px;
+  outline: 3px solid #ff7b82;
+  outline-offset: 2px;
+}
+
+body.rm-dark-theme .cat-italic,
+body.rm-dark-theme .vogue-rubric--red,
+body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
+  color: var(--vogue-red-text);
+}
+
 .site-master-header.is-scrolled .btn-header-search {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   font-size: 0.96rem;
 }
 
@@ -583,8 +629,10 @@ button {
 }
 
 .strip-control-btn {
-  width: 36px;
-  height: 36px;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--vogue-black);
   display: inline-flex;
   align-items: center;
@@ -1801,8 +1849,8 @@ body.rm-dark-theme #main-content {
 
 .rm-header-overlay.is-sticky .rm-menu-btn,
 .rm-subpage-header.is-sticky .rm-menu-btn {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   font-size: 1rem;
 }
 
@@ -2133,25 +2181,38 @@ body.rm-dark-theme #main-content {
 
 .rm-hero-dots {
   position: absolute;
-  bottom: 48px;
-  right: 48px;
+  bottom: 34px;
+  right: 34px;
   display: flex;
-  gap: 8px;
+  gap: 0;
   z-index: 10;
 }
 
 .rm-hero-dot {
-  width: 8px;
-  height: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: background-color 0.18s var(--ease-editorial);
 }
 
-.rm-hero-dot.active,
-.rm-hero-dot.is-active {
+.rm-hero-dot::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  transition: background-color 0.18s var(--ease-editorial), transform 0.18s var(--ease-editorial);
+}
+
+.rm-hero-dot.active::before,
+.rm-hero-dot.is-active::before {
   background: #ffffff;
+  transform: scale(1.15);
 }
 
 /* City Tiles Layouts */
@@ -2363,11 +2424,21 @@ body.rm-dark-theme > section {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
   .rm-hero-bg,
   .tile-card-img,
   .rm-grid-card-img,
+  .hero-big-banner__img-wrap img,
+  .vogue-drawer,
+  .vogue-overlay,
+  .vogue-search-modal,
+  .ci-subscribe-modal,
+  .ci-book-modal,
   .ci-reveal {
     transition: none !important;
+    animation: none !important;
     transform: none !important;
     translate: none !important;
     opacity: 1 !important;
@@ -4483,8 +4554,8 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
 }
 
 .ci-book-modal__sound {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -4506,8 +4577,8 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
 }
 
 .ci-book-modal__close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -4871,7 +4942,8 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
     font-size: 0.6rem;
   }
   .btn-header-search {
-    min-width: 36px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .rm-header-row {
     gap: 6px;
@@ -4891,8 +4963,8 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
     height: 24px;
   }
   .rm-menu-btn {
-    min-width: 34px;
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .rm-header-btn-nominate {
     padding: 6px 10px;

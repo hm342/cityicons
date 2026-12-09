@@ -123,6 +123,7 @@
   <x-google-analytics />
 </head>
 <body class="{{ $darkTheme ? 'rm-dark-theme' : '' }}">
+  <a href="#main-content" class="skip-to-content">Skip to main content</a>
   <!-- Global Top Progress Bar -->
   <div id="site-progress-bar"></div>
 
@@ -137,7 +138,7 @@
   {{ $header ?? '' }}
 
   <!-- Main Content Slot -->
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     {{ $slot }}
   </main>
 

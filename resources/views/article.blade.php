@@ -86,12 +86,12 @@
           <a href="{{ url('/stories') }}" style="color:var(--text-dim);">Stories</a>
         @endif
         <span style="margin:0 8px;">/</span>
-        <span style="color:var(--vogue-red);">{{ Str::limit($article->title, 40) }}</span>
+        <span style="color:var(--vogue-red-text, #ff7b82);">{{ Str::limit($article->title, 40) }}</span>
       </nav>
 
       <!-- Header Meta -->
       <header style="border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:24px; margin-bottom:32px;">
-        <span class="cat-italic" style="color:var(--vogue-red); font-size:1.15rem; margin-bottom:6px;">
+        <span class="cat-italic" style="color:var(--vogue-red-text, #ff7b82); font-size:1.15rem; margin-bottom:6px;">
           {{ $article->category ? $article->category->name : 'Editorial Story' }}
         </span>
         <h1 style="font-family:var(--font-sans); font-size:clamp(2.2rem, 4.5vw, 3.6rem); font-weight:700; line-height:1.15; margin:10px 0 16px; color:#ffffff; letter-spacing:-0.5px;">
@@ -110,7 +110,7 @@
             <span>{{ $article->published_at ? $article->published_at->format('j F Y') : 'Recent' }}</span>
             @if($article->city)
               <span>·</span>
-              <span style="color:var(--vogue-red);">{{ $article->city->name }}</span>
+              <span style="color:var(--vogue-red-text, #ff7b82);">{{ $article->city->name }}</span>
             @endif
           </div>
           @if($article->pdf_path)

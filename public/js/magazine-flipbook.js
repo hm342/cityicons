@@ -15,6 +15,7 @@
   let fallbackAudioEl = null;
   let lastFlipSoundAt = 0;
   let lastWheelFlipAt = 0;
+  let lastModalTrigger = null;
   let soundEnabled = (() => {
     try {
       return window.localStorage.getItem('ci_mag_sound') !== '0';
@@ -111,8 +112,8 @@
   function syncSoundButtons() {
     document.querySelectorAll('[data-modal-sound]').forEach((btn) => {
       btn.classList.toggle('is-muted', !soundEnabled);
-      btn.setAttribute('aria-pressed', soundEnabled ? 'false' : 'true');
-      btn.setAttribute('aria-label', soundEnabled ? 'Mute page turn sound' : 'Unmute page turn sound');
+      btn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+      btn.setAttribute('aria-label', soundEnabled ? 'Page turn sound on (click to mute)' : 'Page turn sound off (click to unmute)');
       const icon = btn.querySelector('i');
       if (icon) {
         icon.className = soundEnabled ? 'fas fa-volume-high' : 'fas fa-volume-xmark';
@@ -319,9 +320,14 @@
     modal.classList.remove('is-open');
     document.body.style.overflow = '';
     cleanupActiveBook(modal);
+    if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+      lastModalTrigger.focus();
+    }
+    lastModalTrigger = null;
   }
 
   async function openBookInModal(triggerEl) {
+    lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : triggerEl;
     getAudioContext();
     preloadFlipAudio();
     const modal = document.getElementById('ciBookReaderModal');
@@ -368,7 +374,10 @@
 
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => modal.classList.add('is-open'));
+    requestAnimationFrame(() => {
+      modal.classList.add('is-open');
+      modal.querySelector('[data-book-modal-close]:not(.ci-book-modal__backdrop)')?.focus();
+    });
 
     try {
       await ensureFlipbookLibs();
@@ -624,6 +633,23 @@
     window.addEventListener('keydown', (e) => {
       const modal = document.getElementById('ciBookReaderModal');
       if (!modal || modal.hidden) return;
+      if (e.key === 'Tab') {
+        const focusables = Array.from(modal.querySelectorAll(
+          'a[href]:not([hidden]), button:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => el.offsetParent !== null);
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         closeModal();

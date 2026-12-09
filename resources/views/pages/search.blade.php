@@ -20,8 +20,9 @@
       <!-- Search Box -->
       <form method="GET" action="{{ url('/search') }}" style="max-width:760px; margin-bottom:48px;">
         <div style="display:flex; align-items:center; border-bottom:2px solid var(--vogue-black); padding-bottom:8px;">
-          <input type="text" name="q" value="{{ $term ?? '' }}" placeholder="Search people, stories or cities" autofocus
-                 style="width:100%; border:none; font-family:var(--font-didot); font-size:clamp(1.4rem, 2.5vw, 1.85rem); outline:none; background:transparent; color:var(--vogue-black);">
+          <label for="search-page-input" class="sr-only">Search people, stories or cities</label>
+          <input id="search-page-input" type="text" name="q" value="{{ $term ?? '' }}" placeholder="Search people, stories or cities" autofocus
+                 style="width:100%; border:none; font-family:var(--font-didot); font-size:clamp(1.4rem, 2.5vw, 1.85rem); background:transparent; color:var(--vogue-black);">
           <button type="submit" style="min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; font-size:1.25rem; color:var(--vogue-black);" aria-label="Search">
             <i class="fas fa-search"></i>
           </button>

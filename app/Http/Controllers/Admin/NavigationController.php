@@ -8,6 +8,7 @@ use App\Models\City;
 use App\Models\CustomPage;
 use App\Models\NavigationItem;
 use App\Models\Setting;
+use App\Services\AdminAuditLogger;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -139,8 +140,12 @@ class NavigationController extends Controller
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['open_in_new_tab'] = $request->boolean('open_in_new_tab', false);
 
-        NavigationItem::create($validated);
+        $navItem = NavigationItem::create($validated);
         $this->clearCache();
+        AdminAuditLogger::record('navigation.item_created', 'navigation_item', $navItem->id, null, [
+            'label' => $navItem->label,
+            'group' => $navItem->group,
+        ]);
 
         return back()->with('success', 'Navigation item added.');
     }
@@ -256,8 +261,14 @@ class NavigationController extends Controller
     {
         $this->ensureNationalAccess();
         $item = NavigationItem::findOrFail($id);
+        $label = $item->label;
+        $group = $item->group;
         $item->delete();
         $this->clearCache();
+        AdminAuditLogger::record('navigation.item_deleted', 'navigation_item', $id, null, [
+            'label' => $label,
+            'group' => $group,
+        ]);
 
         return back()->with('success', 'Navigation item deleted.');
     }
@@ -285,6 +296,9 @@ class NavigationController extends Controller
         NavigationItem::where('group', 'main')->delete();
 
         $this->clearCache();
+        AdminAuditLogger::record('navigation.menu_updated', 'navigation', null, null, [
+            'category_ids' => $checkedIds,
+        ]);
 
         return back()->with('success', 'Main menu categories updated.');
     }
@@ -322,6 +336,9 @@ class NavigationController extends Controller
         }
 
         $this->clearCache();
+        AdminAuditLogger::record('navigation.cities_box_updated', 'navigation', null, null, [
+            'city_nav_ids' => $selectedIds,
+        ]);
 
         return back()->with('success', 'Bottom Cities Box settings updated.');
     }

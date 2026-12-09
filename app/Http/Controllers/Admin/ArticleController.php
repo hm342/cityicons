@@ -8,6 +8,7 @@ use App\Models\Article;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\Tag;
+use App\Services\AdminAuditLogger;
 use App\Services\StoryNotificationService;
 use App\Support\HtmlSanitizer;
 use App\Support\SlugGenerator;
@@ -180,6 +181,12 @@ class ArticleController extends Controller
         $skipNotify = !$canPublish || !$request->boolean('notify_subscribers');
         $notified = $this->notificationService->notifyForArticle($article, $skipNotify);
 
+        AdminAuditLogger::record('article.created', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
+            'title' => $article->title,
+            'status' => $article->status,
+            'notified' => $notified,
+        ]);
+
         $msg = 'Article created successfully.';
         if ($notified > 0) {
             $msg .= " Notification sent to {$notified} subscriber(s).";
@@ -327,6 +334,11 @@ class ArticleController extends Controller
         $skipNotify = !$canPublish || !$request->boolean('notify_subscribers');
         $notified = $this->notificationService->notifyForArticle($article->fresh(), $skipNotify);
 
+        AdminAuditLogger::record('article.updated', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
+            'title' => $article->title,
+            'status' => $validated['status'],
+        ]);
+
         $msg = 'Article updated successfully.';
         if ($notified > 0) {
             $msg .= " Notification sent to {$notified} subscriber(s).";
@@ -340,6 +352,9 @@ class ArticleController extends Controller
         $article = Article::findOrFail($id);
         $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
         $article->delete();
+        AdminAuditLogger::record('article.trashed', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
+            'title' => $article->title,
+        ]);
 
         return redirect()->route('admin.articles.index')->with('success', 'Article moved to trash.');
     }
@@ -349,6 +364,9 @@ class ArticleController extends Controller
         $article = Article::onlyTrashed()->findOrFail($id);
         $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
         $article->restore();
+        AdminAuditLogger::record('article.restored', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
+            'title' => $article->title,
+        ]);
 
         return redirect()->route('admin.articles.index', ['trashed' => 1])->with('success', 'Article restored.');
     }
@@ -364,6 +382,9 @@ class ArticleController extends Controller
             $article->author_avatar,
             ...$gallery
         );
+        AdminAuditLogger::record('article.force_deleted', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
+            'title' => $article->title,
+        ]);
         $article->tags()->detach();
         $article->forceDelete();
 

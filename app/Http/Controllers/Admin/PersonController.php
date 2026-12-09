@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Person;
 use App\Models\Tag;
+use App\Services\AdminAuditLogger;
 use App\Support\HtmlSanitizer;
 use App\Support\SlugGenerator;
 use Illuminate\Http\Request;
@@ -293,6 +294,9 @@ class PersonController extends Controller
         $person = Person::findOrFail($id);
         $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
         $person->delete();
+        AdminAuditLogger::record('person.trashed', 'person', $person->id, $person->city_id ? (int) $person->city_id : null, [
+            'name' => $person->name,
+        ]);
 
         return redirect()->route('admin.people.index')->with('success', 'Profile moved to trash.');
     }
@@ -331,6 +335,9 @@ class PersonController extends Controller
         $person = Person::onlyTrashed()->findOrFail($id);
         $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
         $person->restore();
+        AdminAuditLogger::record('person.restored', 'person', $person->id, $person->city_id ? (int) $person->city_id : null, [
+            'name' => $person->name,
+        ]);
 
         return redirect()->route('admin.people.index', ['trashed' => 1])->with('success', 'Profile restored.');
     }
@@ -345,6 +352,9 @@ class PersonController extends Controller
             $person->cover_image,
             ...$gallery
         );
+        AdminAuditLogger::record('person.force_deleted', 'person', $person->id, $person->city_id ? (int) $person->city_id : null, [
+            'name' => $person->name,
+        ]);
         $person->tags()->detach();
         $person->forceDelete();
 

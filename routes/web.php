@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdBannerController;
 use App\Http\Controllers\Admin\ArticleController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -266,6 +267,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // Roles & Team Access Controls
         Route::middleware(['permission:roles.manage'])->group(function (): void {
             Route::resource('roles', RoleController::class)->except(['show'])->where(['role' => '[0-9]+']);
+        });
+        Route::middleware(['permission:roles.manage,users.manage'])->group(function (): void {
+            Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         });
         Route::middleware(['permission:users.manage'])->group(function (): void {
             Route::resource('users', UserController::class)->except(['show'])->where(['user' => '[0-9]+']);

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\City;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AdminAuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -97,8 +98,8 @@ class UserController extends Controller
             return back()->withErrors(['city_ids' => 'Choose at least one city for custom city scope.'])->withInput();
         }
 
-        DB::transaction(function () use ($validated, $role, $cityScope, $cityIds): void {
-            $user = User::create([
+        $user = DB::transaction(function () use ($validated, $role, $cityScope, $cityIds): User {
+            $created = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'role' => $role->slug,
@@ -107,8 +108,16 @@ class UserController extends Controller
                 'password' => Hash::make($validated['password']),
             ]);
 
-            $user->cities()->sync($role->is_super_admin ? [] : $cityIds);
+            $created->cities()->sync($role->is_super_admin ? [] : $cityIds);
+
+            return $created;
         });
+
+        AdminAuditLogger::record('user.created', 'user', $user->id, null, [
+            'email' => $user->email,
+            'role_slug' => $role->slug,
+            'city_scope' => $user->city_scope,
+        ]);
 
         return redirect()->route('admin.users.index')->with('success', 'Team user created successfully.');
     }
@@ -217,6 +226,12 @@ class UserController extends Controller
             }
         });
 
+        AdminAuditLogger::record('user.updated', 'user', $user->id, null, [
+            'email' => $user->email,
+            'role_slug' => $role->slug,
+            'privilege_or_password_changed' => $privilegeOrPasswordChanged,
+        ]);
+
         return redirect()->route('admin.users.index')->with('success', 'Team user updated.');
     }
 
@@ -240,6 +255,11 @@ class UserController extends Controller
         if ($user->isSuperAdmin() && $superAdminsCount <= 1) {
             return back()->with('error', 'Cannot delete the last remaining Super Admin account.');
         }
+
+        AdminAuditLogger::record('user.deleted', 'user', $user->id, null, [
+            'email' => $user->email,
+            'role' => $user->role,
+        ]);
 
         $user->cities()->detach();
         $user->delete();

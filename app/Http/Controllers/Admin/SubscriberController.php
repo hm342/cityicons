@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\Subscriber;
+use App\Services\AdminAuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -179,6 +180,8 @@ class SubscriberController extends Controller
             'unsubscribed_at' => $nextActive ? null : now(),
         ]);
 
+        AdminAuditLogger::record($nextActive ? 'subscriber.reactivated' : 'subscriber.unsubscribed', 'subscriber', $subscriber->id, $subscriber->city_id ? (int) $subscriber->city_id : null);
+
         return back()->with('success', $nextActive ? 'Subscriber reactivated.' : 'Subscriber unsubscribed.');
     }
 
@@ -186,7 +189,10 @@ class SubscriberController extends Controller
     {
         $sub = Subscriber::findOrFail($id);
         $this->authorizeCityAccess($sub->city_id ? (int) $sub->city_id : null);
+        $cityId = $sub->city_id ? (int) $sub->city_id : null;
         $sub->delete();
+
+        AdminAuditLogger::record('subscriber.deleted', 'subscriber', $id, $cityId);
 
         return back()->with('success', 'Subscriber removed.');
     }

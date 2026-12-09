@@ -11,6 +11,7 @@ use App\Models\City;
 use App\Models\MagazineEdition;
 use App\Models\Person;
 use App\Models\Tag;
+use App\Services\AdminAuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -170,9 +171,15 @@ class CityController extends Controller
             session()->forget('admin_city_id');
         }
 
+        $cityId = $city->id;
         $cityName = $city->name;
+        $citySlug = $city->slug;
 
         $this->clearCityCaches();
+        AdminAuditLogger::record('city.deleted', 'city', $cityId, $cityId, [
+            'name' => $cityName,
+            'slug' => $citySlug,
+        ]);
 
         return redirect()->route('admin.cities.index')
             ->with('success', "City edition \"{$cityName}\" and its isolated city workspace were removed cleanly.");

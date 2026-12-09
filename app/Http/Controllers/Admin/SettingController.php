@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\City;
 use App\Models\PageSection;
 use App\Models\Setting;
+use App\Services\AdminAuditLogger;
 use App\Support\HtmlSanitizer;
 use App\Support\PageSections;
 use Illuminate\Http\RedirectResponse;
@@ -243,6 +244,11 @@ class SettingController extends Controller
         Cache::forget('active_cities_nav');
         Cache::forget('national_sections');
         Cache::forget('sitemap_xml');
+
+        AdminAuditLogger::record('settings.updated', 'setting', 'global', null, [
+            'landing_sections_submitted' => $request->has('landing_sections_submitted'),
+            'home_cities_submitted' => $request->has('home_cities_submitted'),
+        ]);
 
         return back()->with('success', 'Site settings, landing sections, and homepage city controls updated.');
     }

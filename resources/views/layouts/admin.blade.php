@@ -201,6 +201,12 @@
               <span>Team &amp; Users</span>
             </a>
           @endif
+          @if($currentUser->hasPermission('roles.manage') || $currentUser->hasPermission('users.manage'))
+            <a href="{{ route('admin.audit-logs.index') }}" class="nav-item {{ request()->routeIs('admin.audit-logs.*') ? 'active' : '' }}">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <span>Audit Log</span>
+            </a>
+          @endif
         @endif
       @endif
 

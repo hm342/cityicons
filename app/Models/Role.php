@@ -2,16 +2,49 @@
 
 namespace App\Models;
 
+use App\Services\AdminAuditLogger;
 use App\Support\AdminPermissions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 
 class Role extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::created(function (Role $role): void {
+            if (Auth::check() && Auth::user()?->canAccessAdmin()) {
+                AdminAuditLogger::record('role.created', 'role', $role->id, null, [
+                    'slug' => $role->slug,
+                    'all_cities' => (bool) $role->all_cities,
+                    'permissions_count' => count((array) ($role->permissions ?? [])),
+                ]);
+            }
+        });
+
+        static::updated(function (Role $role): void {
+            if (Auth::check() && Auth::user()?->canAccessAdmin()) {
+                AdminAuditLogger::record('role.updated', 'role', $role->id, null, [
+                    'slug' => $role->slug,
+                    'all_cities' => (bool) $role->all_cities,
+                    'permissions_count' => count((array) ($role->permissions ?? [])),
+                ]);
+            }
+        });
+
+        static::deleted(function (Role $role): void {
+            if (Auth::check() && Auth::user()?->canAccessAdmin()) {
+                AdminAuditLogger::record('role.deleted', 'role', $role->id, null, [
+                    'slug' => $role->slug,
+                ]);
+            }
+        });
+    }
 
     protected $fillable = [
         'name',

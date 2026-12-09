@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\AdminAuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -38,6 +39,10 @@ class AuthController extends Controller
         // Max 5 attempts per minute
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
+            AdminAuditLogger::record('auth.login_throttled', 'auth', null, null, [
+                'email' => Str::lower((string) $request->input('email')),
+                'retry_after' => $seconds,
+            ]);
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.throttle', [
@@ -54,6 +59,11 @@ class AuthController extends Controller
             $request->session()->regenerate();
 
             if (!Auth::user()->canAccessAdmin()) {
+                $deniedUser = Auth::user();
+                AdminAuditLogger::record('auth.login_denied_non_admin', 'user', $deniedUser?->id, null, [
+                    'email' => $deniedUser?->email,
+                ], $deniedUser);
+
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -63,11 +73,19 @@ class AuthController extends Controller
                 ]);
             }
 
+            AdminAuditLogger::record('auth.login_success', 'user', Auth::id(), null, [
+                'email' => Auth::user()->email,
+                'remember' => $remember,
+            ]);
+
             return redirect()->intended(route('admin.dashboard'))->with('success', 'Authenticated successfully as ' . Auth::user()->name);
         }
 
         // Record failed attempt
         RateLimiter::hit($throttleKey, 60);
+        AdminAuditLogger::record('auth.login_failed', 'auth', null, null, [
+            'email' => Str::lower((string) $request->input('email')),
+        ]);
 
         return back()->withErrors([
             'email' => 'The provided credentials do not match our administrative records.',
@@ -79,6 +97,13 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
+        $user = Auth::user();
+        if ($user) {
+            AdminAuditLogger::record('auth.logout', 'user', $user->id, null, [
+                'email' => $user->email,
+            ], $user);
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

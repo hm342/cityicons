@@ -75,7 +75,7 @@
             </div>
           @else
             <a href="{{ url('/') }}" aria-label="{{ $siteBrand }} Home" class="ci-footer-logo-link">
-              <img src="{{ $logoDark }}" alt="{{ $siteBrand }}" class="vogue-footer-logo-img" style="margin:0;">
+              <img src="{{ $logoDark }}" alt="{{ $siteBrand }}" class="vogue-footer-logo-img" width="180" height="60" decoding="async" style="margin:0;">
             </a>
             <div class="ci-footer-edition-badge">
               {{ $siteBrand }} · {{ $siteSettings['tagline'] ?? 'All-India Editorial Network' }}

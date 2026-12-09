@@ -178,7 +178,7 @@
 
   <!-- Scripts -->
   @stack('modals')
-  <script src="{{ asset('js/app.js') }}?v=20261207f"></script>
+  <script src="{{ asset('js/app.js') }}?v=20261209a" defer></script>
   @stack('scripts')
 </body>
 </html>

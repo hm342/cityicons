@@ -129,7 +129,7 @@
       <!-- Lead Image -->
       @if($article->cover_image)
         <div style="margin-bottom:48px; border-radius:4px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
-          <img src="{{ $article->cover_image }}" alt="{{ $article->title }}" style="width:100%; height:clamp(360px, 58vh, 620px); object-fit:cover; display:block;">
+          <img src="{{ $article->cover_image }}" alt="{{ $article->title }}" loading="eager" fetchpriority="high" decoding="async" style="width:100%; height:clamp(360px, 58vh, 620px); object-fit:cover; display:block;">
         </div>
       @endif
 

@@ -145,6 +145,9 @@
             @if($portraitUrl)
               <img src="{{ $portraitUrl }}"
                    alt="{{ $person->name }}"
+                   loading="eager"
+                   fetchpriority="high"
+                   decoding="async"
                    style="width:100%; height:100%; object-fit:cover; object-position:center 15%; display:block;">
             @else
               <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:linear-gradient(145deg, #1b1b20 0%, #26262c 100%); color:rgba(255,255,255,0.35); font-family:var(--font-main); font-size:4.5rem; font-weight:700; letter-spacing:0.06em;">

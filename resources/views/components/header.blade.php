@@ -31,7 +31,7 @@
       <!-- Center: Official Brand Masthead -->
       <div class="header-center">
         <a href="{{ url('/') }}" class="cityicon-main-logo" aria-label="{{ $siteBrand }} Home">
-          <img src="{{ $logoLight }}" alt="{{ $siteBrand }}" class="cityicon-logo-img">
+          <img src="{{ $logoLight }}" alt="{{ $siteBrand }}" class="cityicon-logo-img" width="180" height="56" decoding="async">
         </a>
       </div>
 

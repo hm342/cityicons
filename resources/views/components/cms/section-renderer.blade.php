@@ -53,13 +53,13 @@
         <div class="hero-big-banner" id="hero-banner">
           <a href="{{ $coverArticle->publicUrl() }}" class="hero-big-banner__img-wrap" style="display:block;" aria-label="{{ $coverArticle->title }}">
             @if($coverArticle->cover_image)
-              <img src="{{ $coverArticle->cover_image }}" alt="{{ $coverArticle->title }}" loading="eager">
+              <img src="{{ $coverArticle->cover_image }}" alt="{{ $coverArticle->title }}" loading="eager" decoding="async" @if($isFirstHero) fetchpriority="high" @endif>
             @else
               <div class="ci-img-fallback ci-img-fallback--hero"><span>{{ $coverArticle->city ? $coverArticle->city->name . ' Icons' : $siteBrandName }}</span></div>
             @endif
             <div class="hero-big-banner__top-shade"></div>
             <div class="hero-big-banner__brand-stamp">
-              <img src="{{ $logoWhite }}" alt="{{ $siteBrandName }}" style="height:clamp(24px, 3vw, 36px); width:auto; display:block;">
+              <img src="{{ $logoWhite }}" alt="{{ $siteBrandName }}" width="120" height="36" decoding="async" style="height:clamp(24px, 3vw, 36px); width:auto; display:block;">
             </div>
             <div class="hero-big-banner__bottom-shade"></div>
             <div class="hero-big-banner__content-overlay">

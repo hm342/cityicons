@@ -97,6 +97,6 @@
   @endpush
 
   @push('scripts')
-    <script src="{{ asset('js/magazine-flipbook.js') }}?v=20261208b"></script>
+    <script src="{{ asset('js/magazine-flipbook.js') }}?v=20261208b" defer></script>
   @endpush
 @endonce

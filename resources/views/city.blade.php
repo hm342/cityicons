@@ -101,7 +101,19 @@
         @forelse($heroSlides as $idx => $slide)
           <div class="rm-hero-slide {{ $idx === 0 ? 'active is-active' : '' }}">
             @php $slideBg = $slide->cover_image ?: $heroCover; @endphp
-            <div class="rm-hero-bg" data-rm-parallax="hero" @if($slideBg) style="background-image: url('{{ e($slideBg) }}');" @else style="background:#141417;" @endif></div>
+            @if($slideBg)
+              <img
+                src="{{ $slideBg }}"
+                alt="{{ $slide->title }}"
+                class="rm-hero-bg"
+                data-rm-parallax="hero"
+                decoding="async"
+                loading="{{ $idx === 0 ? 'eager' : 'lazy' }}"
+                @if($idx === 0) fetchpriority="high" @endif
+              >
+            @else
+              <div class="rm-hero-bg" data-rm-parallax="hero" style="background:#141417;"></div>
+            @endif
             <div class="rm-hero-overlay"></div>
             <div class="rm-hero-content">
               <span class="cat-italic">{{ $slide->category ? $slide->category->name : ($isFlagship ? 'Flagship Edition' : 'City Edition') }}</span>
@@ -119,7 +131,15 @@
         @empty
           <div class="rm-hero-slide active is-active {{ $heroCover ? '' : 'rm-hero-slide--fallback' }}">
             @if($heroCover)
-              <div class="rm-hero-bg" data-rm-parallax="hero" style="background-image: url('{{ e($heroCover) }}');"></div>
+              <img
+                src="{{ $heroCover }}"
+                alt="{{ $secCfg['title'] ?? $cityName }}"
+                class="rm-hero-bg"
+                data-rm-parallax="hero"
+                decoding="async"
+                loading="eager"
+                fetchpriority="high"
+              >
             @endif
             <div class="rm-hero-overlay"></div>
             <div class="rm-hero-content">

@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
         subscribeForm.reset();
         window.ciToast?.(okMsg, 'success');
       } else {
-        const errMsg = data?.errors?.email?.[0] || data?.message || 'Please enter a valid email address.';
+        const errMsg = data?.errors?.email?.[0] || data?.errors?.privacy_consent?.[0] || data?.message || 'Please enter a valid email address and confirm consent.';
         subscribeFeedback.textContent = errMsg;
         subscribeFeedback.className = 'ci-subscribe-feedback is-error';
         window.ciToast?.(errMsg, 'error');
@@ -769,5 +769,52 @@ document.addEventListener('DOMContentLoaded', () => {
     const errorMsg = flashBridge.dataset.error || flashBridge.dataset.validationError;
     if (successMsg) showPublicToast(successMsg, 'success', 5500);
     if (errorMsg) showPublicToast(errorMsg, 'error', 6500);
+  }
+
+  // ── DPDPA Cookie Consent Manager ──
+  const cookieBanner = document.getElementById('ci-cookie-banner');
+  const cookieAcceptBtn = document.getElementById('ci-cookie-accept');
+  const cookieRejectBtn = document.getElementById('ci-cookie-reject');
+  const cookiePrefsBtn = document.getElementById('btn-cookie-preferences');
+
+  if (cookieBanner) {
+    const CONSENT_KEY = 'ci_cookie_consent_v1';
+    const saveConsent = (mode) => {
+      try {
+        window.localStorage.setItem(CONSENT_KEY, mode);
+      } catch (_) {}
+      const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `ci_cookie_consent=${encodeURIComponent(mode)}; Max-Age=15552000; Path=/; SameSite=Lax${secureFlag}`;
+      cookieBanner.hidden = true;
+      if (mode === 'all') {
+        window.ciEnableAnalytics?.();
+      } else if (typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', {
+          analytics_storage: 'denied',
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+        });
+      }
+      if (cookiePrefsBtn && document.activeElement && cookieBanner.contains(document.activeElement)) {
+        cookiePrefsBtn.focus();
+      }
+    };
+
+    let storedChoice = null;
+    try {
+      storedChoice = window.localStorage.getItem(CONSENT_KEY);
+    } catch (_) {}
+
+    if (!storedChoice) {
+      cookieBanner.hidden = false;
+    }
+
+    cookieAcceptBtn?.addEventListener('click', () => saveConsent('all'));
+    cookieRejectBtn?.addEventListener('click', () => saveConsent('essential'));
+    cookiePrefsBtn?.addEventListener('click', () => {
+      cookieBanner.hidden = false;
+      cookieRejectBtn?.focus();
+    });
   }
 });

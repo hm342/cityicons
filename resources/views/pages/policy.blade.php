@@ -130,24 +130,30 @@
       'title' => 'Privacy Policy',
       'num' => '20',
       'content' => '
-        <h2>Information We Collect</h2>
-        <p>We may collect information submitted through nomination forms, contact forms, advertising enquiries, newsletter subscriptions, correction requests, and website analytics.</p>
-        <h2>How We Use Information</h2>
-        <p>Information may be used to review nominations, conduct editorial verification, respond to enquiries, maintain records, and send updates where consent has been granted.</p>
-        <h2>Sharing of Information</h2>
-        <p><strong>We do not sell personal information.</strong> Information is shared only with technical service providers as strictly necessary for operations.</p>
-        <h2>Grievance &amp; Rights</h2>
-        <p>You may request access, correction or deletion of eligible personal information by contacting: <strong>editorial@cityicons.in</strong></p>
-        <p><small>Last updated: 18 November 2026</small></p>
+        <h2>1. Data Fiduciary &amp; Scope</h2>
+        <p>CityIcons (&ldquo;we&rdquo;, &ldquo;us&rdquo;) acts as the Data Fiduciary under the Digital Personal Data Protection Act, 2023 (DPDPA) for personal data collected on <strong>cityicons.in</strong> across our National and City editions.</p>
+        <h2>2. Personal Data Collected &amp; Purpose Limitation</h2>
+        <ul>
+          <li><strong>Nominations:</strong> Nominee and nominator names, email, contact number, public links, and uploaded supporting documents are stored in private access-controlled storage solely to verify eligibility and conduct editorial review.</li>
+          <li><strong>Contact &amp; Commercial Inquiries:</strong> Contact names, business emails, and message details are processed strictly to respond to reader correspondence, corrections, or partnership inquiries.</li>
+          <li><strong>Story Alerts Newsletter:</strong> Subscriber emails are used exclusively to deliver new-story notifications for your chosen edition until you unsubscribe via the single-click link in each email.</li>
+        </ul>
+        <h2>3. Storage, Security &amp; Retention</h2>
+        <p><strong>We do not sell personal information.</strong> Data is hosted on access-controlled servers and shared only with essential infrastructure and transactional email providers bound to confidentiality. Unsubscribed records and rejected or withdrawn inquiries are anonymized or deleted upon verification request, subject to lawful archival obligations.</p>
+        <h2>4. Your Rights Under DPDPA 2023</h2>
+        <p>You have the right to request summary access to personal data processed about you, request correction or completion of inaccurate data, request erasure of data no longer necessary for editorial or legal purposes, and withdraw consent at any time without affecting prior lawful processing.</p>
+        <h2>5. Grievance Officer &amp; Redressal</h2>
+        <p>To exercise your rights or raise a privacy grievance, contact our Grievance Officer: <strong>__GRIEVANCE_NAME__</strong> at <strong>__GRIEVANCE_EMAIL__</strong> (__OFFICE_ADDRESS__). Unresolved grievances after internal redressal may be referred to the Data Protection Board of India in accordance with applicable law.</p>
+        <p><small>Last updated: 9 December 2026</small></p>
       '
     ],
     'cookies' => [
       'title' => 'Cookie Policy',
       'num' => '21',
       'content' => '
-        <p>CityIcons may use cookies and similar technologies to operate essential website functions, remember visitor preferences, understand website usage, and measure performance.</p>
-        <p>Where required, visitors may accept, reject or manage non-essential cookies through website cookie settings.</p>
-        <p>Third-party analytics or embedded services may place their own cookies according to their respective policies.</p>
+        <p>CityIcons uses strictly necessary cookies (such as session and CSRF security tokens) to keep forms, reading sessions, and authentication secure. These essential cookies cannot be disabled via site preferences.</p>
+        <p>Optional measurement technologies (such as Google Analytics 4) remain disabled by default and load only if you choose <strong>Accept Analytics</strong> in the Cookie Preferences banner.</p>
+        <p>You may withdraw or change your cookie preference at any time using the <strong>Cookie Preferences</strong> link in the website footer.</p>
       '
     ],
     'terms' => [
@@ -183,8 +189,15 @@
   ];
 
   $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
+  $grievanceName = !empty($siteSettings['grievance_officer_name']) ? $siteSettings['grievance_officer_name'] : 'Editorial & Privacy Desk';
+  $grievanceEmail = !empty($siteSettings['grievance_officer_email']) ? $siteSettings['grievance_officer_email'] : $contactEmail;
+  $officeAddress = !empty($siteSettings['contact_office_address']) ? $siteSettings['contact_office_address'] : 'India · Independent Editorial Network';
   $current = $policies[$slug] ?? $policies['editorial'];
-  $renderedContent = str_replace('editorial@cityicons.in', e($contactEmail), $current['content']);
+  $renderedContent = str_replace(
+      ['editorial@cityicons.in', '__GRIEVANCE_NAME__', '__GRIEVANCE_EMAIL__', '__OFFICE_ADDRESS__'],
+      [e($contactEmail), e($grievanceName), e($grievanceEmail), e($officeAddress)],
+      $current['content']
+  );
   $safeCName = e($cName);
   $safeSiteName = e($siteSettings['site_name'] ?? 'CityIcons');
   if ($isCity && $cName !== 'Bhavnagar') {

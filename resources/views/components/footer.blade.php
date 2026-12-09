@@ -190,6 +190,8 @@
     <!-- Bottom Legal Line -->
     <div class="vogue-footer__legal">
       &copy; {{ date('Y') }} {{ $siteBrand }}. All rights reserved. {{ $copyrightLine }}
+      <span aria-hidden="true"> &middot; </span>
+      <button type="button" class="ci-cookie-prefs-trigger" id="btn-cookie-preferences">Cookie Preferences</button>
     </div>
 
   </div>

@@ -154,6 +154,15 @@
               @error('message') <div style="color:var(--vogue-red); font-size:0.78rem; margin-top:4px;">{{ $message }}</div> @enderror
             </div>
 
+            @php $privacyUrl = $isCity ? url('/' . $cSlug . '/policies/privacy') : url('/policies/privacy'); @endphp
+            <label style="display:flex; align-items:flex-start; gap:10px; font-size:0.86rem; line-height:1.55; color:{{ $mutedColor }}; margin-bottom:20px; cursor:pointer;">
+              <input type="checkbox" name="privacy_consent" value="1" required {{ old('privacy_consent') ? 'checked' : '' }} style="margin-top:3px;">
+              <span>
+                I consent to CityIcons processing my contact details solely to review and reply to this message in accordance with our <a href="{{ $privacyUrl }}" target="_blank" rel="noopener" style="text-decoration:underline; font-weight:600;">Privacy Policy</a>. *
+              </span>
+            </label>
+            @error('privacy_consent') <div style="color:var(--vogue-red); font-size:0.78rem; margin-top:-12px; margin-bottom:16px;">{{ $message }}</div> @enderror
+
             <button type="submit" class="vogue-btn-red" style="padding:15px 36px; border-radius:4px;">
               Send Message
             </button>

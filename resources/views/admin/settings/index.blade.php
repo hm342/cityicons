@@ -441,6 +441,17 @@
             </div>
           </div>
 
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="grievance_officer_name">DPDPA Grievance Officer Name</label>
+              <input type="text" id="grievance_officer_name" name="grievance_officer_name" value="{{ old('grievance_officer_name', $settings['grievance_officer_name'] ?? 'Editorial & Privacy Desk') }}" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="grievance_officer_email">DPDPA Grievance Officer Email</label>
+              <input type="email" id="grievance_officer_email" name="grievance_officer_email" value="{{ old('grievance_officer_email', $settings['grievance_officer_email'] ?? '') }}" class="form-control" placeholder="privacy@cityicons.in">
+            </div>
+          </div>
+
           <div class="form-group">
             <label class="form-label" for="contact_page_dek">Contact Lead Copy</label>
             <textarea id="contact_page_dek" name="contact_page_dek" rows="2" class="form-control">{{ old('contact_page_dek', $settings['contact_page_dek'] ?? 'Reach out to the CityIcons editorial team for story submissions, corrections, collaborations, and inquiries.') }}</textarea>

@@ -23,6 +23,9 @@ class PublicNewsletterController extends Controller
             'city_id' => ['nullable', 'integer', Rule::exists('cities', 'id')->where('is_active', true)],
             'city_slug' => ['nullable', 'string', 'max:100'],
             'source' => ['nullable', 'string', 'max:40'],
+            'privacy_consent' => ['accepted'],
+        ], [
+            'privacy_consent.accepted' => 'Please confirm you consent to receive email story notifications under our Privacy Policy.',
         ]);
 
         $email = strtolower(trim($validated['email']));

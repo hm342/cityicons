@@ -203,6 +203,10 @@
               @endif
             @endforeach
 
+            <p style="font-size:0.8rem; line-height:1.55; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }}; margin:6px 0 12px;">
+              <strong>Privacy Notice (DPDPA):</strong> Personal details and uploaded verification documents are stored in access-controlled storage strictly for editorial review. You may request access, correction, or erasure at <a href="mailto:{{ $contactEmail }}" style="text-decoration:underline;">{{ $contactEmail }}</a>.
+            </p>
+
             <button type="submit" class="vogue-btn-red" style="width:100%; padding:16px; border-radius:4px; margin-top:8px;">
               Submit Nomination
             </button>

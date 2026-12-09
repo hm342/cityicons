@@ -175,11 +175,11 @@ class PublicNominationController extends Controller
                 'relationship_to_nominee' => $validated['relationship_to_nominee'] ?? null,
                 'custom_answers' => !empty($customAnswers) ? $customAnswers : null,
                 'status' => 'pending',
-                'consent_accuracy' => $request->boolean('confirm_accurate', true),
-                'consent_sharing' => $request->boolean('confirm_permission', true),
-                'consent_editorial' => $request->boolean('confirm_editorial', true),
-                'consent_no_payment' => true,
-                'consent_terms' => $request->boolean('confirm_privacy', true),
+                'consent_accuracy' => $request->boolean('confirm_accurate'),
+                'consent_sharing' => $request->boolean('confirm_permission'),
+                'consent_editorial' => $request->boolean('confirm_editorial'),
+                'consent_no_payment' => $request->boolean('confirm_no_payment'),
+                'consent_terms' => $request->boolean('confirm_privacy'),
                 'submitted_at' => now(),
             ]);
 

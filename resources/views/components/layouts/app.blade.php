@@ -145,6 +145,9 @@
   <!-- Single-Part Site Footer -->
   <x-footer :city="$city" />
 
+  <!-- DPDPA Cookie Consent Banner -->
+  <x-cookie-consent />
+
   <!-- Search Modal Overlay -->
   <x-search-modal />
 

@@ -66,6 +66,9 @@ class PublicInquiryController extends Controller
             'country_or_city' => ['required', 'string', 'max:160'],
             'topic' => ['required', 'string', 'max:160'],
             'message' => ['required', 'string', 'max:4000'],
+            'privacy_consent' => ['accepted'],
+        ], [
+            'privacy_consent.accepted' => 'Please confirm you agree to our Privacy Policy before submitting your inquiry.',
         ]);
 
         $optIn = $request->boolean('opt_in_updates');
@@ -129,6 +132,9 @@ class PublicInquiryController extends Controller
             'company' => ['nullable', 'string', 'max:255'],
             'topic' => ['required', 'string', 'max:160'],
             'message' => ['required', 'string', 'max:4000'],
+            'privacy_consent' => ['accepted'],
+        ], [
+            'privacy_consent.accepted' => 'Please confirm you agree to our Privacy Policy before submitting your inquiry.',
         ]);
 
         $contactEmail = strtolower(trim($validated['email']));

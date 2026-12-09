@@ -299,10 +299,18 @@
               <textarea id="adv_message" name="message" rows="4" required class="editorial-form-textarea" placeholder="Tell us about your brand campaign, target city editions, or timeline...">{{ old('message') }}</textarea>
             </div>
 
+            <label style="display:flex; align-items:flex-start; gap:10px; font-size:0.86rem; line-height:1.55; color:{{ $mutedColor }}; margin-bottom:14px; cursor:pointer;">
+              <input type="checkbox" name="privacy_consent" value="1" required {{ old('privacy_consent') ? 'checked' : '' }} style="margin-top:3px;">
+              <span>
+                I agree to CityIcons processing this commercial inquiry and contact details to respond to my request under the <a href="{{ $privacyUrl }}" target="_blank" rel="noopener" style="text-decoration:underline; font-weight:600;">Privacy Policy</a>. *
+              </span>
+            </label>
+            @error('privacy_consent') <div style="color:var(--vogue-red); font-size:0.78rem; margin-top:-8px; margin-bottom:14px;">{{ $message }}</div> @enderror
+
             <label style="display:flex; align-items:flex-start; gap:10px; font-size:0.86rem; line-height:1.55; color:{{ $mutedColor }}; margin-bottom:22px; cursor:pointer;">
               <input type="checkbox" name="opt_in_updates" value="1" {{ old('opt_in_updates') ? 'checked' : '' }} style="margin-top:3px;">
               <span>
-                I would like to receive editorial updates and partnership opportunities from CityIcons. See our <a href="{{ $privacyUrl }}" target="_blank" style="text-decoration:underline; font-weight:600;">Privacy Policy</a>.
+                (Optional) Subscribe me to editorial updates and partnership opportunities. You may unsubscribe at any time.
               </span>
             </label>
 

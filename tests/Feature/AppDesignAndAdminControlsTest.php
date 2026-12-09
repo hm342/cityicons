@@ -206,6 +206,7 @@ class AppDesignAndAdminControlsTest extends TestCase
             'email' => 'reader@example.com',
             'city_id' => $city->id,
             'source' => 'header',
+            'privacy_consent' => true,
         ]);
 
         $response->assertStatus(200)
@@ -1780,6 +1781,7 @@ class AppDesignAndAdminControlsTest extends TestCase
             'country_or_city' => 'Mumbai, India',
             'topic' => 'Brand Storytelling & Studio',
             'message' => 'Interested in Mumbai Edition magazine placement.',
+            'privacy_consent' => '1',
             'opt_in_updates' => '1',
         ])->assertRedirect();
 
@@ -1835,6 +1837,7 @@ class AppDesignAndAdminControlsTest extends TestCase
             'email' => 'ananya@example.com',
             'topic' => 'Editorial Pitch & Story Submission',
             'message' => 'Architectural conservation feature pitch.',
+            'privacy_consent' => '1',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('inquiries', ['type' => 'advertise', 'email' => 'rohan@brandstudio.in']);

@@ -244,11 +244,13 @@ class SeoAndBugfixVerificationTest extends TestCase
             'email' => '  READER@EXAMPLE.COM ',
             'name' => 'Spoofed Name',
             'city_id' => $inactiveCity->id,
+            'privacy_consent' => '1',
         ])->assertSessionHasErrors('city_id');
 
         $this->post('/newsletter', [
             'email' => '  READER@EXAMPLE.COM ',
             'name' => 'Spoofed Name',
+            'privacy_consent' => '1',
         ])->assertSessionHas('success');
 
         $this->assertSame('Original Reader', Subscriber::where('email', 'reader@example.com')->value('name'));

@@ -41,6 +41,13 @@
         </button>
       </div>
 
+      <label class="ci-subscribe-consent">
+        <input type="checkbox" name="privacy_consent" value="1" required>
+        <span>
+          I consent to receive story alerts from CityIcons under the <a href="{{ url('/policies/privacy') }}" target="_blank" rel="noopener">Privacy Policy</a> (unsubscribe anytime).
+        </span>
+      </label>
+
       <div id="ci-subscribe-feedback" class="ci-subscribe-feedback" role="status" aria-live="polite"></div>
     </form>
   </div>

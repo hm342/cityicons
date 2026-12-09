@@ -5578,3 +5578,121 @@ body.rm-dark-theme .ci-pub-btn--secondary {
 .ci-pub-toast__close:hover {
   color: #ffffff;
 }
+
+/* ── DPDPA Cookie Consent Banner & Footer Trigger ── */
+.ci-cookie-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9500;
+  max-width: 960px;
+  margin: 0 auto;
+  background: #141418;
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+  padding: 18px 22px;
+}
+
+.ci-cookie-banner__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ci-cookie-banner__copy {
+  flex: 1 1 420px;
+}
+
+.ci-cookie-banner__title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: #ffffff;
+}
+
+.ci-cookie-banner__desc {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #d4d4d8;
+  margin: 0;
+}
+
+.ci-cookie-banner__desc a {
+  color: #ffffff;
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.ci-cookie-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ci-cookie-btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ci-cookie-btn--outline {
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  background: transparent;
+}
+
+.ci-cookie-btn--outline:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ci-cookie-btn--primary {
+  background: var(--vogue-red);
+  border: 1px solid var(--vogue-red);
+  color: #ffffff;
+}
+
+.ci-cookie-prefs-trigger {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+
+.ci-subscribe-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--vogue-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+body.rm-dark-theme .ci-subscribe-consent {
+  color: var(--text-muted);
+}
+
+.ci-subscribe-consent input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.ci-subscribe-consent a {
+  text-decoration: underline;
+  font-weight: 600;
+}

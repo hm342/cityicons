@@ -183,16 +183,16 @@
       <!-- ════════════════════════════════════════════════════════════
            2. EDITORIAL MANIFESTO
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-manifesto" style="padding:72px 0; border-bottom:1px solid var(--border-dark);">
+      <section id="sec-manifesto" style="padding:48px 0; border-bottom:1px solid var(--border-dark);">
         <div class="rm-container">
-          <div style="max-width:760px; margin:0 auto; text-align:center;">
-            <h2 style="font-family:var(--font-main); font-size:clamp(2rem, 3.6vw, 2.75rem); font-weight:700; letter-spacing:-0.025em; color:#ffffff; margin-bottom:14px; line-height:1.18;">
+          <div style="max-width:740px; margin:0 auto; text-align:center;">
+            <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.5rem); font-weight:700; letter-spacing:-0.025em; color:#ffffff; margin-bottom:10px; line-height:1.14;">
               {{ $secCfg['title'] }}
             </h2>
-            <p style="font-family:var(--font-sans); font-size:1rem; color:var(--text-muted); max-width:680px; margin:0 auto 14px; line-height:1.7;">
+            <p style="font-family:var(--font-sans); font-size:1rem; color:var(--text-muted); max-width:640px; margin:0 auto 10px; line-height:1.56;">
               {{ $secCfg['subtitle'] }}
             </p>
-            <p style="font-family:var(--font-italic-cat); font-style:italic; font-size:1.3rem; color:var(--text-dim); margin:0;">
+            <p style="font-family:var(--font-italic-cat); font-style:italic; font-size:1.18rem; line-height:1.38; color:var(--text-dim); margin:0;">
               We focus on evidence, context and impact, not popularity alone.
             </p>
           </div>
@@ -203,7 +203,7 @@
       <!-- ════════════════════════════════════════════════════════════
            3. FEATURED ICONS
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-featured-icons" style="padding:64px 0 72px;">
+      <section id="sec-featured-icons" style="padding:48px 0 56px;">
         <div class="section-head">
           <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
@@ -308,7 +308,7 @@
       <!-- ════════════════════════════════════════════════════════════
            4. RISING TALENT
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-rising" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
+      <section id="sec-rising" style="padding:52px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
         <div class="section-head" style="padding-top:8px;">
           <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
@@ -450,7 +450,7 @@
       <!-- ════════════════════════════════════════════════════════════
            6. THE LIST
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-the-list" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
+      <section id="sec-the-list" style="padding:52px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
         <div class="section-head" style="padding-top:8px;">
           <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
             {{ $secCfg['title'] }}
@@ -510,7 +510,7 @@
           : collect([$magazine])->filter();
       @endphp
       @if($shelfEditions->isNotEmpty())
-        <section id="sec-magazine" style="padding:72px 0; background:var(--bg-dark);">
+        <section id="sec-magazine" style="padding:52px 0; background:var(--bg-dark);">
           <div class="rm-container-wide">
             <div class="ci-bookshelf-showcase ci-bookshelf-showcase--single">
               <div class="ci-bookshelf-showcase__head">
@@ -575,16 +575,16 @@
       <!-- ════════════════════════════════════════════════════════════
            9. CLOSING MANIFESTO
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-closing" style="padding:30px 0 60px;">
+      <section id="sec-closing" style="padding:24px 0 48px;">
         <div class="rm-container">
-          <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:40px; text-align:center;">
-            <div style="font-family:var(--font-italic-cat); font-style:italic; font-size:clamp(1.8rem, 3vw, 2.5rem); color:#ffffff; line-height:1.25; margin-bottom:6px;">
+          <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:32px; text-align:center;">
+            <div style="font-family:var(--font-italic-cat); font-style:italic; font-size:clamp(1.6rem, 2.8vw, 2.25rem); color:#ffffff; line-height:1.22; margin-bottom:6px;">
               {{ $secCfg['title'] }}
             </div>
-            <div style="font-family:var(--font-sans); font-size:clamp(1.5rem, 2.5vw, 2.1rem); font-weight:700; color:var(--vogue-red); line-height:1.25; margin-bottom:16px;">
+            <div style="font-family:var(--font-sans); font-size:clamp(1.35rem, 2.2vw, 1.85rem); font-weight:700; color:var(--vogue-red-text, #ff7b82); line-height:1.22; margin-bottom:12px;">
               {{ $secCfg['subtitle'] }}
             </div>
-            <p style="font-size:1rem; color:var(--text-muted); max-width:680px; margin:0 auto 12px; line-height:1.6;">
+            <p style="font-size:0.96rem; color:var(--text-muted); max-width:640px; margin:0 auto 10px; line-height:1.52;">
               {{ $cityName }} Icons documents the people helping shape the identity and future of the city.
             </p>
             <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-dim);">

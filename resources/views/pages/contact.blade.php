@@ -60,7 +60,7 @@
     </x-slot:header>
   @endif
 
-  <div style="padding: 40px 0 88px;">
+  <div style="padding: 24px 0 64px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       <div class="{{ $isCity ? 'rm-page-header' : 'editorial-page-header' }}">

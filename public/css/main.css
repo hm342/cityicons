@@ -591,10 +591,10 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 
 .hero-big-banner__details .hero-big-banner__dek {
   font-family: var(--font-garamond);
-  font-size: clamp(1.2rem, 1.45vw, 1.375rem);
-  line-height: 1.5;
+  font-size: clamp(1.12rem, 1.38vw, 1.3rem);
+  line-height: 1.42;
   color: #2b2b2b;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
 
 .hero-big-banner__details .vogue-byline {
@@ -1182,8 +1182,10 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 
 .editorial-page-header {
   border-bottom: 2px solid var(--vogue-black);
-  padding-bottom: 20px;
-  margin-bottom: 36px;
+.editorial-page-header {
+  padding: 24px 0 18px;
+  border-bottom: 1px solid var(--vogue-border);
+  margin-bottom: 28px;
 }
 
 .editorial-page-header__top {
@@ -1192,54 +1194,90 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .editorial-page-header__title {
   font-family: var(--font-main);
-  font-size: clamp(2.15rem, 4vw, 3.2rem);
+  font-size: clamp(1.95rem, 3.6vw, 2.9rem);
   font-weight: 700;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.025em;
   line-height: 1.12;
-  margin: 8px 0 12px;
+  margin: 6px 0 10px;
   color: var(--vogue-black);
 }
 
 .editorial-page-header__dek {
   font-family: var(--font-main);
-  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  font-size: clamp(1rem, 1.25vw, 1.1rem);
   font-weight: 400;
-  line-height: 1.65;
+  line-height: 1.5;
   color: var(--vogue-muted);
-  max-width: 760px;
+  max-width: 720px;
 }
 
 .editorial-light-panel {
   background: var(--vogue-bg-light);
   border: 1px solid var(--vogue-border);
-  padding: 32px;
+  padding: 26px;
 }
 
 .editorial-light-card {
   background: var(--vogue-white);
   border: 1px solid var(--vogue-border);
-  padding: clamp(24px, 4vw, 40px);
+  padding: clamp(22px, 3.5vw, 34px);
 }
 
+.ci-editorial-prose,
 .editorial-policy-prose {
   font-family: var(--font-main);
-  font-size: 1.04rem;
-  line-height: 1.8;
+  font-size: 1.0625rem;
+  line-height: 1.6;
   color: #222222;
+  max-width: 68ch;
 }
 
-.editorial-policy-prose h3 {
+.ci-editorial-prose--dark,
+body.rm-dark-theme .editorial-policy-prose {
+  color: #d8d8d8;
+}
+
+.ci-editorial-prose p:empty,
+.ci-editorial-prose p > br:only-child,
+.editorial-policy-prose p:empty,
+.editorial-policy-prose p > br:only-child {
+  display: none;
+}
+
+.ci-editorial-prose h2,
+.editorial-policy-prose h2 {
   font-family: var(--font-main);
-  font-size: 1.32rem;
+  font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  margin: 28px 0 12px;
+  line-height: 1.24;
+  margin: 1.55em 0 0.55em;
   color: var(--vogue-black);
+}
+
+.ci-editorial-prose h3,
+.editorial-policy-prose h3 {
+  font-family: var(--font-main);
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.28;
+  margin: 1.35em 0 0.45em;
+  color: var(--vogue-black);
+}
+
+.ci-editorial-prose--dark h2,
+.ci-editorial-prose--dark h3,
+.ci-editorial-prose--dark strong,
+body.rm-dark-theme .editorial-policy-prose h2,
+body.rm-dark-theme .editorial-policy-prose h3,
+body.rm-dark-theme .editorial-policy-prose strong {
+  color: #ffffff;
 }
 
 blockquote,
@@ -1247,24 +1285,40 @@ blockquote,
   font-family: var(--font-quote);
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(1.12rem, 1.55vw, 1.36rem);
-  line-height: 1.65;
+  font-size: clamp(1.08rem, 1.45vw, 1.28rem);
+  line-height: 1.45;
 }
 
+.ci-editorial-prose p,
 .editorial-policy-prose p {
-  margin-bottom: 16px;
+  margin: 0 0 0.95em;
 }
 
-.editorial-policy-prose ul {
-  margin: 0 0 20px 24px;
-  line-height: 1.9;
-  font-size: 1.1rem;
+.ci-editorial-prose blockquote,
+.editorial-policy-prose blockquote {
+  border-left: 3px solid var(--vogue-red);
+  padding: 4px 0 4px 20px;
+  margin: 1.35em 0;
+}
+
+.ci-editorial-prose ul,
+.ci-editorial-prose ol,
+.editorial-policy-prose ul,
+.editorial-policy-prose ol {
+  margin: 0 0 1.1em 1.35em;
+  line-height: 1.58;
+  font-size: 1.02rem;
+}
+
+.ci-editorial-prose li,
+.editorial-policy-prose li {
+  margin-bottom: 0.35em;
 }
 
 .editorial-policy-prose strong {
   color: var(--vogue-black);
   font-family: var(--font-sans);
-  font-size: 0.95rem;
+  font-size: 0.98rem;
 }
 
 .vogue-btn-outline,
@@ -1739,7 +1793,7 @@ body.rm-dark-theme #main-content {
 
 .section-head {
   text-align: center;
-  padding: 56px 0 32px;
+  padding: 36px 0 22px;
 }
 
 .section-head-title {
@@ -2541,9 +2595,9 @@ body.rm-dark-theme > section {
 
 .rm-blog-excerpt {
   font-size: 0.9375rem;
-  line-height: 1.65;
+  line-height: 1.52;
   color: var(--text-muted);
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -2591,37 +2645,38 @@ body.rm-dark-theme > section {
 
 /* City Subpage Common Components */
 .rm-page-header {
-  padding: 40px 0 24px;
+  padding: 26px 0 18px;
   border-bottom: 1px solid var(--border-dark);
-  margin-bottom: 32px;
+  margin-bottom: 24px;
   text-align: center;
 }
 
 .rm-page-header-title {
   font-family: var(--font-didot);
-  font-size: clamp(2.1rem, 4vw, 3rem);
+  font-size: clamp(1.95rem, 3.6vw, 2.75rem);
   font-weight: 500;
   letter-spacing: -0.025em;
   color: #ffffff;
-  margin: 8px 0 12px;
-  line-height: 1.15;
+  margin: 6px 0 8px;
+  line-height: 1.12;
 }
 
 .rm-page-header-sub {
   font-family: var(--font-italic-cat);
   font-style: italic;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
+  line-height: 1.38;
   color: var(--text-white);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .rm-page-header-desc {
   font-family: var(--font-sans);
   font-size: 0.95rem;
   color: var(--text-muted);
-  max-width: 760px;
-  margin: 0 auto 12px;
-  line-height: 1.6;
+  max-width: 700px;
+  margin: 0 auto 10px;
+  line-height: 1.5;
 }
 
 .rm-filter-bar {
@@ -3852,11 +3907,11 @@ section[id^="sec-"] {
 
 .rm-hero-tagline {
   font-family: var(--font-garamond);
-  font-size: clamp(1.1rem, 1.45vw, 1.32rem);
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.84);
-  margin: 0 0 22px;
-  max-width: 580px;
+  font-size: clamp(1.06rem, 1.38vw, 1.24rem);
+  line-height: 1.42;
+  color: rgba(255, 255, 255, 0.86);
+  margin: 0 0 18px;
+  max-width: 560px;
 }
 
 .rm-hero-actions {

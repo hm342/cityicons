@@ -73,11 +73,11 @@
     <x-city-header :city="$person->city" :active="$tierSlug" />
   </x-slot:header>
 
-  <article style="padding: 40px 0 80px;">
+  <article style="padding: 24px 0 64px;">
     <div class="rm-container">
 
       <!-- Breadcrumbs -->
-      <nav aria-label="Breadcrumb" style="font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); margin-bottom:28px;">
+      <nav aria-label="Breadcrumb" style="font-size:0.72rem; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--text-dim); margin-bottom:14px;">
         <a href="{{ url('/') }}" style="color:var(--text-dim);">Home</a>
         <span style="margin:0 8px;">/</span>
         @if($hasCity)
@@ -92,9 +92,9 @@
       </nav>
 
       <!-- Profile Header Block -->
-      <header style="border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:28px; margin-bottom:36px;">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
-          <span class="cat-italic" style="color:#ff7b82; font-size:1.15rem; margin-bottom:0;">
+      <header style="border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px; margin-bottom:24px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+          <span class="cat-italic" style="color:#ff7b82; font-size:1.08rem; margin-bottom:0;">
             {{ $person->category ? $person->category->name : 'Featured' }}
           </span>
           <span style="color:var(--text-dim);">·</span>
@@ -107,11 +107,11 @@
           </span>
         </div>
 
-        <h1 style="font-family:var(--font-main); font-size:clamp(2.3rem, 4.8vw, 3.8rem); font-weight:700; line-height:1.1; color:#ffffff; margin-bottom:14px; letter-spacing:-0.025em;">
+        <h1 style="font-family:var(--font-main); font-size:clamp(1.9rem, 3.6vw, 2.85rem); font-weight:700; line-height:1.12; color:#ffffff; margin-bottom:10px; letter-spacing:-0.025em;">
           {{ $person->name }}
         </h1>
 
-        <p style="font-family:var(--font-quote); font-size:clamp(1.25rem, 2vw, 1.65rem); font-style:italic; line-height:1.45; color:var(--text-white); max-width:920px; margin-bottom:16px;">
+        <p style="font-family:var(--font-quote); font-size:clamp(1.08rem, 1.45vw, 1.25rem); font-style:italic; line-height:1.38; color:var(--text-white); max-width:68ch; margin-bottom:12px;">
           {{ $person->tagline ?: ($person->profession . ($person->organization ? ' with ' . $person->organization : '')) }}
         </p>
 
@@ -122,7 +122,7 @@
               'Permanent Archive Record',
           ]));
         @endphp
-        <div style="font-size:0.75rem; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--text-muted); line-height:1.7;">
+        <div style="font-size:0.74rem; font-weight:700; letter-spacing:1.3px; text-transform:uppercase; color:var(--text-muted); line-height:1.5;">
           {{ implode('  ·  ', $metaLine) }}
         </div>
       </header>
@@ -165,39 +165,39 @@
           </div>
 
           <!-- Editorial Signature Quote -->
-          <blockquote style="border-left:3px solid var(--vogue-red); padding-left:22px; margin:32px 0; font-family:var(--font-italic-cat); font-size:1.45rem; font-style:italic; line-height:1.5; color:#ffffff;">
+          <blockquote style="border-left:3px solid var(--vogue-red); padding-left:20px; margin:22px 0; font-family:var(--font-italic-cat); font-size:1.22rem; font-style:italic; line-height:1.42; color:#ffffff;">
             “Selected with purpose. Documented with responsibility.”
           </blockquote>
 
           <!-- Long-Form Biography / Profile Story -->
-          <div style="font-family:var(--font-sans); font-size:1.1rem; line-height:1.8; color:#d8d8d8; margin-bottom:40px;">
+          <div class="ci-editorial-prose ci-editorial-prose--dark" style="margin-bottom:28px;">
             @if($person->bio)
               @if(strip_tags($person->bio) !== $person->bio)
                 {!! \App\Support\HtmlSanitizer::clean($person->bio) !!}
               @else
                 @foreach(explode("\n", $person->bio) as $para)
                   @if(trim($para))
-                    <p style="margin-bottom:20px;">{{ trim($para) }}</p>
+                    <p>{{ trim($para) }}</p>
                   @endif
                 @endforeach
               @endif
             @else
-              <p style="margin-bottom:20px;">
+              <p>
                 {{ $person->name }} is recognized within {{ $cName }} Icons for exemplary work, enduring dedication, and demonstrable impact in {{ $person->category ? strtolower($person->category->name) : 'their field' }}. 
                 Serving as {{ $person->profession }}{{ $person->organization ? ' at ' . $person->organization : '' }}, their contribution forms part of the city's living intellectual and cultural heritage.
               </p>
-              <p style="margin-bottom:20px;">
+              <p>
                 Through disciplined practice and principled leadership, their journey exemplifies the standards of verifiable achievement and lasting relevance prioritized by this platform.
               </p>
             @endif
           </div>
 
           <!-- Official Standards Notice -->
-          <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:24px 28px; border-radius:4px; margin-top:36px;">
-            <h3 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 8px;">
+          <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:20px 24px; border-radius:4px; margin-top:28px;">
+            <h3 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 6px;">
               Editorial Independence Notice
             </h3>
-            <p style="font-size:0.95rem; line-height:1.6; color:var(--text-muted); margin:0;">
+            <p style="font-size:0.94rem; line-height:1.54; color:var(--text-muted); margin:0;">
               Icons documents individuals with a credible connection to {{ $cName }} and an established body of work in their field. Selection is based on verifiable achievement, contribution, influence and long-term editorial relevance. <strong>Recognition cannot be purchased.</strong>
             </p>
           </div>

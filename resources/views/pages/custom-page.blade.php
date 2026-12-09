@@ -25,7 +25,7 @@
     </x-slot:header>
   @endif
 
-  <div style="padding: 40px 0 80px;">
+  <div style="padding: 24px 0 64px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       @if($isCity)
@@ -56,7 +56,7 @@
       @endif
 
       @if($page->body && trim(strip_tags($page->safe_body)) !== '')
-        <div class="editorial-policy-prose" style="max-width:880px; margin-bottom:44px;">
+        <div class="ci-editorial-prose {{ $isCity ? 'ci-editorial-prose--dark' : '' }}" style="margin-bottom:36px;">
           {!! $page->safe_body !!}
         </div>
       @endif

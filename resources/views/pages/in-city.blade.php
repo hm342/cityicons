@@ -19,7 +19,7 @@
     <x-city-header :city="$city" active="in-city" />
   </x-slot:header>
 
-  <div style="padding: 40px 0 80px;">
+  <div style="padding: 24px 0 64px;">
     <div class="rm-container">
       
       <!-- Page Header -->

@@ -73,7 +73,7 @@
     </x-slot:header>
   @endif
 
-  <div style="padding: 40px 0 88px;">
+  <div style="padding: 24px 0 64px;">
     <div class="{{ $isCity ? 'rm-container' : 'vogue-container' }}">
 
       <div class="{{ $isCity ? 'rm-page-header' : 'editorial-page-header' }}">
@@ -89,13 +89,13 @@
       </div>
 
       <!-- 1. Editorial Manifesto & Submissions -->
-      <div class="editorial-split-2col" style="margin-top: 12px; margin-bottom: 56px;">
-        <article style="border-top:1px solid {{ $inkColor }}; padding-top:28px;">
-          <h2 style="font-family:var(--font-main); font-size:clamp(1.5rem, 2.5vw, 1.95rem); font-weight:700; letter-spacing:-0.02em; margin:0 0 20px; color:{{ $inkColor }};">
+      <div class="editorial-split-2col" style="margin-top: 8px; margin-bottom: 44px;">
+        <article style="border-top:1px solid {{ $inkColor }}; padding-top:22px;">
+          <h2 style="font-family:var(--font-main); font-size:clamp(1.45rem, 2.3vw, 1.85rem); font-weight:700; letter-spacing:-0.02em; line-height:1.2; margin:0 0 14px; color:{{ $inkColor }};">
             {{ $missionHeading }}
           </h2>
 
-          <div style="font-size:1.02rem; line-height:1.82; color:{{ $inkColor }}; display:flex; flex-direction:column; gap:18px;">
+          <div style="font-size:1.02rem; line-height:1.6; color:{{ $inkColor }}; max-width:68ch; display:flex; flex-direction:column; gap:14px;">
             @foreach($paragraphs as $para)
               <p style="margin:0;">{{ $para }}</p>
             @endforeach

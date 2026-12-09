@@ -33,7 +33,7 @@
     </x-slot:header>
   @endif
 
-  <div style="padding: 40px 0 84px;">
+  <div style="padding: 24px 0 64px;">
     <div class="{{ $isCity ? 'rm-container-wide' : 'vogue-container' }}">
 
       @if($isCity)

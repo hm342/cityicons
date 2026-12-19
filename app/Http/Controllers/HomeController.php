@@ -3,13 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdBanner;
-use App\Models\Category;
 use App\Models\City;
 use App\Models\PageSection;
 use App\Models\Person;
 use App\Models\Setting;
 use App\Support\PageSections;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class HomeController extends Controller

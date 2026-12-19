@@ -52,12 +52,12 @@
   $contactHeading = !empty($siteSettings['footer_contact_title']) ? $siteSettings['footer_contact_title'] : 'Contact';
 
   $socials = array_filter([
-      ['url' => $siteSettings['instagram_url'] ?? 'https://instagram.com/cityicons.in', 'icon' => 'fab fa-instagram', 'label' => 'Instagram'],
-      ['url' => $siteSettings['facebook_url'] ?? 'https://facebook.com/cityicons.in', 'icon' => 'fab fa-facebook-f', 'label' => 'Facebook'],
-      ['url' => $siteSettings['linkedin_url'] ?? 'https://linkedin.com/company/cityicons', 'icon' => 'fab fa-linkedin-in', 'label' => 'LinkedIn'],
-      ['url' => $siteSettings['twitter_url'] ?? 'https://x.com/cityicons_in', 'icon' => 'fab fa-x-twitter', 'label' => 'X (Twitter)'],
+      ['url' => $siteSettings['instagram_url'] ?? 'https://instagram.com/cityicons.in', 'icon' => 'fa-brands fa-instagram', 'label' => 'Instagram'],
+      ['url' => $siteSettings['facebook_url'] ?? 'https://facebook.com/cityicons.in', 'icon' => 'fa-brands fa-facebook-f', 'label' => 'Facebook'],
+      ['url' => $siteSettings['linkedin_url'] ?? 'https://linkedin.com/company/cityicons', 'icon' => 'fa-brands fa-linkedin-in', 'label' => 'LinkedIn'],
+      ['url' => $siteSettings['twitter_url'] ?? 'https://x.com/cityicons_in', 'icon' => 'fa-brands fa-x-twitter', 'label' => 'X (Twitter)'],
       ['url' => $siteSettings['threads_url'] ?? 'https://threads.net/@cityicons.in', 'icon' => 'fa-brands fa-threads', 'label' => 'Threads'],
-      ['url' => $siteSettings['pinterest_url'] ?? 'https://pinterest.com/cityicons', 'icon' => 'fab fa-pinterest-p', 'label' => 'Pinterest'],
+      ['url' => $siteSettings['pinterest_url'] ?? 'https://pinterest.com/cityicons', 'icon' => 'fa-brands fa-pinterest-p', 'label' => 'Pinterest'],
   ], fn ($s) => !empty($s['url']));
 @endphp
 

@@ -57,19 +57,6 @@ class AppServiceProvider extends ServiceProvider
                 return Setting::all()->pluck('value', 'key')->all();
             });
 
-            $navCityRows = Cache::remember('active_cities_nav', 3600, function (): array {
-                if (!Schema::hasTable('cities')) {
-                    return [];
-                }
-
-                return City::where('is_active', true)
-                    ->orderBy('sort_order')
-                    ->orderBy('name')
-                    ->get()
-                    ->toArray();
-            });
-            $navCities = City::hydrate($navCityRows);
-
             $navBoxCityRows = Cache::remember('nav_box_cities', 3600, function (): array {
                 if (!Schema::hasTable('cities')) {
                     return [];
@@ -141,7 +128,6 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with([
                 'siteSettings' => $siteSettings,
-                'navCities' => $navCities,
                 'navBoxCities' => $navBoxCities,
                 'siteNavigation' => $siteNavigation,
                 'menuCategories' => $menuCategories,
@@ -161,7 +147,7 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
             if ($model instanceof City) {
-                Cache::forget('nav_cities');
+                Cache::forget('active_cities_nav');
                 Cache::forget('nav_box_cities');
             }
         };

@@ -204,31 +204,6 @@ class User extends Authenticatable
         return in_array((int) $cityId, $this->allowedCityIds() ?? [], true);
     }
 
-    public function isEditor(): bool
-    {
-        if ($this->isSuperAdmin()) {
-            return true;
-        }
-
-        return $this->hasAnyPermission([
-            'articles.publish',
-            'articles.delete',
-            'people.publish',
-            'people.delete',
-            'categories.manage',
-            'tags.manage',
-            'nominations.manage',
-            'brands.manage',
-            'magazine.manage',
-            'subscribers.view',
-        ]);
-    }
-
-    public function isContributor(): bool
-    {
-        return $this->canAccessAdmin();
-    }
-
     public function canAccessAdmin(): bool
     {
         if ($this->isSuperAdmin()) {

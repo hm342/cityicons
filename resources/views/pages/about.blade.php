@@ -57,7 +57,7 @@
 <x-layouts.app
   :title="$aboutTitle . ' — Editorial Platform · CITYICONS'"
   :description="$aboutDek"
-  :canonical="$isCity ? url('/' . $cSlug . '/about') : url('/about')"
+  :canonical="url('/about')"
   active="about"
   :city="$city ?? null"
   :darkTheme="$isCity"

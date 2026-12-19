@@ -460,7 +460,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (img.classList.contains('cityicon-logo-img') ||
         img.classList.contains('rm-city-brand-logo__img') ||
         img.classList.contains('vogue-footer-logo-img') ||
-        img.closest('.cityicon-main-logo, .rm-city-brand-logo, .vogue-footer__logo-wrap, .hero-big-banner__brand-stamp')) {
+        img.classList.contains('ci-fs-nav__logo-img') ||
+        img.closest('.cityicon-main-logo, .rm-city-brand-logo, .ci-footer-logo-wrap, .ci-footer-logo-link, .hero-big-banner__brand-stamp')) {
       return;
     }
     img.dataset.fallbackApplied = 'true';

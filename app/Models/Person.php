@@ -84,9 +84,4 @@ class Person extends Model
     {
         return $query->where('type', 'rising');
     }
-
-    public function scopeForTheList(Builder $query, int $year, int $month): Builder
-    {
-        return $query->where('year', $year)->where('month', $month);
-    }
 }

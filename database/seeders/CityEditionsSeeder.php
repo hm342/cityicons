@@ -6,7 +6,6 @@ use App\Models\City;
 use App\Models\Category;
 use App\Models\Article;
 use App\Models\Person;
-use App\Models\Tag;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 

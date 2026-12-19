@@ -79,16 +79,6 @@ class NavigationItem extends Model
         return $query->where('is_active', true);
     }
 
-    public function scopeForGroup(Builder $query, string $group): Builder
-    {
-        return $query->where('group', $group);
-    }
-
-    public function scopeForScope(Builder $query, bool $isCity): Builder
-    {
-        return $query->whereIn('scope', ['all', $isCity ? 'city' : 'national']);
-    }
-
     /**
      * Resolve the navigable URL for the current national or city context.
      */

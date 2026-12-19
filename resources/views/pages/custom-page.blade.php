@@ -66,7 +66,11 @@
           <div class="rm-grid-cards" style="margin-bottom:48px;">
             @foreach($articles as $art)
               <a href="{{ $art->publicUrl() }}" class="rm-grid-card">
-                <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
+                @if($art->cover_image)
+                  <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
+                @else
+                  <div class="rm-grid-card-img ci-img-fallback"></div>
+                @endif
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
                   <span class="cat-italic">{{ $art->category ? $art->category->name : 'Story' }}</span>

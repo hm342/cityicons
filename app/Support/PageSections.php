@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\Cache;
-use App\Models\Article;
 use App\Models\City;
 use App\Models\MagazineEdition;
 use App\Models\Person;

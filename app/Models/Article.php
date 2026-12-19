@@ -88,11 +88,6 @@ class Article extends Model
         return $query->whereHas('city', fn ($q) => $q->where('slug', $slug));
     }
 
-    public function scopeForSection(Builder $query, string $section): Builder
-    {
-        return $query->where('section', $section);
-    }
-
     /**
      * Canonical slug-preferred public URL for this article/story.
      */

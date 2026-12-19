@@ -32,10 +32,10 @@
   ];
   if ($hasCity) {
     $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => $cName, 'item' => url('/' . $cSlug)];
-    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 3, 'name' => 'Stories', 'item' => url('/' . $cSlug . '/stories')];
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 3, 'name' => 'Icons', 'item' => url('/' . $cSlug . '/icons')];
     $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 4, 'name' => $article->title, 'item' => $articleUrl];
   } else {
-    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'Stories', 'item' => url('/stories')];
+    $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'Icons', 'item' => url('/icons')];
     $breadcrumbs[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $article->title, 'item' => $articleUrl];
   }
   $breadcrumbSchema = [
@@ -68,7 +68,7 @@
   @endpush
 
   <x-slot:header>
-    <x-city-header :city="$article->city" active="stories" />
+    <x-city-header :city="$article->city" active="icons" />
   </x-slot:header>
 
   <article style="padding: 24px 0 64px;">
@@ -81,9 +81,9 @@
         @if($hasCity)
           <a href="{{ url('/' . $cSlug) }}" style="color:var(--text-dim);">{{ $cName }}</a>
           <span style="margin:0 8px;">/</span>
-          <a href="{{ url('/' . $cSlug . '/stories') }}" style="color:var(--text-dim);">Stories</a>
+          <a href="{{ url('/' . $cSlug . '/icons') }}" style="color:var(--text-dim);">Icons</a>
         @else
-          <a href="{{ url('/stories') }}" style="color:var(--text-dim);">Stories</a>
+          <a href="{{ url('/icons') }}" style="color:var(--text-dim);">Icons</a>
         @endif
         <span style="margin:0 8px;">/</span>
         <span style="color:var(--vogue-red-text, #ff7b82);">{{ Str::limit($article->title, 40) }}</span>
@@ -214,15 +214,19 @@
                 More {{ $hasCity ? 'From ' . $cName : 'Editorial Stories' }}
               </h2>
             </div>
-            <a href="{{ $hasCity ? url('/' . $cSlug . '/stories') : url('/stories') }}" class="btn-pill" style="margin-top:0;">
-              View All Stories &rarr;
+            <a href="{{ $hasCity ? url('/' . $cSlug . '/icons') : url('/icons') }}" class="btn-pill" style="margin-top:0;">
+              View All Icons &rarr;
             </a>
           </div>
 
           <div class="rm-grid-cards">
             @foreach($related as $rel)
               <a href="{{ $rel->publicUrl() }}" class="rm-grid-card">
-                <img src="{{ $rel->cover_image }}" alt="{{ $rel->title }}" class="rm-grid-card-img" loading="lazy">
+                @if($rel->cover_image)
+                  <img src="{{ $rel->cover_image }}" alt="{{ $rel->title }}" class="rm-grid-card-img" loading="lazy">
+                @else
+                  <div class="rm-grid-card-img ci-img-fallback"></div>
+                @endif
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
                   <span class="cat-italic">{{ $rel->category ? $rel->category->name : 'Story' }}</span>

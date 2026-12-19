@@ -43,20 +43,18 @@ class AppDesignAndAdminControlsTest extends TestCase
         $category = Category::create([
             'name' => 'Fashion',
             'slug' => 'fashion',
-            'type' => 'article',
+            'type' => 'person',
             'is_active' => true,
         ]);
 
-        Article::create([
-            'title' => 'Silk Looms of Surat',
-            'slug' => 'silk-looms-of-surat',
-            'excerpt' => 'Craftsmanship documented.',
-            'body' => '<p>Story body.</p>',
+        Person::create([
+            'name' => 'Rohan Silk Weaver',
+            'slug' => 'rohan-silk-weaver',
+            'profession' => 'Master Weaver',
             'city_id' => $city->id,
             'category_id' => $category->id,
+            'type' => 'icon',
             'status' => 'published',
-            'published_at' => now()->subHour(),
-            'is_cover' => true,
         ]);
 
         NavigationItem::create([
@@ -129,8 +127,8 @@ class AppDesignAndAdminControlsTest extends TestCase
         $response->assertSee('ci-footer-single', false);
         $response->assertSee('Advertise with Us');
         $response->assertDontSee('>Information<', false);
-        // Dynamic homepage city section rendered without hardcoded city names
-        $response->assertSee('Silk Looms of Surat');
+        // Dynamic homepage city Icons section rendered without hardcoded city names
+        $response->assertSee('Rohan Silk Weaver');
     }
 
     public function test_city_edition_page_removes_subnav_and_renders_subscribe_cta(): void
@@ -153,12 +151,12 @@ class AppDesignAndAdminControlsTest extends TestCase
         $response->assertSee('Flagship Edition');
     }
 
-    public function test_category_wise_pages_render_matching_articles(): void
+    public function test_category_wise_pages_render_matching_icons(): void
     {
         $fashion = Category::create([
             'name' => 'Fashion',
             'slug' => 'fashion',
-            'type' => 'article',
+            'type' => 'person',
             'description' => 'Style and craftsmanship.',
             'is_active' => true,
         ]);
@@ -166,31 +164,31 @@ class AppDesignAndAdminControlsTest extends TestCase
         $beauty = Category::create([
             'name' => 'Beauty',
             'slug' => 'beauty',
-            'type' => 'article',
+            'type' => 'person',
             'is_active' => true,
         ]);
 
-        Article::create([
-            'title' => 'Handloom Couture Feature',
-            'slug' => 'handloom-couture-feature',
+        Person::create([
+            'name' => 'Asha Handloom Icon',
+            'slug' => 'asha-handloom-icon',
             'category_id' => $fashion->id,
+            'type' => 'icon',
             'status' => 'published',
-            'published_at' => now()->subMinute(),
         ]);
 
-        Article::create([
-            'title' => 'Botanical Skincare Rituals',
-            'slug' => 'botanical-skincare-rituals',
+        Person::create([
+            'name' => 'Kavya Botanical Founder',
+            'slug' => 'kavya-botanical-founder',
             'category_id' => $beauty->id,
+            'type' => 'icon',
             'status' => 'published',
-            'published_at' => now()->subMinute(),
         ]);
 
         $response = $this->get('/category/fashion');
 
         $response->assertStatus(200);
-        $response->assertSee('Handloom Couture Feature');
-        $response->assertDontSee('Botanical Skincare Rituals');
+        $response->assertSee('Asha Handloom Icon');
+        $response->assertDontSee('Kavya Botanical Founder');
     }
 
     public function test_subscribe_endpoint_stores_subscriber_and_unsubscribe_works(): void
@@ -381,12 +379,12 @@ class AppDesignAndAdminControlsTest extends TestCase
             'show_on_home' => false,
         ]);
 
-        Article::create([
-            'title' => 'Baroda Heritage Walk',
-            'slug' => 'baroda-heritage-walk',
+        Person::create([
+            'name' => 'Baroda Heritage Architect',
+            'slug' => 'baroda-heritage-architect',
             'city_id' => $city->id,
+            'type' => 'icon',
             'status' => 'published',
-            'published_at' => now()->subMinute(),
         ]);
 
         // Update site & design settings + enable Baroda on homepage with cinema layout
@@ -414,7 +412,7 @@ class AppDesignAndAdminControlsTest extends TestCase
         $home->assertSee('ci-fs-nav--gray', false);
         $home->assertSee('Subscribe Now');
         $home->assertSee('Partner With Us');
-        $home->assertSee('Baroda Heritage Walk');
+        $home->assertSee('Baroda Heritage Architect');
 
         // Team user CRUD
         $this->actingAs($superAdmin)->post('/admin/users', [
@@ -664,12 +662,12 @@ class AppDesignAndAdminControlsTest extends TestCase
             'published_at' => now()->subMinute(),
         ]);
 
-        // City page drawer navigation contains section links only for populated sections
+        // City page drawer navigation contains Icons-only section links for populated sections
         $cityResponse = $this->get('/bhavnagar');
         $cityResponse->assertStatus(200);
         $cityResponse->assertSee('#sec-featured-icons', false);
-        $cityResponse->assertSee('#sec-stories', false);
-        $cityResponse->assertSee('#sec-in-city', false);
+        $cityResponse->assertDontSee('#sec-stories', false);
+        $cityResponse->assertDontSee('#sec-in-city', false);
         $cityResponse->assertDontSee('#sec-rising', false);
         $cityResponse->assertDontSee('#sec-magazine', false);
         $cityResponse->assertDontSee('/bhavnagar/about', false);
@@ -703,18 +701,15 @@ class AppDesignAndAdminControlsTest extends TestCase
         // Blocked from editing Surat's sections
         $this->actingAs($user)->get('/admin/city-sections?city_id=' . $surat->id)->assertStatus(403);
 
-        // Allowed to manage Mumbai's own sections & customize section nav
+        // Allowed to manage Mumbai's own Icons-only sections & customize section nav
         $this->actingAs($user)->post('/admin/city-sections/' . $mumbai->id, [
             'sections' => [
                 'hero' => ['nav_label' => 'Cover', 'title' => 'Mumbai Cover', 'subtitle' => 'Main', 'order' => 1, 'enabled' => '1', 'show_in_nav' => '1'],
                 'manifesto' => ['nav_label' => 'Manifesto', 'title' => 'Manifesto', 'subtitle' => 'Sub', 'order' => 2, 'enabled' => '1', 'show_in_nav' => '1'],
                 'featured_icons' => ['nav_label' => 'Mumbai Icons', 'title' => 'Mumbai Icons Heading', 'subtitle' => 'Sub', 'order' => 3, 'enabled' => '1', 'show_in_nav' => '1'],
-                'rising' => ['nav_label' => 'Rising Talent', 'title' => 'Rising', 'subtitle' => 'Sub', 'order' => 4, 'show_in_nav' => '0', 'show_in_nav' => '1'],
-                'stories' => ['nav_label' => 'Mumbai Stories', 'title' => 'Mumbai Deep Reads', 'subtitle' => 'Sub', 'order' => 5, 'enabled' => '1', 'show_in_nav' => '1'],
-                'the_list' => ['nav_label' => 'The List', 'title' => 'The List', 'subtitle' => 'Sub', 'order' => 6, 'enabled' => '1', 'show_in_nav' => '1'],
-                'magazine' => ['nav_label' => 'Magazine', 'title' => 'Magazine', 'subtitle' => 'Sub', 'order' => 7, 'enabled' => '1', 'show_in_nav' => '1'],
-                'in_city' => ['nav_label' => 'In Mumbai', 'title' => 'In Mumbai', 'subtitle' => 'Sub', 'order' => 8, 'enabled' => '1', 'show_in_nav' => '1'],
-                'closing' => ['nav_label' => 'Closing', 'title' => 'Closing', 'subtitle' => 'Note', 'order' => 9, 'enabled' => '1'],
+                'the_list' => ['nav_label' => 'The List', 'title' => 'The List', 'subtitle' => 'Sub', 'order' => 4, 'enabled' => '1', 'show_in_nav' => '1'],
+                'magazine' => ['nav_label' => 'Magazine', 'title' => 'Magazine', 'subtitle' => 'Sub', 'order' => 5, 'enabled' => '1', 'show_in_nav' => '1'],
+                'closing' => ['nav_label' => 'Closing', 'title' => 'Closing', 'subtitle' => 'Note', 'order' => 6, 'enabled' => '1'],
             ],
         ])->assertRedirect();
 
@@ -725,21 +720,14 @@ class AppDesignAndAdminControlsTest extends TestCase
             'type' => 'icon',
             'status' => 'published',
         ]);
-        Article::create([
-            'title' => 'Mumbai Harbour Essay',
-            'slug' => 'mumbai-harbour-essay',
-            'city_id' => $mumbai->id,
-            'type' => 'article',
-            'status' => 'published',
-            'published_at' => now()->subMinute(),
-        ]);
 
         $mumbaiRes = $this->get('/mumbai');
         $mumbaiRes->assertStatus(200);
         $mumbaiRes->assertSee('Mumbai Icons Heading');
-        $mumbaiRes->assertSee('Mumbai Deep Reads');
+        $mumbaiRes->assertSee('Mumbai Craft Icon');
         $mumbaiRes->assertDontSee('id="sec-rising"', false);
         $mumbaiRes->assertDontSee('#sec-rising', false);
+        $mumbaiRes->assertDontSee('id="sec-stories"', false);
     }
 
     public function test_custom_menu_page_builder_and_local_only_image_forms(): void
@@ -930,10 +918,8 @@ class AppDesignAndAdminControlsTest extends TestCase
         $this->assertSame('published', $article->status);
         $this->assertTrue($article->is_cover);
 
-        // Verify live frontend rendering
+        // Verify admin listing & direct article reader still work while homepage & city pages focus on Icons
         $this->actingAs($superAdmin)->get('/admin/articles')->assertStatus(200)->assertSee('Timber Pol Courtyards of Old Ahmedabad');
-        $this->get('/')->assertStatus(200)->assertSee('Timber Pol Courtyards of Old Ahmedabad');
-        $this->get('/ahmedabad')->assertStatus(200)->assertSee('Timber Pol Courtyards of Old Ahmedabad');
         $this->get('/article/' . $article->id)->assertStatus(200)->assertSee('Detailed architectural documentation across centuries.');
 
         // Update article
@@ -1110,11 +1096,11 @@ class AppDesignAndAdminControlsTest extends TestCase
         $this->assertGreaterThanOrEqual(7, Subscriber::count());
         $this->assertGreaterThanOrEqual(3, \App\Models\CustomPage::count());
 
-        // Verify seeded frontend pages & admin login/dashboard load cleanly
-        $this->get('/')->assertStatus(200)->assertSee('Velvet, Patola');
+        // Verify seeded frontend pages & admin login/dashboard load cleanly (Icons-only portal + city editions)
+        $this->get('/')->assertStatus(200)->assertSee('Bhavnagar');
         $this->get('/bhavnagar')->assertStatus(200)->assertSee('Bhavnagar');
-        $this->get('/surat')->assertStatus(200)->assertSee('Textile Futures of Surat');
-        $this->get('/jaipur')->assertStatus(200)->assertSee('Block Prints of Bagru');
+        $this->get('/surat')->assertStatus(200)->assertSee('Surat');
+        $this->get('/jaipur')->assertStatus(200)->assertSee('Jaipur');
         $this->get('/bhavnagar/magazine')->assertStatus(200)->assertSee('Bhavnagar Issue 02');
         $this->get('/bhavnagar/featured-brands')->assertStatus(200)->assertSee('Nilambag Heritage Crafts');
         $this->actingAs($admin)->get('/admin')->assertStatus(200);
@@ -1197,56 +1183,55 @@ class AppDesignAndAdminControlsTest extends TestCase
         $admin = User::factory()->create(['role' => 'super_admin']);
         $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
 
-        $beauty = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'article', 'is_active' => true]);
-        $tech = Category::create(['name' => 'Tech', 'slug' => 'tech', 'type' => 'article', 'is_active' => true]);
+        $beauty = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'person', 'is_active' => true]);
+        $tech = Category::create(['name' => 'Tech', 'slug' => 'tech', 'type' => 'person', 'is_active' => true]);
 
-        Article::create(['title' => 'Botanical Skincare Revival', 'slug' => 'botanical-skincare', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'status' => 'published', 'published_at' => now()->subMinutes(10)]);
-        Article::create(['title' => 'Legacy Perfumers of Kannauj', 'slug' => 'perfumers-kannauj', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'status' => 'published', 'published_at' => now()->subMinutes(5)]);
-        Article::create(['title' => 'Clean Beauty Dispatch Three', 'slug' => 'clean-beauty-three', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'status' => 'published', 'published_at' => now()->subMinutes(1)]);
-        Article::create(['title' => 'Cloud Infra Story Unrelated', 'slug' => 'cloud-infra-unrelated', 'category_id' => $tech->id, 'city_id' => $mumbai->id, 'status' => 'published', 'published_at' => now()->subMinutes(2)]);
+        Person::create(['name' => 'Botanical Skincare Founder', 'slug' => 'botanical-founder', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'type' => 'icon', 'sort_order' => 30, 'status' => 'published']);
+        Person::create(['name' => 'Legacy Perfumer One', 'slug' => 'legacy-perfumer-one', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'type' => 'icon', 'sort_order' => 20, 'status' => 'published']);
+        Person::create(['name' => 'Clean Beauty Icon Two', 'slug' => 'clean-beauty-two', 'category_id' => $beauty->id, 'city_id' => $mumbai->id, 'type' => 'icon', 'sort_order' => 10, 'status' => 'published']);
+        Person::create(['name' => 'Cloud Infra Icon Unrelated', 'slug' => 'cloud-infra-icon', 'category_id' => $tech->id, 'city_id' => $mumbai->id, 'type' => 'icon', 'sort_order' => 1, 'status' => 'published']);
 
         // Visit homepage builder & confirm defaults initialize cleanly
         $this->actingAs($admin)->get('/admin/homepage')->assertStatus(200);
 
-        // Hide city showcases & news strip so we isolate our Beauty category section assertion cleanly
+        // Hide existing homepage sections so we isolate our Beauty Icons directory section assertion cleanly
         \App\Models\PageSection::whereNull('page_id')->update(['is_active' => false]);
 
-        // Add a dynamic Beauty Category feed limited to 2 items sorted alphabetical
+        // Add a dynamic Beauty Category Icons directory section limited to 2 items
         $this->actingAs($admin)->post('/admin/homepage', [
-            'section_type' => 'articles_grid',
-            'layout' => 'sticky_lead',
-            'title' => 'Beauty & Grooming Edit',
+            'section_type' => 'people_directory',
+            'layout' => '4col',
+            'title' => 'Beauty & Grooming Icons',
             'category_id' => $beauty->id,
-            'sort_by' => 'latest',
+            'person_type' => 'icon',
+            'sort_by' => 'sort_order',
             'items_limit' => 2,
             'background_tone' => 'default',
             'is_active' => '1',
         ])->assertRedirect(route('admin.homepage.index'));
 
         $home = $this->get('/')->assertStatus(200);
-        $home->assertSee('Beauty &amp; Grooming Edit', false);
-        $home->assertSee('Clean Beauty Dispatch Three');
-        $home->assertSee('Legacy Perfumers of Kannauj');
-        $home->assertDontSee('Botanical Skincare Revival'); // Respects items_limit = 2
-        $home->assertDontSee('Cloud Infra Story Unrelated'); // Respects category_id = Beauty
+        $home->assertSee('Beauty &amp; Grooming Icons', false);
+        $home->assertSee('Clean Beauty Icon Two');
+        $home->assertSee('Legacy Perfumer One');
+        $home->assertDontSee('Botanical Skincare Founder'); // Respects items_limit = 2
+        $home->assertDontSee('Cloud Infra Icon Unrelated'); // Respects category_id = Beauty
 
         // Toggle section off -> hides from homepage
-        $beautySec = \App\Models\PageSection::where('title', 'Beauty & Grooming Edit')->firstOrFail();
+        $beautySec = \App\Models\PageSection::where('title', 'Beauty & Grooming Icons')->firstOrFail();
         $this->actingAs($admin)->post('/admin/homepage/' . $beautySec->id . '/toggle')->assertRedirect();
-        $this->get('/')->assertDontSee('Beauty &amp; Grooming Edit', false);
+        $this->get('/')->assertDontSee('Beauty &amp; Grooming Icons', false);
     }
 
     public function test_custom_page_supports_multiple_reusable_dynamic_sections(): void
     {
         $admin = User::factory()->create(['role' => 'super_admin']);
         $jaipur = City::create(['name' => 'Jaipur', 'slug' => 'jaipur', 'state' => 'Rajasthan', 'is_active' => true]);
-        $beauty = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'article', 'is_active' => true]);
-        $design = Category::create(['name' => 'Design', 'slug' => 'design', 'type' => 'article', 'is_active' => true]);
-
-        Article::create(['title' => 'Ayurvedic Apothecary Jaipur', 'slug' => 'ayurvedic-apothecary', 'category_id' => $beauty->id, 'city_id' => $jaipur->id, 'status' => 'published', 'published_at' => now()->subMinute()]);
-        Article::create(['title' => 'Block Print Architecture', 'slug' => 'block-print-arch', 'category_id' => $design->id, 'city_id' => $jaipur->id, 'status' => 'published', 'published_at' => now()->subMinute()]);
+        $beauty = Category::create(['name' => 'Beauty', 'slug' => 'beauty', 'type' => 'person', 'is_active' => true]);
+        $design = Category::create(['name' => 'Design', 'slug' => 'design', 'type' => 'person', 'is_active' => true]);
 
         Person::create(['name' => 'Meera Artisan', 'slug' => 'meera-artisan', 'type' => 'icon', 'city_id' => $jaipur->id, 'category_id' => $beauty->id, 'status' => 'published']);
+        Person::create(['name' => 'Vikram Architect', 'slug' => 'vikram-architect', 'type' => 'icon', 'city_id' => $jaipur->id, 'category_id' => $design->id, 'status' => 'published']);
 
         $this->actingAs($admin)->post('/admin/pages', [
             'title' => 'Beauty Collective',
@@ -1260,12 +1245,12 @@ class AppDesignAndAdminControlsTest extends TestCase
 
         $page = \App\Models\CustomPage::where('slug', 'beauty-collective')->firstOrFail();
 
-        // Add Section 1: Beauty Category Articles
+        // Add Section 1: Editorial Intro Block
         $this->actingAs($admin)->post('/admin/pages/' . $page->id . '/sections', [
-            'section_type' => 'articles_grid',
+            'section_type' => 'editorial_html',
             'layout' => '4col',
-            'title' => 'Beauty Stories',
-            'category_id' => $beauty->id,
+            'title' => 'Beauty Heritage Note',
+            'body' => '<p>Handcrafted apothecary stewards.</p>',
             'sort_by' => 'latest',
             'items_limit' => 4,
             'background_tone' => 'paper',
@@ -1288,9 +1273,9 @@ class AppDesignAndAdminControlsTest extends TestCase
         foreach (['/p/beauty-collective', '/page/beauty-collective'] as $url) {
             $res = $this->get($url)->assertStatus(200);
             $res->assertSee('Beauty Collective — Custom SEO Title');
-            $res->assertSee('Beauty Stories');
-            $res->assertSee('Ayurvedic Apothecary Jaipur');
-            $res->assertDontSee('Block Print Architecture');
+            $res->assertSee('Beauty Heritage Note');
+            $res->assertSee('Handcrafted apothecary stewards.');
+            $res->assertDontSee('Vikram Architect');
             $res->assertSee('Beauty Creators');
             $res->assertSee('Meera Artisan');
         }
@@ -1350,7 +1335,7 @@ class AppDesignAndAdminControlsTest extends TestCase
         $home = $this->get('/')->assertStatus(200);
         $home->assertSee('Beauty Guide');
         $home->assertSee('/category/beauty', false);
-        $home->assertSee('Custom Drawer Only');
+        $home->assertDontSee('Custom Drawer Only');
         $home->assertSee('Curated Links');
         $home->assertSee('Custom Explore Link');
         $home->assertDontSee('class="ci-footer-col__title">Policies<', false);
@@ -1467,29 +1452,21 @@ class AppDesignAndAdminControlsTest extends TestCase
             'is_active' => '1',
         ])->assertRedirect();
 
-        // Verify /category/beauty renders all 4 distinct sections with mixed city items & Explore More buttons
+        // Verify /category/beauty renders Icons & Magazine Editions only (no Articles/Blogs sections)
         $catPage = $this->get('/category/beauty')->assertStatus(200);
-        $catPage->assertSee('Articles');
-        $catPage->assertSee('Jaipur Botanical Rituals Article');
-        $catPage->assertSee('Blogs &amp; Stories', false);
-        $catPage->assertSee('Mumbai Atelier Journal Blog');
-        $catPage->assertSee('Icons &amp; Profiles', false);
+        $catPage->assertDontSee('>Articles<', false);
+        $catPage->assertDontSee('Jaipur Botanical Rituals Article');
+        $catPage->assertDontSee('Blogs &amp; Stories', false);
+        $catPage->assertDontSee('Mumbai Atelier Journal Blog');
+        $catPage->assertSee('Documented Icons');
         $catPage->assertSee('Dr. Meera Kapoor');
         $catPage->assertSee('Magazine Editions');
         $catPage->assertSee('Beauty Issue Vol 7');
-        $catPage->assertSee('/stories?category=beauty&amp;type=article', false);
-        $catPage->assertSee('/stories?category=beauty&amp;type=story', false);
         $catPage->assertSee('/icons?category=beauty', false);
         $catPage->assertSee('/magazine?category=beauty', false);
 
-        // Verify Explore More destinations honor type & category filters
-        $articlesFeed = $this->get('/stories?category=beauty&type=article')->assertStatus(200);
-        $articlesFeed->assertSee('Jaipur Botanical Rituals Article');
-        $articlesFeed->assertDontSee('Mumbai Atelier Journal Blog');
-
-        $allArticlesByCat = $this->get('/stories?type=article')->assertStatus(200);
-        $allArticlesByCat->assertSee('Jaipur Botanical Rituals Article');
-        $allArticlesByCat->assertSee('Stepwells of Rajasthan Article');
+        // Legacy /stories redirects permanently to /icons
+        $this->get('/stories?category=beauty')->assertStatus(301)->assertRedirect('/icons?category=beauty');
 
         $magFiltered = $this->get('/magazine?category=beauty')->assertStatus(200);
         $magFiltered->assertSee('Beauty Issue Vol 7');
@@ -1545,26 +1522,20 @@ class AppDesignAndAdminControlsTest extends TestCase
             'status' => 'published',
         ]);
 
-        // City homepage keeps fixed section nav inside drawer, zero horizontal navbar, and clean Explore links
+        // City homepage keeps fixed Icons-only section nav inside drawer, zero horizontal navbar, and clean Explore Icons link
         $cityHome = $this->get('/bhavnagar')->assertStatus(200);
         $cityHome->assertDontSee('class="ci-header-top-links"', false);
         $cityHome->assertSee('#sec-featured-icons', false);
-        $cityHome->assertSee('#sec-stories', false);
-        $cityHome->assertSee('/bhavnagar/stories?type=article', false);
+        $cityHome->assertDontSee('#sec-stories', false);
+        $cityHome->assertDontSee('#sec-rising', false);
         $cityHome->assertSee('/bhavnagar/icons', false);
         $cityHome->assertSee('class="rm-explore-link"', false);
-
-        // Clicking Explore All Articles opens /bhavnagar/stories?type=article with ALL Bhavnagar articles & top category tabs
-        $cityArticles = $this->get('/bhavnagar/stories?type=article')->assertStatus(200);
-        $cityArticles->assertSee('rm-filter-pill', false);
-        $cityArticles->assertSee('Fashion');
-        $cityArticles->assertSee('Heritage');
-        $cityArticles->assertSee('Bhavnagar Indigo Dye Craft');
-        $cityArticles->assertSee('Gaurishankar Lake Walks');
 
         // Clicking Explore All Icons opens /bhavnagar/icons with category sections & top category tabs
         $cityIcons = $this->get('/bhavnagar/icons')->assertStatus(200);
         $cityIcons->assertSee('rm-filter-pill', false);
+        $cityIcons->assertSee('Fashion');
+        $cityIcons->assertSee('Heritage');
         $cityIcons->assertSee('Raghav Mehta');
         $cityIcons->assertSee('Kavita Shah');
     }
@@ -1662,7 +1633,7 @@ class AppDesignAndAdminControlsTest extends TestCase
         $dash->assertDontSee('City Sections &amp; Nav', false);
         $dash->assertDontSee(route('admin.city-sections.index'), false);
 
-        // City with only 1 published Rising profile shows Rising & The List, while hiding empty Featured Icons, Stories, Magazine, In City
+        // Legacy 'rising' person record in DB renders seamlessly under Featured Icons & The List without DB changes, while hiding empty Magazine
         Person::create([
             'name' => 'Aarav Patel',
             'slug' => 'aarav-patel',
@@ -1672,10 +1643,10 @@ class AppDesignAndAdminControlsTest extends TestCase
         ]);
 
         $cityPage = $this->get('/surat')->assertStatus(200);
-        $cityPage->assertSee('id="sec-rising"', false);
+        $cityPage->assertSee('id="sec-featured-icons"', false);
         $cityPage->assertSee('id="sec-the-list"', false);
         $cityPage->assertSee('Aarav Patel');
-        $cityPage->assertDontSee('id="sec-featured-icons"', false);
+        $cityPage->assertDontSee('id="sec-rising"', false);
         $cityPage->assertDontSee('id="sec-stories"', false);
         $cityPage->assertDontSee('id="sec-magazine"', false);
         $cityPage->assertDontSee('id="sec-in-city"', false);
@@ -2076,8 +2047,6 @@ class AppDesignAndAdminControlsTest extends TestCase
 
         $article = Article::where('title', 'Restoring Stone Pavilions')->firstOrFail();
         $this->assertCount(2, $article->categories);
-        $this->get('/category/architecture')->assertStatus(200)->assertSee('Restoring Stone Pavilions');
-        $this->get('/category/craft-design')->assertStatus(200)->assertSee('Restoring Stone Pavilions');
 
         // 3. Icon created with Key-Value Factsheet details + multiple categories
         $this->actingAs($superAdmin)->post('/admin/people', [
@@ -2172,10 +2141,10 @@ class AppDesignAndAdminControlsTest extends TestCase
 
         $cityDash = $this->actingAs($superAdmin)->get('/admin')->assertStatus(200);
         $cityDash->assertSee('Bhavnagar Workspace');
-        $cityDash->assertSee('Articles &amp; Stories', false);
-        $cityDash->assertSee('Icons &amp; People', false);
+        $cityDash->assertDontSee('Articles &amp; Stories', false);
+        $cityDash->assertSee('Icons Directory');
         $cityDash->assertSee('Magazine Editions');
-        $cityDash->assertSee('New Article');
+        $cityDash->assertSee('Add Icon');
         $cityDash->assertSee('Back to Main Site');
         $cityDash->assertDontSee('Landing Main Menu');
         $cityDash->assertDontSee('Homepage Builder');

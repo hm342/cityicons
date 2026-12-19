@@ -53,14 +53,26 @@
           </div>
         </div>
 
-        <!-- Hero Image (Local Upload Only) -->
-        <div style="border-top:1px solid var(--border-color); padding-top:20px; margin-top:10px;">
-          <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Hero Header Image</h3>
-          <x-admin.image-upload
-            name="hero_image_file"
-            label="Upload City Hero Banner"
-            helper="Recommended 1600×900px JPG, PNG, or WebP from your computer."
-          />
+        <!-- Hero Image & City Logo (Local Upload Only) -->
+        <div style="border-top:1px solid var(--border-color); padding-top:20px; margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:18px;">
+          <div>
+            <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">Hero Header Image</h3>
+            <x-admin.image-upload
+              name="hero_image_file"
+              label="Upload City Hero Banner"
+              helper="Recommended 1600×900px JPG, PNG, or WebP from your computer."
+            />
+          </div>
+          <div>
+            <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; margin-bottom:14px;">City Logo</h3>
+            <x-admin.image-upload
+              name="logo_image_file"
+              label="Upload City Logo (Auto Header &amp; Footer)"
+              previewFit="contain"
+              previewBg="dark"
+              helper="Transparent white/light PNG or WebP recommended. Shown automatically across this city's website."
+            />
+          </div>
         </div>
 
         <div style="border-top:1px solid var(--border-color); padding-top:16px; margin-top:20px; display:flex; flex-direction:column; gap:12px;">
@@ -85,14 +97,14 @@
               <input type="checkbox" name="show_on_home" value="1" {{ old('show_on_home', false) ? 'checked' : '' }} style="accent-color:var(--primary); width:18px; height:18px;">
               <div>
                 <strong style="font-size:13px;">Feature Section on Homepage</strong>
-                <div class="form-text" style="margin:0;">Display this city's story section on the All-India homepage</div>
+                <div class="form-text" style="margin:0;">Display this city's Icons showcase on the All-India homepage</div>
               </div>
             </label>
 
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label" for="home_layout">Homepage Section Layout</label>
               <select id="home_layout" name="home_layout" class="form-control">
-                <option value="grid" {{ old('home_layout', 'grid') === 'grid' ? 'selected' : '' }}>Sticky Lead + 6-Story Grid</option>
+                <option value="grid" {{ old('home_layout', 'grid') === 'grid' ? 'selected' : '' }}>Sticky Lead + 6-Icon Grid</option>
                 <option value="cinema" {{ old('home_layout') === 'cinema' ? 'selected' : '' }}>Cinema Banner + Carousel</option>
               </select>
             </div>

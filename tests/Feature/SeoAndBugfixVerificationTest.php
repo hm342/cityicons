@@ -79,8 +79,10 @@ class SeoAndBugfixVerificationTest extends TestCase
             ->assertSee('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', false)
             ->assertSee('/bhavnagar', false)
             ->assertSee('/category/living-culture', false)
-            ->assertSee('/article/' . $publishedArticle->slug, false)
             ->assertSee('/person/' . $person->slug, false)
+            ->assertDontSee('/article/' . $publishedArticle->slug, false)
+            ->assertDontSee('/rising', false)
+            ->assertDontSee('/stories', false)
             ->assertDontSee($draftArticle->slug, false);
 
         $robotsResponse = $this->get('/robots.txt');
@@ -129,9 +131,7 @@ class SeoAndBugfixVerificationTest extends TestCase
         $routes = [
             '/',
             '/about',
-            '/stories',
             '/icons',
-            '/rising',
             '/the-list',
             '/magazine',
             '/featured-brands',
@@ -147,6 +147,9 @@ class SeoAndBugfixVerificationTest extends TestCase
             '/article/' . $article->id,
             '/person/' . $person->slug,
         ];
+
+        $this->get('/stories')->assertStatus(301)->assertRedirect('/icons');
+        $this->get('/rising')->assertStatus(301)->assertRedirect('/icons');
 
         foreach ($routes as $path) {
             $resp = $this->get($path);
@@ -183,20 +186,20 @@ class SeoAndBugfixVerificationTest extends TestCase
             'type' => 'article',
             'is_active' => true,
         ]);
-        Article::create([
-            'title' => 'Courtyard Mansions of Gohilwad',
-            'slug' => 'courtyard-mansions-of-gohilwad',
+        Person::create([
+            'name' => 'Gohilwad Courtyard Architect',
+            'slug' => 'gohilwad-courtyard-architect',
+            'tagline' => 'Preserving courtyard mansions of Gohilwad.',
             'category_id' => $cat->id,
             'city_id' => $city->id,
-            'type' => 'article',
+            'type' => 'icon',
             'status' => 'published',
-            'published_at' => now(),
         ]);
 
         // Previously threw SQL error "no such column: city_name"
         $this->get('/category/living-culture?q=courtyard')
             ->assertStatus(200)
-            ->assertSee('Courtyard Mansions of Gohilwad');
+            ->assertSee('Gohilwad Courtyard Architect');
 
         $inquiry = Inquiry::create([
             'type' => 'contact',

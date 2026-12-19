@@ -327,11 +327,13 @@ class ComprehensiveAuditSecurityAndUxTest extends TestCase
         $this->get('/policies/nonexistent-policy')->assertStatus(404);
         $this->get('/bhavnagar/policies/nonexistent-policy')->assertStatus(404);
 
-        // Sitemap includes all 12 policies & city subpages, excludes removed advertising policy
+        // Sitemap includes all 12 policies & city Icons subpages, excludes removed advertising policy & article/rising routes
         $sitemap = $this->get('/sitemap.xml')->assertStatus(200);
         $sitemap->assertDontSee('/policies/advertising', false)
+            ->assertDontSee('/bhavnagar/in-bhavnagar', false)
+            ->assertDontSee('/bhavnagar/rising', false)
             ->assertSee('/policies/accessibility', false)
-            ->assertSee('/bhavnagar/in-bhavnagar', false)
+            ->assertSee('/bhavnagar/icons', false)
             ->assertSee('/bhavnagar/category/culture', false)
             ->assertSee('/bhavnagar/policies/privacy', false);
 

@@ -50,6 +50,7 @@ class CityController extends Controller
             'state' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'hero_image_file' => ['nullable', 'image', 'max:5120'],
+            'logo_image_file' => ['nullable', 'image', 'max:5120'],
             'accent_color' => ['nullable', 'string', 'max:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'is_active' => ['boolean'],
             'show_in_nav' => ['boolean'],
@@ -84,14 +85,21 @@ class CityController extends Controller
             $validated['hero_image'] = null;
         }
 
-        unset($validated['hero_image_file']);
+        if ($request->hasFile('logo_image_file')) {
+            $logoPath = $request->file('logo_image_file')->store('cities/logos', 'public');
+            $validated['logo_image'] = '/storage/' . $logoPath;
+        } else {
+            $validated['logo_image'] = null;
+        }
+
+        unset($validated['hero_image_file'], $validated['logo_image_file']);
 
         $city = City::create($validated);
 
         $this->clearCityCaches();
 
         return redirect()->route('admin.cities.index')
-            ->with('success', "Clean city edition \"{$city->name}\" created. Switch into its workspace to add city-specific stories, people, and editions.");
+            ->with('success', "Clean city edition \"{$city->name}\" created. Switch into its workspace to add city-specific Icons and magazine editions.");
     }
 
     public function edit($id)
@@ -113,6 +121,7 @@ class CityController extends Controller
             'state' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'hero_image_file' => ['nullable', 'image', 'max:5120'],
+            'logo_image_file' => ['nullable', 'image', 'max:5120'],
             'accent_color' => ['required', 'string', 'max:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'is_active' => ['boolean'],
             'show_in_nav' => ['boolean'],
@@ -139,7 +148,14 @@ class CityController extends Controller
             $validated['hero_image'] = null;
         }
 
-        unset($validated['hero_image_file']);
+        if ($request->hasFile('logo_image_file')) {
+            $logoPath = $request->file('logo_image_file')->store('cities/logos', 'public');
+            $validated['logo_image'] = '/storage/' . $logoPath;
+        } elseif ($request->boolean('remove_logo_image_file')) {
+            $validated['logo_image'] = null;
+        }
+
+        unset($validated['hero_image_file'], $validated['logo_image_file']);
 
         $city->update($validated);
 

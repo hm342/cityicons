@@ -9,7 +9,7 @@
       <div>
         <h2 class="card-title"><i class="fa-solid fa-city" style="color:var(--primary); margin-right:8px;"></i> {{ $cities->count() }} Isolated City Editions</h2>
         <div class="form-text">
-          Add new clean city editions (with zero shared data) or delete cities cleanly. Switch into any city workspace to populate its stories, people, partners, and magazine issues.
+          Add new clean city editions (with zero shared data) or delete cities cleanly. Switch into any city workspace to populate its Icons and magazine issues.
         </div>
       </div>
       <div>
@@ -66,11 +66,14 @@
                   <div class="form-text" style="margin-top:3px;">0 shared items · Empty city</div>
                 @else
                   <div style="font-size:12px; font-weight:700; color:var(--text-dark);">
-                    {{ $city->articles_count }} Stories · {{ $city->people_count }} People
+                    {{ $city->people_count }} Icons
                   </div>
                   <div style="font-size:11px; color:var(--text-muted);">
                     {{ $city->magazine_editions_count ?? 0 }} Magazine · {{ $city->brands_count ?? 0 }} Partners
                   </div>
+                @endif
+                @if($city->logo_image)
+                  <span class="badge badge-success" style="margin-top:4px;"><i class="fa-solid fa-image"></i> Custom Logo</span>
                 @endif
               </td>
               <td>

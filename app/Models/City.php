@@ -16,6 +16,7 @@ class City extends Model
         'state',
         'tagline',
         'hero_image',
+        'logo_image',
         'accent_color',
         'is_active',
         'show_in_nav',

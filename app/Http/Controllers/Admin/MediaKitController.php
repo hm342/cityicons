@@ -86,6 +86,7 @@ class MediaKitController extends Controller
     {
         $kit = MediaKit::findOrFail($id);
         $this->authorizeCityAccess($kit->city_id ? (int) $kit->city_id : null);
+        \App\Support\UploadedFileCleaner::deleteStoredPath($kit->cover_image, $kit->pdf_path);
         $kit->delete();
 
         return redirect()->route('admin.media-kits.index')
@@ -116,16 +117,28 @@ class MediaKitController extends Controller
         $media = [];
 
         if ($request->hasFile('cover_image_file')) {
+            if ($existing) {
+                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->cover_image);
+            }
             $media['cover_image'] = '/storage/' . $request->file('cover_image_file')->store('media-kits', 'public');
         } elseif ($request->boolean('remove_cover_image_file')) {
+            if ($existing) {
+                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->cover_image);
+            }
             $media['cover_image'] = null;
         } elseif ($existing) {
             $media['cover_image'] = $existing->cover_image;
         }
 
         if ($request->hasFile('pdf_file')) {
+            if ($existing) {
+                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->pdf_path);
+            }
             $media['pdf_path'] = '/storage/' . $request->file('pdf_file')->store('media-kits', 'public');
         } elseif ($request->boolean('remove_pdf_file')) {
+            if ($existing) {
+                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->pdf_path);
+            }
             $media['pdf_path'] = null;
         } elseif ($existing) {
             $media['pdf_path'] = $existing->pdf_path;

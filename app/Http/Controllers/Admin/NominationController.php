@@ -115,6 +115,7 @@ class NominationController extends Controller
         $this->authorizeCityName($validated['nominee_city']);
 
         if ($request->boolean('remove_nominee_image_file')) {
+            UploadedFileCleaner::deleteStoredPath($nomination->nominee_image_path);
             $validated['nominee_image_path'] = null;
         }
 
@@ -144,6 +145,13 @@ class NominationController extends Controller
             'admin_notes' => ['nullable', 'string'],
         ]);
 
+        if (!empty($validated['nominee_category_id'])) {
+            $allowedCatIds = $this->filterAllowedCategoryIds([(int) $validated['nominee_category_id']]);
+            if (empty($allowedCatIds)) {
+                abort(403, 'Selected category belongs to another city edition.');
+            }
+        }
+
         $validated['nominee_social_linkedin'] = HtmlSanitizer::safeUrl($validated['nominee_social_linkedin'] ?? null);
         $validated['nominee_website'] = HtmlSanitizer::safeUrl($validated['nominee_website'] ?? null);
         $validated['consent_accuracy'] = $request->boolean('consent_accuracy', $existing?->consent_accuracy ?? true);
@@ -153,6 +161,9 @@ class NominationController extends Controller
         $validated['consent_terms'] = $request->boolean('consent_terms', $existing?->consent_terms ?? true);
 
         if ($request->hasFile('nominee_image_file')) {
+            if ($existing) {
+                UploadedFileCleaner::deleteStoredPath($existing->nominee_image_path);
+            }
             $validated['nominee_image_path'] = $request->file('nominee_image_file')->store('private/nominations', 'local');
         }
 
@@ -169,14 +180,24 @@ class NominationController extends Controller
         }
 
         $cities = City::whereIn('id', $allowed)->get();
-        $lower = strtolower($cityName);
+        $lower = strtolower(trim($cityName));
         foreach ($cities as $c) {
-            if (str_contains($lower, strtolower($c->name)) || str_contains($lower, strtolower($c->slug))) {
+            if ($this->cityNameMatchesToken($lower, $c->name) || $this->cityNameMatchesToken($lower, $c->slug)) {
                 return;
             }
         }
 
         abort(403, 'Nominee city must match your assigned city edition(s).');
+    }
+
+    private function cityNameMatchesToken(string $haystackLower, string $token): bool
+    {
+        $clean = strtolower(trim($token));
+        if ($clean === '') {
+            return false;
+        }
+
+        return preg_match('/(?:^|[\s,\/\-|])' . preg_quote($clean, '/') . '(?:$|[\s,\/\-|])/i', $haystackLower) === 1;
     }
 
     public function updateStatus(Request $request, $id)
@@ -349,10 +370,10 @@ class NominationController extends Controller
         }
 
         $cities = City::whereIn('id', $allowed)->get();
-        $nomineeCityLower = strtolower((string) $nomination->nominee_city);
+        $nomineeCityLower = strtolower(trim((string) $nomination->nominee_city));
 
         foreach ($cities as $c) {
-            if (str_contains($nomineeCityLower, strtolower($c->name)) || str_contains($nomineeCityLower, strtolower($c->slug))) {
+            if ($this->cityNameMatchesToken($nomineeCityLower, $c->name) || $this->cityNameMatchesToken($nomineeCityLower, $c->slug)) {
                 return;
             }
         }

@@ -45,7 +45,7 @@
     type="file"
     id="{{ $inputId }}"
     name="{{ $name }}"
-    accept="image/*"
+    accept=".jpg,.jpeg,.png,.webp,.gif,.avif"
     data-local-upload
     style="display:none;"
   >

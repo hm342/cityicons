@@ -143,7 +143,7 @@ function initMobileSidebar() {
 }
 
 function initLocalImageUploads() {
-  const imageExts = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
+  const imageExts = /\.(png|jpe?g|webp|gif|avif)$/i;
   document.querySelectorAll('[data-local-upload]').forEach((input) => {
     if (input.dataset.bound) return;
     input.dataset.bound = 'true';

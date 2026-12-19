@@ -75,11 +75,23 @@ trait ManagesPageSections
                     $validated['article_id'] = null;
                 }
             }
+            if (empty($validated['city_id']) && empty($validated['target_city_ids'])) {
+                if (empty($allowed)) {
+                    abort(403, 'You do not have access to any city edition.');
+                }
+                $validated['city_id'] = (int) $allowed[0];
+            }
         }
 
         if ($request->hasFile('image_file')) {
+            if ($existing && !empty($existing->image_path)) {
+                UploadedFileCleaner::deleteStoredPath($existing->image_path);
+            }
             $validated['image_path'] = '/storage/' . $request->file('image_file')->store('sections', 'public');
         } elseif ($request->boolean('remove_image_file')) {
+            if ($existing && !empty($existing->image_path)) {
+                UploadedFileCleaner::deleteStoredPath($existing->image_path);
+            }
             $validated['image_path'] = null;
         } elseif ($existing) {
             $validated['image_path'] = $existing->image_path;

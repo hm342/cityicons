@@ -142,16 +142,20 @@ class CityController extends Controller
         $validated['is_flagship'] = $request->boolean('is_flagship');
 
         if ($request->hasFile('hero_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($city->hero_image);
             $path = $request->file('hero_image_file')->store('cities', 'public');
             $validated['hero_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_hero_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($city->hero_image);
             $validated['hero_image'] = null;
         }
 
         if ($request->hasFile('logo_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($city->logo_image);
             $logoPath = $request->file('logo_image_file')->store('cities/logos', 'public');
             $validated['logo_image'] = '/storage/' . $logoPath;
         } elseif ($request->boolean('remove_logo_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($city->logo_image);
             $validated['logo_image'] = null;
         }
 
@@ -187,6 +191,7 @@ class CityController extends Controller
             session()->forget('admin_city_id');
         }
 
+        \App\Support\UploadedFileCleaner::deleteStoredPath($city->hero_image, $city->logo_image);
         $cityId = $city->id;
         $cityName = $city->name;
         $citySlug = $city->slug;

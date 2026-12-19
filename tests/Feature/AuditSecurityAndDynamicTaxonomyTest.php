@@ -1,0 +1,303 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Admin\SubscriberController;
+use App\Models\AdminAuditLog;
+use App\Models\Category;
+use App\Models\City;
+use App\Models\CustomPage;
+use App\Models\MagazineEdition;
+use App\Models\Nomination;
+use App\Models\NominationFormField;
+use App\Models\Role;
+use App\Models\Subscriber;
+use App\Models\User;
+use App\Support\HtmlSanitizer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AuditSecurityAndDynamicTaxonomyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function tinyPngUpload(string $name = 'sample.png'): UploadedFile
+    {
+        $rawPng = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+        );
+
+        return UploadedFile::fake()->createWithContent($name, $rawPng);
+    }
+
+    public function test_city_scoped_admin_cannot_access_global_audit_logs_and_unrestricted_can(): void
+    {
+        $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+        $role = Role::create([
+            'name' => 'City Ops',
+            'slug' => 'city-ops',
+            'permissions' => ['users.manage', 'roles.manage'],
+            'city_scope' => 'selected',
+        ]);
+        $role->cities()->attach($bhavnagar->id);
+
+        $cityAdmin = User::factory()->create([
+            'role' => 'custom',
+            'role_id' => $role->id,
+            'city_scope' => 'selected',
+        ]);
+        $cityAdmin->cities()->attach($bhavnagar->id);
+
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+
+        AdminAuditLog::create([
+            'user_id' => $superAdmin->id,
+            'city_id' => null,
+            'action' => 'settings.updated',
+            'resource_type' => 'setting',
+            'resource_id' => 'global',
+            'ip_address' => '127.0.0.1',
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($cityAdmin)->get('/admin/audit-logs')->assertStatus(403);
+        $this->actingAs($superAdmin)->get('/admin/audit-logs')->assertStatus(200)->assertSee('settings.updated');
+    }
+
+    public function test_storage_route_blocks_svg_html_php_traversal_and_enforces_security_headers(): void
+    {
+        Storage::fake('public');
+
+        $rawPng = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+        );
+        Storage::disk('public')->put('cities/sample.png', $rawPng);
+        Storage::disk('public')->put('magazine/issue.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+        Storage::disk('public')->put('ads/xss.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(1)</script></svg>');
+        Storage::disk('public')->put('ads/evil.html', '<script>alert(1)</script>');
+        Storage::disk('public')->put('ads/shell.php', '<?php echo 1; ?>');
+
+        $pngRes = $this->get('/storage/cities/sample.png');
+        $pngRes->assertStatus(200);
+        $pngRes->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $pdfRes = $this->get('/storage/magazine/issue.pdf');
+        $pdfRes->assertStatus(200);
+        $pdfRes->assertHeader('X-Content-Type-Options', 'nosniff');
+        $pdfRes->assertHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+
+        $this->get('/storage/ads/xss.svg')->assertStatus(404);
+        $this->get('/storage/ads/evil.html')->assertStatus(404);
+        $this->get('/storage/ads/shell.php')->assertStatus(404);
+        $this->get('/storage/..%2F..%2F.env')->assertStatus(404);
+    }
+
+    public function test_malicious_svg_uploads_are_rejected_and_safe_url_blocks_backslash_redirect(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $svgPayload = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(1)</script></svg>';
+        $fakeSvg = UploadedFile::fake()->createWithContent('malicious.svg', $svgPayload);
+
+        $this->actingAs($superAdmin)->post('/admin/cities', [
+            'name' => 'Surat',
+            'state' => 'Gujarat',
+            'accent_color' => '#B51622',
+            'is_active' => '1',
+            'logo_image_file' => $fakeSvg,
+        ])->assertSessionHasErrors('logo_image_file');
+
+        $this->assertNull(City::where('slug', 'surat')->first());
+
+        $this->post('/nominate', [
+            'nominee_name' => 'Riya Patel',
+            'profession' => 'Architect',
+            'city_connection' => 'Ahmedabad',
+            'about_nominee' => 'Designed sustainable timber pavilions.',
+            'achievements' => 'Winner of national civic design prize.',
+            'why_documented' => 'Influenced regional architecture.',
+            'nominator_name' => 'Dev Shah',
+            'email' => 'dev@example.com',
+            'phone' => '+919999999999',
+            'documents' => UploadedFile::fake()->createWithContent('payload.svg', $svgPayload),
+            'confirm_accurate' => '1',
+            'confirm_permission' => '1',
+            'confirm_editorial' => '1',
+            'confirm_privacy' => '1',
+        ])->assertSessionHasErrors('documents');
+
+        $this->assertNull(HtmlSanitizer::safeUrl('/\\evil.com'));
+        $this->assertNull(HtmlSanitizer::safeUrl('//evil.com'));
+        $this->assertNull(HtmlSanitizer::safeUrl('javascript:alert(1)'));
+        $this->assertSame('/icons', HtmlSanitizer::safeUrl('/icons'));
+        $this->assertSame('https://cityicons.in', HtmlSanitizer::safeUrl('https://cityicons.in'));
+    }
+
+    public function test_subscriber_csv_export_neutralizes_formula_injection(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+
+        Subscriber::create([
+            'email' => 'formula@example.com',
+            'name' => '=CMD|"/C calc"!A0',
+            'source' => 'newsletter',
+            'is_active' => true,
+            'unsubscribe_token' => str_repeat('a', 48),
+            'subscribed_at' => now(),
+        ]);
+
+        $response = $this->actingAs($superAdmin)->get('/admin/subscribers/export');
+        $response->assertStatus(200);
+        $csvContent = $response->streamedContent();
+
+        $this->assertStringContainsString("'=CMD|\"\"/C calc\"\"!A0", $csvContent);
+    }
+
+    public function test_cross_city_category_scoping_and_nomination_word_boundary_authorization(): void
+    {
+        $mumbai = City::create(['name' => 'Mumbai', 'slug' => 'mumbai', 'state' => 'Maharashtra', 'is_active' => true]);
+        $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+        $nagar = City::create(['name' => 'Nagar', 'slug' => 'nagar', 'state' => 'Maharashtra', 'is_active' => true]);
+
+        $bhavnagarOnlyCategory = Category::create([
+            'name' => 'Saurashtra Heritage',
+            'slug' => 'saurashtra-heritage',
+            'type' => 'person',
+            'city_id' => $bhavnagar->id,
+            'is_active' => true,
+        ]);
+
+        $mumbaiRole = Role::create([
+            'name' => 'Mumbai Manager',
+            'slug' => 'mumbai-manager',
+            'permissions' => ['pages.manage', 'magazine.manage', 'nominations.view', 'nominations.manage'],
+            'city_scope' => 'selected',
+        ]);
+        $mumbaiRole->cities()->attach($mumbai->id);
+
+        $nagarRole = Role::create([
+            'name' => 'Nagar Manager',
+            'slug' => 'nagar-manager',
+            'permissions' => ['nominations.view'],
+            'city_scope' => 'selected',
+        ]);
+        $nagarRole->cities()->attach($nagar->id);
+
+        $mumbaiAdmin = User::factory()->create(['role' => 'custom', 'role_id' => $mumbaiRole->id, 'city_scope' => 'selected']);
+        $mumbaiAdmin->cities()->attach($mumbai->id);
+
+        $nagarAdmin = User::factory()->create(['role' => 'custom', 'role_id' => $nagarRole->id, 'city_scope' => 'selected']);
+        $nagarAdmin->cities()->attach($nagar->id);
+
+        // City-exclusive Bhavnagar category cannot be bound by Mumbai admin on CustomPage or MagazineEdition
+        $this->actingAs($mumbaiAdmin)->post('/admin/pages', [
+            'title' => 'Mumbai Showcase',
+            'scope' => 'city',
+            'city_id' => $mumbai->id,
+            'content_type' => 'people_directory',
+            'category_id' => $bhavnagarOnlyCategory->id,
+            'is_active' => '1',
+        ])->assertStatus(403);
+
+        $this->actingAs($mumbaiAdmin)->post('/admin/magazine-editions', [
+            'city_id' => $mumbai->id,
+            'category_id' => $bhavnagarOnlyCategory->id,
+            'title' => 'Mumbai Issue 1',
+            'is_active' => '1',
+        ])->assertStatus(403);
+
+        // City-restricted section without explicit city_id is auto-scoped to Mumbai, never national/null
+        $page = CustomPage::create([
+            'title' => 'Mumbai Crafts',
+            'slug' => 'mumbai-crafts',
+            'scope' => 'city',
+            'city_id' => $mumbai->id,
+            'target_city_ids' => [$mumbai->id],
+            'content_type' => 'people_directory',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($mumbaiAdmin)->post("/admin/pages/{$page->id}/sections", [
+            'section_type' => 'people_directory',
+            'title' => 'Directory Block',
+            'layout' => '4col',
+            'sort_by' => 'latest',
+            'items_limit' => 8,
+            'background_tone' => 'ink',
+            'is_active' => '1',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame($mumbai->id, $page->sections()->firstOrFail()->city_id);
+
+        // Public category page isolation: Bhavnagar-only category returns 404 on Mumbai and National
+        $this->get('/bhavnagar/category/saurashtra-heritage')->assertStatus(200);
+        $this->get('/mumbai/category/saurashtra-heritage')->assertStatus(404);
+        $this->get('/category/saurashtra-heritage')->assertStatus(404);
+
+        // Word-boundary check: Nagar admin must NOT access a Bhavnagar nomination even though "nagar" is a substring of "bhavnagar"
+        $bhavnagarNom = Nomination::create([
+            'nominee_name' => 'Aarav Gohil',
+            'nominee_city' => 'Bhavnagar',
+            'nominator_name' => 'Kiran',
+            'nominator_email' => 'kiran@example.com',
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($nagarAdmin)->get("/admin/nominations/{$bhavnagarNom->id}")->assertStatus(403);
+    }
+
+    public function test_categories_on_public_nomination_form_are_100_percent_admin_driven_and_logo_updates_clean_old_files(): void
+    {
+        Storage::fake('public');
+
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        NominationFormField::ensureDefaults();
+
+        $categoryField = NominationFormField::where('field_key', 'category')->firstOrFail();
+        $this->assertSame([], $categoryField->options);
+
+        // Admin dynamically creates a new category
+        $this->actingAs($superAdmin)->post('/admin/categories', [
+            'name' => 'Marine Heritage',
+            'type' => 'person',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        // /nominate shows Admin-created category and NOT stale hardcoded fallback 'Philanthropy' or 'Sports'
+        $this->get('/nominate')
+            ->assertStatus(200)
+            ->assertSee('Marine Heritage')
+            ->assertDontSee('Philanthropy')
+            ->assertDontSee('<option value="Sports">', false);
+
+        // Updating a city logo removes the previously uploaded logo file cleanly
+        $this->actingAs($superAdmin)->post('/admin/cities', [
+            'name' => 'Vadodara',
+            'state' => 'Gujarat',
+            'accent_color' => '#B51622',
+            'is_active' => '1',
+            'logo_image_file' => $this->tinyPngUpload('v1.png'),
+        ])->assertRedirect();
+
+        $city = City::where('slug', 'vadodara')->firstOrFail();
+        $firstRelative = str_replace('/storage/', '', (string) $city->logo_image);
+        Storage::disk('public')->assertExists($firstRelative);
+
+        $this->actingAs($superAdmin)->put("/admin/cities/{$city->id}", [
+            'name' => 'Vadodara',
+            'state' => 'Gujarat',
+            'accent_color' => '#B51622',
+            'is_active' => '1',
+            'logo_image_file' => $this->tinyPngUpload('v2.png'),
+        ])->assertRedirect();
+
+        $secondRelative = str_replace('/storage/', '', (string) $city->fresh()->logo_image);
+        Storage::disk('public')->assertMissing($firstRelative);
+        Storage::disk('public')->assertExists($secondRelative);
+    }
+}

@@ -77,10 +77,10 @@ class SubscriberController extends Controller
                 foreach ($subscribers as $s) {
                     fputcsv($file, [
                         $s->id,
-                        $s->email,
-                        $s->name,
-                        $s->city ? $s->city->name : 'National',
-                        $s->source,
+                        self::sanitizeCsvCell((string) $s->email),
+                        self::sanitizeCsvCell((string) $s->name),
+                        self::sanitizeCsvCell($s->city ? $s->city->name : 'National'),
+                        self::sanitizeCsvCell((string) $s->source),
                         $s->is_active ? 'Yes' : 'No',
                         $s->subscribed_at ? $s->subscribed_at->format('Y-m-d H:i') : '',
                     ]);
@@ -91,6 +91,18 @@ class SubscriberController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Prefix spreadsheet formula triggers to mitigate CSV/formula injection in Excel & Sheets.
+     */
+    private static function sanitizeCsvCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 
     public function create()

@@ -68,8 +68,8 @@ class HtmlSanitizer
             return null;
         }
 
-        // Allow fragment links and single-slash relative paths (reject protocol-relative //evil.com)
-        if (str_starts_with($trimmed, '#') || (str_starts_with($trimmed, '/') && !str_starts_with($trimmed, '//'))) {
+        // Allow fragment links and single-slash relative paths (reject protocol-relative //evil.com and /\evil.com)
+        if (str_starts_with($trimmed, '#') || (str_starts_with($trimmed, '/') && !str_starts_with($trimmed, '//') && !str_starts_with($trimmed, '/\\'))) {
             return $trimmed;
         }
 

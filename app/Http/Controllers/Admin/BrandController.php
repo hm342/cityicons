@@ -96,9 +96,11 @@ class BrandController extends Controller
         $validated['is_featured'] = $request->boolean('is_featured');
 
         if ($request->hasFile('logo_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($brand->logo_image);
             $path = $request->file('logo_image_file')->store('brands', 'public');
             $validated['logo_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_logo_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($brand->logo_image);
             $validated['logo_image'] = null;
         }
 
@@ -113,6 +115,7 @@ class BrandController extends Controller
     {
         $brand = Brand::findOrFail($id);
         $this->authorizeCityAccess($brand->city_id ? (int) $brand->city_id : null);
+        \App\Support\UploadedFileCleaner::deleteStoredPath($brand->logo_image);
         $brand->delete();
 
         return redirect()->route('admin.brands.index')->with('success', 'Brand partner removed.');

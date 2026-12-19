@@ -126,7 +126,7 @@
 
   <div class="form-group" data-sec-group="image">
     <label class="form-label" for="{{ $prefix }}_image_file">Custom Banner / Hero Image (Optional)</label>
-    <input type="file" id="{{ $prefix }}_image_file" name="image_file" accept="image/*" class="form-control">
+    <input type="file" id="{{ $prefix }}_image_file" name="image_file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif" class="form-control">
   </div>
 
   <div class="form-group" data-sec-group="body">

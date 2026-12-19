@@ -63,6 +63,12 @@ class MagazineEditionController extends Controller
         ]);
 
         $validated['city_id'] = $cityId;
+        if (!empty($validated['category_id'])) {
+            $allowedCatIds = $this->filterAllowedCategoryIds([(int) $validated['category_id']]);
+            if (empty($allowedCatIds)) {
+                abort(403, 'Selected category belongs to another city edition.');
+            }
+        }
         $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
 
         $this->processMedia($request, $validated);
@@ -132,6 +138,12 @@ class MagazineEditionController extends Controller
         if ($cityId) {
             $validated['city_id'] = $cityId;
         }
+        if (!empty($validated['category_id'])) {
+            $allowedCatIds = $this->filterAllowedCategoryIds([(int) $validated['category_id']]);
+            if (empty($allowedCatIds)) {
+                abort(403, 'Selected category belongs to another city edition.');
+            }
+        }
         $validated['issue_number'] = $validated['issue_number'] ?? $edition->issue_number;
         $validated['title'] = !empty($validated['title']) ? $validated['title'] : $edition->title;
         $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : $edition->is_active;
@@ -147,6 +159,7 @@ class MagazineEditionController extends Controller
     {
         $edition = MagazineEdition::findOrFail($id);
         $this->authorizeCityAccess($edition->city_id ? (int) $edition->city_id : null);
+        \App\Support\UploadedFileCleaner::deleteStoredPath($edition->cover_image, $edition->pdf_path);
         $edition->delete();
 
         return redirect()->route('admin.magazine-editions.index')->with('success', 'Magazine edition deleted.');
@@ -161,14 +174,23 @@ class MagazineEditionController extends Controller
     {
         // 1. Cover artwork upload or removal
         if ($request->hasFile('cover_image_file')) {
+            if ($existing) {
+                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->cover_image);
+            }
             $path = $request->file('cover_image_file')->store('magazine', 'public');
             $validated['cover_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_cover_image_file')) {
+            if ($existing) {
+                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->cover_image);
+            }
             $validated['cover_image'] = null;
         }
 
         // 2. Magazine PDF upload -> direct flipbook source
         if ($request->hasFile('pdf_file')) {
+            if ($existing) {
+                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->pdf_path);
+            }
             $pdfPath = $request->file('pdf_file')->store('magazine/pdfs', 'public');
             $validated['pdf_path'] = '/storage/' . $pdfPath;
 
@@ -187,6 +209,9 @@ class MagazineEditionController extends Controller
                 }
             }
         } elseif ($request->boolean('remove_pdf_file')) {
+            if ($existing) {
+                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->pdf_path);
+            }
             $validated['pdf_path'] = null;
             $validated['page_count'] = null;
         } elseif (!empty($validated['detected_page_count'])) {

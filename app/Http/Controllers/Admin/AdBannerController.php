@@ -134,6 +134,7 @@ class AdBannerController extends Controller
     {
         $banner = AdBanner::findOrFail($id);
         $this->authorizeCityAccess($banner->city_id ? (int) $banner->city_id : null);
+        \App\Support\UploadedFileCleaner::deleteStoredPath($banner->image_one, $banner->image_two, $banner->logo_image);
         $banner->delete();
 
         return redirect()->route('admin.ad-banners.index')
@@ -177,8 +178,14 @@ class AdBannerController extends Controller
 
         foreach (['image_one' => 'image_one_file', 'image_two' => 'image_two_file', 'logo_image' => 'logo_image_file'] as $col => $input) {
             if ($request->hasFile($input)) {
+                if ($existing) {
+                    \App\Support\UploadedFileCleaner::deleteStoredPath($existing->{$col});
+                }
                 $paths[$col] = '/storage/' . $request->file($input)->store('ads', 'public');
             } elseif ($request->boolean('remove_' . $input)) {
+                if ($existing) {
+                    \App\Support\UploadedFileCleaner::deleteStoredPath($existing->{$col});
+                }
                 $paths[$col] = null;
             } elseif ($existing) {
                 $paths[$col] = $existing->{$col};

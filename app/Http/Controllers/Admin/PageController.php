@@ -6,7 +6,6 @@ use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Category;
-use App\Models\City;
 use App\Models\CustomPage;
 use App\Models\NavigationItem;
 use App\Models\PageSection;
@@ -82,6 +81,12 @@ class PageController extends Controller
             $validated['scope'] = 'city';
             $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null);
             $validated['target_city_ids'] = [$validated['city_id']];
+            if (!empty($validated['category_id'])) {
+                $catCityId = Category::whereKey($validated['category_id'])->value('city_id');
+                if ($catCityId && !in_array((int) $catCityId, $this->allowedCityIds() ?? [], true)) {
+                    abort(403, 'You cannot bind a category from another city edition.');
+                }
+            }
         } elseif ($validated['scope'] === 'city') {
             $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null);
         } elseif ($this->effectiveAdminCityId() && !empty($validated['city_id'])) {
@@ -191,6 +196,12 @@ class PageController extends Controller
             $validated['scope'] = 'city';
             $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $page->city_id);
             $validated['target_city_ids'] = [$validated['city_id']];
+            if (!empty($validated['category_id'])) {
+                $catCityId = Category::whereKey($validated['category_id'])->value('city_id');
+                if ($catCityId && !in_array((int) $catCityId, $this->allowedCityIds() ?? [], true)) {
+                    abort(403, 'You cannot bind a category from another city edition.');
+                }
+            }
         } else {
             $selectedCityIds = array_values(array_unique(array_map('intval', $request->input('target_city_ids', []))));
             $validated['target_city_ids'] = empty($selectedCityIds) ? null : $selectedCityIds;
@@ -206,9 +217,11 @@ class PageController extends Controller
         $validated['items_limit'] = $validated['items_limit'] ?? 12;
 
         if ($request->hasFile('hero_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($page->hero_image);
             $path = $request->file('hero_image_file')->store('pages', 'public');
             $validated['hero_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_hero_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($page->hero_image);
             $validated['hero_image'] = null;
         }
 
@@ -289,6 +302,7 @@ class PageController extends Controller
         }
 
         $section = $page->sections()->findOrFail($sectionId);
+        \App\Support\UploadedFileCleaner::deleteStoredPath($section->image_path);
         $section->delete();
 
         return redirect()->route('admin.pages.edit', $page->id)->with('success', 'Page section deleted.');
@@ -301,6 +315,8 @@ class PageController extends Controller
             $this->authorizeCityAccess($page->city_id ? (int) $page->city_id : null);
         }
 
+        $sectionImages = $page->sections()->pluck('image_path')->filter()->all();
+        \App\Support\UploadedFileCleaner::deleteStoredPath($page->hero_image, ...$sectionImages);
         $page->delete();
         Cache::forget('site_navigation');
 

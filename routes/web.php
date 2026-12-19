@@ -49,13 +49,29 @@ Route::get('/storage/{path}', function (string $path) {
     if ($clean === '' || str_contains($clean, '..') || str_contains($clean, "\0")) {
         abort(404);
     }
-    if (!Storage::disk('public')->exists($clean)) {
+
+    $ext = strtolower(pathinfo($clean, PATHINFO_EXTENSION));
+    $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'pdf', 'mp3', 'mp4'];
+    if ($ext === '' || !in_array($ext, $allowedExtensions, true)) {
         abort(404);
     }
 
-    return response()->file(Storage::disk('public')->path($clean), [
+    $disk = Storage::disk('public');
+    $baseRoot = realpath($disk->path(''));
+    $fullPath = $baseRoot ? realpath($disk->path($clean)) : false;
+    if ($baseRoot === false || $fullPath === false || !str_starts_with($fullPath, $baseRoot . DIRECTORY_SEPARATOR) || !is_file($fullPath)) {
+        abort(404);
+    }
+
+    $headers = [
         'Cache-Control' => 'public, max-age=2592000',
-    ]);
+        'X-Content-Type-Options' => 'nosniff',
+    ];
+    if ($ext === 'pdf') {
+        $headers['Content-Security-Policy'] = "sandbox; default-src 'none'";
+    }
+
+    return response()->file($fullPath, $headers);
 })->where('path', '.*')->name('storage.public');
 
 // ── 1. MAIN HOMEPAGE: ALL-INDIA CITYICONS PORTAL ────────────────

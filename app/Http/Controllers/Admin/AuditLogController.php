@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\AdminAuditLog;
 use App\Models\City;
@@ -10,11 +11,15 @@ use Illuminate\Http\Request;
 
 class AuditLogController extends Controller
 {
+    use ScopesToAllowedCities;
+
     /**
      * Display filterable security and editorial activity logs for administrators.
      */
     public function index(Request $request)
     {
+        $this->ensureAllCitiesAccess();
+
         $query = AdminAuditLog::with(['user', 'city'])->orderByDesc('created_at')->orderByDesc('id');
 
         if ($request->filled('action')) {

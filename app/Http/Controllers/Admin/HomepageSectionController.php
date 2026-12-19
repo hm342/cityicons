@@ -107,6 +107,7 @@ class HomepageSectionController extends Controller
         $this->ensureNationalAccess();
 
         $section = PageSection::whereNull('page_id')->findOrFail($id);
+        \App\Support\UploadedFileCleaner::deleteStoredPath($section->image_path);
         $section->delete();
         Cache::forget('national_sections');
 

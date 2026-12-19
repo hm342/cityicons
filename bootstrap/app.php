@@ -15,7 +15,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        $trustedProxies = env('TRUSTED_PROXIES');
+        $proxyList = is_string($trustedProxies) && trim($trustedProxies) !== ''
+            ? ($trustedProxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $trustedProxies)))))
+            : ['127.0.0.1', '::1'];
+        $middleware->trustProxies(at: $proxyList);
         $middleware->append(SecurityHeadersMiddleware::class);
         $middleware->alias([
             'admin' => AdminMiddleware::class,

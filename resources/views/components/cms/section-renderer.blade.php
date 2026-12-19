@@ -74,9 +74,6 @@
                   {{ $section->subtitle ?: ($siteSettings['hero_tagline'] ?? ($siteSettings['hero_subline'] ?? 'Documenting defining leaders, creators, architects, and changemakers across India.')) }}
                 </p>
                 <div class="hero-big-banner__fallback-actions">
-                  <button type="button" class="btn-header-subscribe" data-open-subscribe data-subscribe-source="landing-hero">
-                    {{ $siteSettings['header_subscribe_label'] ?? 'Subscribe' }}
-                  </button>
                   <a href="{{ $data['cta_url'] ?? url('/icons') }}" class="hero-big-banner__ghost-btn">
                     {{ $data['cta_label'] ?? 'Explore All Icons' }} &rarr;
                   </a>

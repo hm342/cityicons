@@ -373,4 +373,18 @@ class AuditSecurityAndDynamicTaxonomyTest extends TestCase
         $this->assertSame(255, $centerRgba & 0xFF);
         imagedestroy($processed);
     }
+
+    public function test_hero_sections_exclude_subscribe_button_while_keeping_explore_cta(): void
+    {
+        City::create(['name' => 'Rajkot', 'slug' => 'rajkot', 'state' => 'Gujarat', 'is_active' => true]);
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertDontSee('data-subscribe-source="landing-hero"', false);
+
+        $this->get('/rajkot')
+            ->assertStatus(200)
+            ->assertDontSee('data-subscribe-source="homepage"', false)
+            ->assertSee('Explore Icons');
+    }
 }

@@ -151,9 +151,6 @@
                 {{ $cityTagline ?: "Documenting verified icons across leadership, design, craftsmanship, and living culture in {$cityName}." }}
               </p>
               <div class="rm-hero-actions">
-                <button type="button" class="btn-pill" data-open-subscribe data-subscribe-source="homepage">
-                  {{ $subscribeLabel }}
-                </button>
                 <a href="#sec-featured-icons" class="ci-city-hero-ghost-btn">
                   Explore Icons &darr;
                 </a>

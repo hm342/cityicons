@@ -25,7 +25,7 @@ class SectionQueryResolver
         $sortBy = $section->sort_by ?: 'latest';
 
         return match ($section->section_type) {
-            'hero_banner' => self::resolveHero($section),
+            'hero_banner' => self::resolveHero($section, $cityIds),
             'city_news_strip' => self::resolveNewsStrip($section, $limit, $cityIds, $context),
             'city_showcases' => self::resolveCityShowcases($context),
             'people_directory' => self::resolvePeople($section, $limit, $cityIds, $sortBy),
@@ -71,12 +71,31 @@ class SectionQueryResolver
     }
 
     /**
+     * @param array<int, int> $cityIds
      * @return array<string, mixed>
      */
-    private static function resolveHero(PageSection $section): array
+    private static function resolveHero(PageSection $section, array $cityIds = []): array
     {
+        $heroIcons = collect();
+
+        if (empty($section->image_path)) {
+            $heroIcons = Person::with(['category', 'city'])
+                ->published()
+                ->when(!empty($cityIds), fn ($q) => $q->whereIn('city_id', $cityIds))
+                ->when(!empty($section->category_id), fn ($q) => $q->inCategories([$section->category_id]))
+                ->where(function ($q): void {
+                    $q->where(fn ($sub) => $sub->whereNotNull('portrait_image')->where('portrait_image', '!=', ''))
+                        ->orWhere(fn ($sub) => $sub->whereNotNull('cover_image')->where('cover_image', '!=', ''));
+                })
+                ->inRandomOrder()
+                ->take(8)
+                ->get()
+                ->values();
+        }
+
         return [
             'coverArticle' => null,
+            'heroIcons' => $heroIcons,
             'cta_label' => $section->cta_label ?: 'Explore All Icons',
             'cta_url' => self::resolveSafeLink($section->cta_url) ?: url('/icons'),
         ];

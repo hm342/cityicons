@@ -601,6 +601,93 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
   color: var(--vogue-muted);
 }
 
+/* Dynamic Main Hero Icon Spotlight Slideshow */
+.hero-big-banner__spotlight-stage {
+  cursor: default;
+}
+
+.hero-spotlight-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.65s var(--ease-editorial), visibility 0.65s;
+}
+
+.hero-spotlight-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.hero-spotlight-slide__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.hero-spotlight-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 7;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(17, 17, 19, 0.56);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.hero-spotlight-arrow:hover {
+  background: rgba(181, 22, 34, 0.9);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.hero-spotlight-arrow.prev {
+  left: 18px;
+}
+
+.hero-spotlight-arrow.next {
+  right: 18px;
+}
+
+.hero-spotlight-dots {
+  position: absolute;
+  bottom: 24px;
+  right: 28px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-spotlight-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.25);
+  padding: 0;
+  cursor: pointer;
+  transition: width 0.2s, background-color 0.2s;
+}
+
+.hero-spotlight-dot.is-active {
+  width: 24px;
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
 /* ── 7. CITY NEWS CAROUSEL STRIP ───────────────────────────── */
 .city-news-strip-section {
   background-color: var(--vogue-white);

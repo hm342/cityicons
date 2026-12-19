@@ -401,6 +401,75 @@ document.addEventListener('DOMContentLoaded', () => {
     startTimer();
   }
 
+  // Main Homepage Hero Icon Spotlight Carousel
+  document.querySelectorAll('[data-hero-spotlight]').forEach((spotlight) => {
+    const slides = spotlight.querySelectorAll('[data-hero-slide]');
+    const dots = spotlight.querySelectorAll('[data-hero-dot]');
+    const btnPrev = spotlight.querySelector('[data-hero-prev]');
+    const btnNext = spotlight.querySelector('[data-hero-next]');
+    const total = slides.length;
+    if (total <= 1) return;
+
+    let current = 0;
+    let timer = null;
+
+    const activate = (idx) => {
+      slides[current]?.classList.remove('is-active');
+      slides[current]?.setAttribute('aria-hidden', 'true');
+      dots[current]?.classList.remove('is-active');
+      dots[current]?.removeAttribute('aria-current');
+
+      current = (idx + total) % total;
+
+      slides[current]?.classList.add('is-active');
+      slides[current]?.removeAttribute('aria-hidden');
+      dots[current]?.classList.add('is-active');
+      dots[current]?.setAttribute('aria-current', 'true');
+    };
+
+    const start = () => {
+      if (!prefersReducedMotion) {
+        timer = setInterval(() => activate(current + 1), 6000);
+      }
+    };
+
+    const stop = () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const reset = () => {
+      stop();
+      start();
+    };
+
+    btnNext?.addEventListener('click', (e) => {
+      e.preventDefault();
+      activate(current + 1);
+      reset();
+    });
+
+    btnPrev?.addEventListener('click', (e) => {
+      e.preventDefault();
+      activate(current - 1);
+      reset();
+    });
+
+    dots.forEach((dot, idx) => {
+      dot.addEventListener('click', (e) => {
+        e.preventDefault();
+        activate(idx);
+        reset();
+      });
+    });
+
+    spotlight.addEventListener('mouseenter', stop);
+    spotlight.addEventListener('mouseleave', start);
+    start();
+  });
+
   // ── 6. ALWAYS-VISIBLE SHRINKING STICKY HEADER ─────────────────
   const masterHeaders = document.querySelectorAll('.site-master-header');
   const rmHeaders = document.querySelectorAll('.rm-header-overlay, .rm-subpage-header');

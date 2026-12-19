@@ -387,4 +387,40 @@ class AuditSecurityAndDynamicTaxonomyTest extends TestCase
             ->assertDontSee('data-subscribe-source="homepage"', false)
             ->assertSee('Explore Icons');
     }
+
+    public function test_main_page_hero_renders_published_icons_and_switches_across_refreshes(): void
+    {
+        $city = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+        $cat = Category::create(['name' => 'Architecture', 'slug' => 'architecture', 'type' => 'person', 'is_active' => true]);
+
+        $names = ['Rohan Mehta', 'Kavita Shah', 'Devansh Trivedi', 'Meera Desai', 'Arjun Patel'];
+        foreach ($names as $i => $name) {
+            \App\Models\Person::create([
+                'name' => $name,
+                'slug' => \Illuminate\Support\Str::slug($name),
+                'profession' => 'Architect ' . ($i + 1),
+                'tagline' => 'Tagline ' . ($i + 1),
+                'city_id' => $city->id,
+                'category_id' => $cat->id,
+                'portrait_image' => '/storage/people/test-' . ($i + 1) . '.jpg',
+                'status' => 'published',
+                'type' => 'icon',
+            ]);
+        }
+
+        $home = $this->get('/')->assertStatus(200);
+        $home->assertSee('data-hero-spotlight', false);
+        $home->assertDontSee('hero-big-banner--fallback', false);
+        $home->assertSee('View Icon Profile');
+
+        // Confirm refreshing the homepage varies the first featured hero icon across requests
+        $firstHeroNames = [];
+        for ($n = 0; $n < 12; $n++) {
+            $html = $this->get('/')->getContent();
+            if (preg_match('/<h1 class="hero-big-banner__hed">(.*?)<\/h1>/s', $html, $m)) {
+                $firstHeroNames[] = trim($m[1]);
+            }
+        }
+        $this->assertGreaterThanOrEqual(2, count(array_unique($firstHeroNames)));
+    }
 }

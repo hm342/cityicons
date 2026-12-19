@@ -21,7 +21,10 @@
 @endphp
 
 @if($type === 'hero_banner')
-  @php $coverArticle = $data['coverArticle'] ?? null; @endphp
+  @php
+    $coverArticle = $data['coverArticle'] ?? null;
+    $heroIcons = ($data['heroIcons'] ?? collect())->values();
+  @endphp
   <section class="hero-section-wrap" @if($toneStyle) style="{{ $toneStyle }}" @endif>
     <div class="{{ $containerClass }}">
       @if($section->image_path && $section->title)
@@ -48,6 +51,79 @@
               <p class="hero-big-banner__dek">{{ $section->subtitle }}</p>
             </div>
           @endif
+        </div>
+      @elseif($heroIcons->isNotEmpty())
+        <div class="hero-big-banner hero-big-banner--spotlight" id="hero-banner-{{ $section->id ?? 'main' }}" data-hero-spotlight>
+          <div class="hero-big-banner__img-wrap hero-big-banner__spotlight-stage">
+            <div class="hero-big-banner__top-shade"></div>
+            <div class="hero-big-banner__brand-stamp">
+              <img src="{{ $logoWhite }}" alt="{{ $siteBrandName }}" style="height:clamp(24px, 3vw, 36px); width:auto; display:block;">
+            </div>
+
+            @foreach($heroIcons as $hIdx => $heroIcon)
+              @php
+                $heroImg = $heroIcon->portrait_image ?: $heroIcon->cover_image;
+                $heroUrl = url('/person/' . ($heroIcon->slug ?: $heroIcon->id));
+                $heroMeta = collect([$heroIcon->category?->name, $heroIcon->city?->name])->filter()->implode(' · ');
+                $heroSummary = $heroIcon->tagline ?: $heroIcon->profession;
+              @endphp
+              <div class="hero-spotlight-slide {{ $hIdx === 0 ? 'is-active' : '' }}" data-hero-slide="{{ $hIdx }}" @if($hIdx !== 0) aria-hidden="true" @endif>
+                <img
+                  src="{{ $heroImg }}"
+                  alt="{{ $heroIcon->name }}"
+                  class="hero-spotlight-slide__img"
+                  loading="{{ $hIdx === 0 ? 'eager' : 'lazy' }}"
+                  @if($hIdx === 0) fetchpriority="high" @endif
+                  decoding="async"
+                >
+                <div class="hero-big-banner__bottom-shade"></div>
+                <div class="hero-big-banner__content-overlay">
+                  <div class="hero-big-banner__content-box">
+                    @if($heroMeta)
+                      <span class="vogue-rubric" style="color:rgba(255,255,255,0.85); margin-bottom:10px;">
+                        {{ $heroMeta }}
+                      </span>
+                    @endif
+                    @if($isFirstHero && $hIdx === 0)
+                      <h1 class="hero-big-banner__hed">{{ $heroIcon->name }}</h1>
+                    @else
+                      <h2 class="hero-big-banner__hed">{{ $heroIcon->name }}</h2>
+                    @endif
+                    @if($heroSummary)
+                      <p class="hero-big-banner__fallback-dek" style="margin-bottom:20px;">
+                        {{ $heroSummary }}
+                      </p>
+                    @endif
+                    <div class="hero-big-banner__fallback-actions">
+                      <a href="{{ $heroUrl }}" class="hero-big-banner__ghost-btn">
+                        View Icon Profile &rarr;
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            @endforeach
+
+            @if($heroIcons->count() > 1)
+              <button type="button" class="hero-spotlight-arrow prev" data-hero-prev aria-label="Previous Icon">
+                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="hero-spotlight-arrow next" data-hero-next aria-label="Next Icon">
+                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+              </button>
+              <div class="hero-spotlight-dots">
+                @foreach($heroIcons as $hIdx => $heroIcon)
+                  <button
+                    type="button"
+                    class="hero-spotlight-dot {{ $hIdx === 0 ? 'is-active' : '' }}"
+                    data-hero-dot="{{ $hIdx }}"
+                    aria-label="Show {{ $heroIcon->name }}"
+                    @if($hIdx === 0) aria-current="true" @endif
+                  ></button>
+                @endforeach
+              </div>
+            @endif
+          </div>
         </div>
       @else
         <div class="hero-big-banner hero-big-banner--fallback" id="hero-banner">

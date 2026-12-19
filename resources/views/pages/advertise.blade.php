@@ -101,34 +101,13 @@
         </div>
       @endif
 
-      <!-- Forbes-Style CityIcons Media Kits (Horizontal Split Rows with Right Cover Previews) -->
+      <!-- CityIcons Media Kits (Strictly Admin-Managed Only) -->
       @php
         $kitsList = isset($mediaKits) ? $mediaKits : collect();
-        if ($kitsList->isEmpty()) {
-            $kitsList = collect([
-                (object) [
-                    'id' => null,
-                    'title' => '2026 CityIcons Media Kit',
-                    'description' => "Explore CityIcons' flagship city portfolios, editorial franchises, print & digital launches, and key commercial opportunities—all in one place.",
-                    'button_label' => 'Download Now',
-                    'fallback_url' => '#advertise-inquiry-form',
-                    'cover_url' => asset('samples/media-kits/all-india-kit-cover.jpg'),
-                    'has_pdf' => false,
-                ],
-                (object) [
-                    'id' => null,
-                    'title' => '2026 City Editions Media Kit',
-                    'description' => 'City edition print schedules, digital launches, architectural spotlights, cultural salons, and regional partnership rates.',
-                    'button_label' => 'Download Now',
-                    'fallback_url' => '#advertise-inquiry-form',
-                    'cover_url' => asset('samples/media-kits/city-editions-kit-cover.jpg'),
-                    'has_pdf' => false,
-                ],
-            ]);
-        }
       @endphp
 
-      <section class="ci-media-kit-section {{ $isCity ? 'ci-media-kit-section--dark' : '' }}" style="margin-bottom:56px;">
+      @if($kitsList->isNotEmpty())
+        <section class="ci-media-kit-section {{ $isCity ? 'ci-media-kit-section--dark' : '' }}" style="margin-bottom:56px;">
         <div style="max-width:740px; margin-bottom:28px;">
           <h2 style="font-family:var(--font-main); font-size:clamp(1.55rem, 2.6vw, 2.05rem); font-weight:700; letter-spacing:-0.02em; color:{{ $inkColor }}; margin:0 0 10px;">
             CityIcons Media Kit
@@ -189,7 +168,8 @@
             </article>
           @endforeach
         </div>
-      </section>
+        </section>
+      @endif
 
       <!-- Partnership Formats -->
       <section style="margin-bottom:56px;">

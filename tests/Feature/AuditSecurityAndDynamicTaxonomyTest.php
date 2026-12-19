@@ -300,4 +300,30 @@ class AuditSecurityAndDynamicTaxonomyTest extends TestCase
         Storage::disk('public')->assertMissing($firstRelative);
         Storage::disk('public')->assertExists($secondRelative);
     }
+
+    public function test_admin_user_seeder_and_empty_db_renders_zero_phantom_categories_cities_or_sample_kits(): void
+    {
+        $this->seed(\Database\Seeders\AdminUserSeeder::class);
+
+        $admin = User::where('email', 'admin@cityicons.in')->firstOrFail();
+        $this->assertTrue($admin->isSuperAdmin());
+        $this->assertTrue($admin->canAccessAdmin());
+
+        $this->post('/admin/login', [
+            'email' => 'admin@cityicons.in',
+            'password' => 'password123',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        // With 0 cities, 0 categories, 0 nav items, 0 settings, public views must render zero phantom items
+        $home = $this->get('/')->assertStatus(200);
+        $home->assertDontSee('Living Culture');
+        $home->assertDontSee('>Fashion<', false);
+        $home->assertDontSee('>Beauty<', false);
+        $home->assertDontSee('Explore Cities');
+        $home->assertDontSee('instagram.com/cityicons.in', false);
+
+        $adv = $this->get('/advertise')->assertStatus(200);
+        $adv->assertDontSee('2026 CityIcons Media Kit');
+        $adv->assertDontSee('all-india-kit-cover.jpg', false);
+    }
 }

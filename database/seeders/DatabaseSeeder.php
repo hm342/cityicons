@@ -20,24 +20,19 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Roles & Super Admin Users
-        \App\Models\Role::ensureDefaults();
+        $this->call(AdminUserSeeder::class);
         $superRoleId = \App\Models\Role::where('slug', 'super_admin')->value('id');
 
-        foreach ([
-            ['email' => 'admin@cityicons.com', 'name' => 'CityIcons Super Admin'],
-            ['email' => 'admin@cityicons.in', 'name' => 'CityIcons Admin'],
-        ] as $adminAccount) {
-            User::updateOrCreate(
-                ['email' => $adminAccount['email']],
-                [
-                    'name' => $adminAccount['name'],
-                    'password' => Hash::make('password123'),
-                    'role' => 'super_admin',
-                    'role_id' => $superRoleId,
-                    'city_scope' => 'inherit',
-                ]
-            );
-        }
+        User::updateOrCreate(
+            ['email' => 'admin@cityicons.com'],
+            [
+                'name' => 'CityIcons Super Admin',
+                'password' => Hash::make('password123'),
+                'role' => 'super_admin',
+                'role_id' => $superRoleId,
+                'city_scope' => 'inherit',
+            ]
+        );
 
         // 2. Default Site Settings
         $settings = [

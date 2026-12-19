@@ -48,35 +48,28 @@ class AppServiceProvider extends ServiceProvider
             'city',
             'article',
         ], function ($view): void {
+            $req = request();
+            $cached = $req?->attributes->get('_public_composer_cache');
+            if (is_array($cached)) {
+                $view->with($cached);
+                return;
+            }
+
             /** @var array<string, mixed> $siteSettings */
-            $siteSettings = Cache::remember('site_settings', 3600, function (): array {
-                if (!Schema::hasTable('settings')) {
-                    return [];
-                }
+            $siteSettings = Schema::hasTable('settings')
+                ? Setting::all()->pluck('value', 'key')->all()
+                : [];
 
-                return Setting::all()->pluck('value', 'key')->all();
-            });
-
-            $navBoxCityRows = Cache::remember('nav_box_cities', 3600, function (): array {
-                if (!Schema::hasTable('cities')) {
-                    return [];
-                }
-
-                return City::where('is_active', true)
+            $navBoxCities = Schema::hasTable('cities')
+                ? City::where('is_active', true)
                     ->where('show_in_nav', true)
                     ->orderBy('sort_order')
                     ->orderBy('name')
                     ->get()
-                    ->toArray();
-            });
-            $navBoxCities = City::hydrate($navBoxCityRows);
+                : collect();
 
-            $navItemRows = Cache::remember('site_navigation', 3600, function (): array {
-                if (!Schema::hasTable('navigation_items')) {
-                    return [];
-                }
-
-                return NavigationItem::with(['category', 'page'])
+            $navItemRows = Schema::hasTable('navigation_items')
+                ? NavigationItem::with(['category', 'page'])
                     ->active()
                     ->orderBy('sort_order')
                     ->orderBy('id')
@@ -92,47 +85,39 @@ class AppServiceProvider extends ServiceProvider
 
                         return $row;
                     })
-                    ->all();
-            });
+                    ->all()
+                : [];
             $siteNavigation = NavigationItem::hydrate($navItemRows)->groupBy('group');
 
-            $menuCategoryRows = Cache::remember('menu_categories', 3600, function (): array {
-                if (!Schema::hasTable('categories') || !Schema::hasColumn('categories', 'show_in_menu')) {
-                    return [];
-                }
-
-                return Category::whereNull('city_id')
+            $menuCategories = Schema::hasTable('categories') && Schema::hasColumn('categories', 'show_in_menu')
+                ? Category::whereNull('city_id')
                     ->where('is_active', true)
                     ->where('show_in_menu', true)
                     ->orderBy('sort_order')
                     ->orderBy('name')
                     ->get()
-                    ->toArray();
-            });
-            $menuCategories = Category::hydrate($menuCategoryRows);
+                : collect();
 
-            $navGroupFlags = Cache::remember('nav_group_flags', 3600, function (): array {
-                if (!Schema::hasTable('navigation_items')) {
-                    return [];
-                }
-
-                return NavigationItem::query()
+            $navGroupFlags = Schema::hasTable('navigation_items')
+                ? NavigationItem::query()
                     ->whereIn('group', ['main', 'publication', 'policies', 'footer_explore', 'footer_policies'])
                     ->select('group')
                     ->distinct()
                     ->pluck('group')
                     ->flip()
                     ->map(fn (): bool => true)
-                    ->all();
-            });
+                    ->all()
+                : [];
 
-            $view->with([
+            $payload = [
                 'siteSettings' => $siteSettings,
                 'navBoxCities' => $navBoxCities,
                 'siteNavigation' => $siteNavigation,
                 'menuCategories' => $menuCategories,
                 'navGroupFlags' => $navGroupFlags,
-            ]);
+            ];
+            $req?->attributes->set('_public_composer_cache', $payload);
+            $view->with($payload);
         });
 
         // Invalidate sitemap XML, nav, & city section availability caches cleanly when content changes

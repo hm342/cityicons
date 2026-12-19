@@ -86,8 +86,11 @@ class CityController extends Controller
         }
 
         if ($request->hasFile('logo_image_file')) {
-            $logoPath = $request->file('logo_image_file')->store('cities/logos', 'public');
-            $validated['logo_image'] = '/storage/' . $logoPath;
+            $validated['logo_image'] = \App\Support\LogoImageProcessor::processAndStore(
+                $request->file('logo_image_file'),
+                'cities/logos',
+                true
+            );
         } else {
             $validated['logo_image'] = null;
         }
@@ -152,8 +155,11 @@ class CityController extends Controller
 
         if ($request->hasFile('logo_image_file')) {
             \App\Support\UploadedFileCleaner::deleteStoredPath($city->logo_image);
-            $logoPath = $request->file('logo_image_file')->store('cities/logos', 'public');
-            $validated['logo_image'] = '/storage/' . $logoPath;
+            $validated['logo_image'] = \App\Support\LogoImageProcessor::processAndStore(
+                $request->file('logo_image_file'),
+                'cities/logos',
+                true
+            );
         } elseif ($request->boolean('remove_logo_image_file')) {
             \App\Support\UploadedFileCleaner::deleteStoredPath($city->logo_image);
             $validated['logo_image'] = null;

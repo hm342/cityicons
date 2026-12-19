@@ -70,7 +70,7 @@
               label="Upload City Logo (Auto Header &amp; Footer)"
               previewFit="contain"
               previewBg="dark"
-              helper="Transparent white/light PNG or WebP recommended. Shown automatically across this city's website."
+              helper="Automatically trimmed to full size and converted to crisp white across this city's header, drawer, and footer."
             />
           </div>
         </div>

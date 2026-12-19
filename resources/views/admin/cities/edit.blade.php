@@ -72,7 +72,7 @@
               :currentImage="$city->logo_image"
               previewFit="contain"
               previewBg="dark"
-              helper="Transparent white/light PNG or WebP recommended. Displayed automatically on this city's website."
+              helper="Automatically trimmed to full size and converted to crisp white across this city's header, drawer, and footer."
             />
           </div>
         </div>

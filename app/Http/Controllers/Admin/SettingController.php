@@ -150,7 +150,11 @@ class SettingController extends Controller
 
         if ($request->hasFile('site_logo_light_file')) {
             \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_light'));
-            Setting::set('site_logo_light', '/storage/' . $request->file('site_logo_light_file')->store('branding', 'public'), 'general');
+            Setting::set(
+                'site_logo_light',
+                \App\Support\LogoImageProcessor::processAndStore($request->file('site_logo_light_file'), 'branding', false),
+                'general'
+            );
         } elseif ($request->boolean('remove_site_logo_light')) {
             \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_light'));
             Setting::set('site_logo_light', '', 'general');
@@ -158,7 +162,11 @@ class SettingController extends Controller
 
         if ($request->hasFile('site_logo_dark_file')) {
             \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_dark'));
-            Setting::set('site_logo_dark', '/storage/' . $request->file('site_logo_dark_file')->store('branding', 'public'), 'general');
+            Setting::set(
+                'site_logo_dark',
+                \App\Support\LogoImageProcessor::processAndStore($request->file('site_logo_dark_file'), 'branding', true),
+                'general'
+            );
         } elseif ($request->boolean('remove_site_logo_dark')) {
             \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_dark'));
             Setting::set('site_logo_dark', '', 'general');

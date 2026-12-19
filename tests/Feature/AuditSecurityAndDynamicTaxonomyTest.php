@@ -326,4 +326,51 @@ class AuditSecurityAndDynamicTaxonomyTest extends TestCase
         $adv->assertDontSee('2026 CityIcons Media Kit');
         $adv->assertDontSee('all-india-kit-cover.jpg', false);
     }
+
+    public function test_uploaded_padded_black_city_logo_is_trimmed_scaled_to_128px_height_and_converted_white(): void
+    {
+        Storage::fake('public');
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+
+        // Create a 300x300 PNG with large transparent padding around a small 120x40 black center box
+        $im = imagecreatetruecolor(300, 300);
+        imagealphablending($im, false);
+        imagesavealpha($im, true);
+        $clear = imagecolorallocatealpha($im, 0, 0, 0, 127);
+        imagefill($im, 0, 0, $clear);
+        $black = imagecolorallocatealpha($im, 20, 20, 20, 0);
+        imagefilledrectangle($im, 90, 130, 209, 169, $black);
+        ob_start();
+        imagepng($im);
+        $rawPng = ob_get_clean();
+        imagedestroy($im);
+
+        $upload = UploadedFile::fake()->createWithContent('padded-black-logo.png', $rawPng);
+
+        $this->actingAs($superAdmin)->post('/admin/cities', [
+            'name' => 'Rajkot',
+            'state' => 'Gujarat',
+            'accent_color' => '#B51622',
+            'is_active' => '1',
+            'logo_image_file' => $upload,
+        ])->assertRedirect();
+
+        $city = City::where('slug', 'rajkot')->firstOrFail();
+        $rel = str_replace('/storage/', '', (string) $city->logo_image);
+        Storage::disk('public')->assertExists($rel);
+
+        $processed = imagecreatefromstring(Storage::disk('public')->get($rel));
+        $this->assertNotFalse($processed);
+        // Trimmed + scaled height matches canonical 128px old logo height (116px artwork + 6px border top/bottom)
+        $this->assertSame(128, imagesy($processed));
+        // Corners remain transparent while center artwork pixel was converted to pure white
+        $cornerRgba = imagecolorat($processed, 0, 0);
+        $this->assertSame(127, ($cornerRgba >> 24) & 0x7F);
+        $centerRgba = imagecolorat($processed, intdiv(imagesx($processed), 2), intdiv(imagesy($processed), 2));
+        $this->assertSame(0, ($centerRgba >> 24) & 0x7F);
+        $this->assertSame(255, ($centerRgba >> 16) & 0xFF);
+        $this->assertSame(255, ($centerRgba >> 8) & 0xFF);
+        $this->assertSame(255, $centerRgba & 0xFF);
+        imagedestroy($processed);
+    }
 }

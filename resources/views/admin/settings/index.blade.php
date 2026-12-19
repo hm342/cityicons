@@ -60,7 +60,8 @@
                 name="site_logo_light_file"
                 label="Header Light-Canvas Logo (Optional Override)"
                 :currentImage="!empty($settings['site_logo_light']) ? $settings['site_logo_light'] : null"
-                helper="Replaces default dark ink masthead logo on white National pages."
+                previewFit="contain"
+                helper="Replaces default dark ink masthead logo on white National pages (empty margins are trimmed automatically)."
               />
             </div>
             <div>
@@ -68,7 +69,9 @@
                 name="site_logo_dark_file"
                 label="Dark Canvas / Footer Logo (Optional Override)"
                 :currentImage="!empty($settings['site_logo_dark']) ? $settings['site_logo_dark'] : null"
-                helper="Replaces white masthead logo inside Footer and Dark Drawer."
+                previewFit="contain"
+                previewBg="dark"
+                helper="Automatically cropped to full size and converted to crisp white for Footer and Dark Drawer."
               />
             </div>
           </div>

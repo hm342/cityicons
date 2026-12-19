@@ -63,7 +63,9 @@ class PersonController extends Controller
     public function create()
     {
         $selectedCityId = $this->effectiveAdminCityId();
+        $allowedCityIds = $this->allowedCityIds();
         $categories = Category::where('is_active', true)
+            ->when($allowedCityIds !== null, fn ($q) => $q->where(fn ($cq) => $cq->whereNull('city_id')->orWhereIn('city_id', $allowedCityIds)))
             ->orderByRaw("CASE WHEN type = 'person' THEN 0 ELSE 1 END")
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -176,7 +178,9 @@ class PersonController extends Controller
         $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
 
         $selectedCityId = $this->effectiveAdminCityId() ?: $person->city_id;
+        $allowedCityIds = $this->allowedCityIds();
         $categories = Category::where('is_active', true)
+            ->when($allowedCityIds !== null, fn ($q) => $q->where(fn ($cq) => $cq->whereNull('city_id')->orWhereIn('city_id', $allowedCityIds)))
             ->orderByRaw("CASE WHEN type = 'person' THEN 0 ELSE 1 END")
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -257,10 +261,12 @@ class PersonController extends Controller
         $validated['is_featured'] = $canPublish ? $request->boolean('is_featured') : (bool) $person->is_featured;
 
         if ($request->hasFile('portrait_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($person->portrait_image, $person->cover_image);
             $path = $request->file('portrait_image_file')->store('people', 'public');
             $validated['portrait_image'] = '/storage/' . $path;
             $validated['cover_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_portrait_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($person->portrait_image, $person->cover_image);
             $validated['portrait_image'] = null;
             $validated['cover_image'] = null;
         }
@@ -356,6 +362,7 @@ class PersonController extends Controller
             'name' => $person->name,
         ]);
         $person->tags()->detach();
+        $person->categories()->detach();
         $person->forceDelete();
 
         return redirect()->route('admin.people.index', ['trashed' => 1])->with('success', 'Profile permanently deleted.');
@@ -396,7 +403,10 @@ class PersonController extends Controller
                 $query->whereIn('city_id', $allowed);
             }
             foreach ($query->get() as $item) {
+                $gallery = is_array($item->gallery_images) ? $item->gallery_images : [];
+                \App\Support\UploadedFileCleaner::deleteStoredPath($item->portrait_image, $item->cover_image, ...$gallery);
                 $item->tags()->detach();
+                $item->categories()->detach();
                 $item->forceDelete();
                 $count++;
             }

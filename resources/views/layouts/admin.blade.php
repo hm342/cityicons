@@ -61,6 +61,12 @@
               <span>Icons Directory</span>
             </a>
           @endif
+          @if($currentUser->hasPermission('categories.view'))
+            <a href="{{ route('admin.categories.index') }}" class="nav-item {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
+              <i class="fa-solid fa-tags"></i>
+              <span>Categories</span>
+            </a>
+          @endif
           @if($currentUser->hasPermission('magazine.view'))
             <a href="{{ route('admin.magazine-editions.index') }}" class="nav-item {{ request()->routeIs('admin.magazine-editions.*') ? 'active' : '' }}">
               <i class="fa-solid fa-book-open"></i>

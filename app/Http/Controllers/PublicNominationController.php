@@ -75,10 +75,30 @@ class PublicNominationController extends Controller
             return back()->with('success', 'Your nomination has already been received and recorded for editorial review.');
         }
 
-        $categoryValue = (string) ($validated['category'] ?? '');
-        $cat = $categoryValue !== ''
-            ? Category::where('name', $categoryValue)->orWhere('slug', Str::slug($categoryValue))->first()
+        $matchedCity = $nomineeCity !== '' && strtolower($nomineeCity) !== 'all-india'
+            ? City::where('is_active', true)
+                ->where(function ($q) use ($nomineeCity): void {
+                    $q->where('slug', Str::slug($nomineeCity))
+                        ->orWhere('name', $nomineeCity);
+                })
+                ->first()
             : null;
+
+        $categoryValue = trim((string) ($validated['category'] ?? ''));
+        $cat = null;
+        if ($categoryValue !== '') {
+            $cat = Category::forCity($matchedCity?->id)
+                ->where('is_active', true)
+                ->where(function ($q) use ($categoryValue): void {
+                    $q->where('name', $categoryValue)->orWhere('slug', Str::slug($categoryValue));
+                })
+                ->first()
+                ?? Category::where('is_active', true)
+                    ->where(function ($q) use ($categoryValue): void {
+                        $q->where('name', $categoryValue)->orWhere('slug', Str::slug($categoryValue));
+                    })
+                    ->first();
+        }
 
         $imagePath = null;
         if ($request->hasFile('documents')) {
@@ -86,6 +106,9 @@ class PublicNominationController extends Controller
         }
 
         $narrativeParts = [];
+        if (!$cat && $categoryValue !== '') {
+            $narrativeParts[] = 'Category: ' . $categoryValue;
+        }
         if (!empty($validated['about_nominee'])) {
             $narrativeParts[] = 'About: ' . $validated['about_nominee'];
         }

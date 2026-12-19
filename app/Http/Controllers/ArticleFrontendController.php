@@ -95,7 +95,9 @@ class ArticleFrontendController extends Controller
      */
     private function renderCategoryPage(string $slug, Request $request, ?City $city = null)
     {
-        $category = Category::where('slug', strtolower($slug))
+        // Also scope Category lookup to active city + national so city-exclusive categories don't leak across cities
+        $category = Category::forCity($city?->id)
+            ->where('slug', strtolower($slug))
             ->where('is_active', true)
             ->firstOrFail();
 
@@ -159,58 +161,5 @@ class ArticleFrontendController extends Controller
             'exploreLinks',
             'city'
         ));
-    }
-
-    private function applyArticleTypeFilter($query, Request $request): void
-    {
-        if (!$request->filled('type')) {
-            return;
-        }
-
-        $type = strtolower((string) $request->type);
-        if ($type === 'article') {
-            $query->whereIn('type', ['article', 'the-list']);
-        } elseif ($type === 'story' || $type === 'blog') {
-            $query->whereIn('type', ['story', 'in-city']);
-        } elseif (in_array($type, ['article', 'story', 'in-city', 'the-list'], true)) {
-            $query->where('type', $type);
-        }
-    }
-
-    /**
-     * Build category-wise grouped sections when browsing unfiltered stories/articles.
-     */
-    private function buildCategoryGroups(?City $city, Request $request)
-    {
-        if ($request->filled('category') || $request->filled('q') || (int) $request->input('page', 1) > 1) {
-            return collect();
-        }
-
-        $groupCats = Category::forCity($city?->id)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->unique('slug');
-
-        $selectedCitySlug = $request->filled('city') ? strtolower((string) $request->city) : null;
-        $catIdsBySlug = Category::where('is_active', true)->get(['id', 'slug'])->groupBy('slug');
-
-        return $groupCats->map(function (Category $cat) use ($city, $request, $selectedCitySlug, $catIdsBySlug) {
-            $catIds = ($catIdsBySlug->get($cat->slug) ?? collect())->pluck('id');
-            $itemsQuery = Article::with(['category', 'city'])
-                ->published()
-                ->whereIn('category_id', $catIds)
-                ->when($city, fn ($q) => $q->where('city_id', $city->id))
-                ->when(!$city && $selectedCitySlug, fn ($q) => $q->whereHas('city', fn ($cq) => $cq->where('slug', $selectedCitySlug)));
-
-            $this->applyArticleTypeFilter($itemsQuery, $request);
-            $items = $itemsQuery->latest()->take(4)->get();
-
-            return (object) [
-                'category' => $cat,
-                'items' => $items,
-            ];
-        })->filter(fn ($group) => $group->items->isNotEmpty())->values();
     }
 }

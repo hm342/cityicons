@@ -61,7 +61,7 @@
       <!-- Category Switcher & Search -->
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:44px; padding-bottom:20px; border-bottom:1px solid {{ $dividerColor }};">
         <div class="rm-filter-bar" style="margin-bottom:0; justify-content:flex-start;">
-          @foreach($categories->unique('slug')->take(10) as $catOption)
+          @foreach($categories->unique('slug') as $catOption)
             <a href="{{ url($basePrefix . '/category/' . $catOption->slug) }}"
                class="{{ $isCity ? 'rm-filter-pill' : 'editorial-filter-pill' }} {{ $catOption->slug === $category->slug ? 'is-active' : '' }}">
               {{ $catOption->name }}

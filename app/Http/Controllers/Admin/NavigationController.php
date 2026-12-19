@@ -287,8 +287,8 @@ class NavigationController extends Controller
             Category::whereNull('city_id')->whereIn('id', $checkedIds)->update(['show_in_menu' => true]);
         }
 
-        // Remove any legacy manual main nav items so menu stays strictly driven by selected Categories
-        NavigationItem::where('group', 'main')->delete();
+        // Remove legacy non-custom-page manual main nav items while preserving custom pages
+        NavigationItem::where('group', 'main')->where('type', '!=', 'custom_page')->delete();
 
         $this->clearCache();
         AdminAuditLogger::record('navigation.menu_updated', 'navigation', null, null, [

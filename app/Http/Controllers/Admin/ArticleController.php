@@ -6,7 +6,6 @@ use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Category;
-use App\Models\City;
 use App\Models\Tag;
 use App\Services\AdminAuditLogger;
 use App\Services\StoryNotificationService;
@@ -71,7 +70,9 @@ class ArticleController extends Controller
     {
         $selectedCityId = $this->effectiveAdminCityId();
         $cities = $this->accessibleCities();
+        $allowedCityIds = $this->allowedCityIds();
         $categories = Category::where('is_active', true)
+            ->when($allowedCityIds !== null, fn ($q) => $q->where(fn ($cq) => $cq->whereNull('city_id')->orWhereIn('city_id', $allowedCityIds)))
             ->orderByRaw("CASE WHEN type = 'article' THEN 0 ELSE 1 END")
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -206,7 +207,9 @@ class ArticleController extends Controller
         $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
 
         $selectedCityId = $this->effectiveAdminCityId() ?: $article->city_id;
+        $allowedCityIds = $this->allowedCityIds();
         $categories = Category::where('is_active', true)
+            ->when($allowedCityIds !== null, fn ($q) => $q->where(fn ($cq) => $cq->whereNull('city_id')->orWhereIn('city_id', $allowedCityIds)))
             ->orderByRaw("CASE WHEN type = 'article' THEN 0 ELSE 1 END")
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -284,27 +287,35 @@ class ArticleController extends Controller
         $validated['is_featured'] = $canPublish ? $request->boolean('is_featured') : (bool) $article->is_featured;
 
         if ($request->hasFile('cover_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($article->cover_image);
             $path = $request->file('cover_image_file')->store('articles', 'public');
             $validated['cover_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_cover_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($article->cover_image);
             $validated['cover_image'] = null;
         }
         if ($request->hasFile('pdf_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($article->pdf_path);
             $pdfPath = $request->file('pdf_file')->store('articles/pdfs', 'public');
             $validated['pdf_path'] = '/storage/' . $pdfPath;
         } elseif ($request->boolean('remove_pdf_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($article->pdf_path);
             $validated['pdf_path'] = null;
         }
         if ($request->hasFile('author_avatar_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($article->author_avatar);
             $path = $request->file('author_avatar_file')->store('articles/avatars', 'public');
             $validated['author_avatar'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_author_avatar_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($article->author_avatar);
             $validated['author_avatar'] = null;
         }
 
         $gallery = is_array($article->gallery_images) ? $article->gallery_images : [];
         if ($request->filled('remove_gallery_images')) {
             $removeList = (array) $request->input('remove_gallery_images', []);
+            $toDelete = array_values(array_intersect($gallery, $removeList));
+            \App\Support\UploadedFileCleaner::deleteStoredPath(...$toDelete);
             $gallery = array_values(array_filter($gallery, fn ($img) => !in_array($img, $removeList, true)));
         }
         if ($request->hasFile('gallery_images_files')) {
@@ -386,6 +397,7 @@ class ArticleController extends Controller
             'title' => $article->title,
         ]);
         $article->tags()->detach();
+        $article->categories()->detach();
         $article->forceDelete();
 
         return redirect()->route('admin.articles.index', ['trashed' => 1])->with('success', 'Article permanently deleted.');
@@ -426,7 +438,10 @@ class ArticleController extends Controller
                 $query->whereIn('city_id', $allowed);
             }
             foreach ($query->get() as $item) {
+                $gallery = is_array($item->gallery_images) ? $item->gallery_images : [];
+                \App\Support\UploadedFileCleaner::deleteStoredPath($item->cover_image, $item->pdf_path, $item->author_avatar, ...$gallery);
                 $item->tags()->detach();
+                $item->categories()->detach();
                 $item->forceDelete();
                 $count++;
             }

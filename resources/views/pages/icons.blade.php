@@ -2,7 +2,6 @@
   $isCity = !empty($city);
   $cName = $isCity ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons';
   $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
-  $isFlagship = ($cSlug === 'bhavnagar');
   $baseRoute = $isCity ? url('/' . $cSlug . '/icons') : url('/icons');
   $pageTitle = $isCity
     ? "Icons — {$cName} Icons: Established work. Proven impact. Lasting relevance."
@@ -57,7 +56,7 @@
       <div class="rm-filter-bar" style="{{ $isCity ? '' : 'justify-content:flex-start;' }}">
         @php $pillClass = $isCity ? 'rm-filter-pill' : 'editorial-filter-pill'; @endphp
         <a href="{{ $baseRoute }}" class="{{ $pillClass }} {{ !request('category') ? 'is-active' : '' }}">All Icons</a>
-        @foreach($categories->unique('slug')->take(10) as $cat)
+        @foreach($categories->unique('slug') as $cat)
           <a href="{{ $baseRoute . '?category=' . $cat->slug }}" class="{{ $pillClass }} {{ request('category') === $cat->slug ? 'is-active' : '' }}">
             {{ $cat->name }}
           </a>

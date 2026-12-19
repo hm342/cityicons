@@ -134,7 +134,26 @@
                         @php
                           $opts = is_array($field->options) && count($field->options) > 0
                             ? $field->options
-                            : ['Fashion', 'Art', 'Architecture', 'Culture', 'Heritage', 'Business', 'Literature', 'Cuisine', 'Other'];
+                            : [];
+                          if (empty($opts) && $k === 'category') {
+                              $catScopeCityId = $isCity && is_object($city) ? $city->id : null;
+                              $opts = \App\Models\Category::forCity($catScopeCityId)
+                                  ->where('is_active', true)
+                                  ->orderBy('sort_order')
+                                  ->orderBy('name')
+                                  ->pluck('name')
+                                  ->unique()
+                                  ->values()
+                                  ->all();
+                              if (empty($opts)) {
+                                  $opts = \App\Models\Category::where('is_active', true)
+                                      ->orderBy('name')
+                                      ->pluck('name')
+                                      ->unique()
+                                      ->values()
+                                      ->all();
+                              }
+                          }
                         @endphp
                         <select
                           id="nom_{{ $k }}"
@@ -162,10 +181,18 @@
                           type="{{ in_array($field->type, ['email', 'tel', 'url'], true) ? $field->type : 'text' }}"
                           name="{{ $k }}"
                           value="{{ $val }}"
+                          @if($k === 'city_connection' && !$isCity) list="nom_city_list" @endif
                           placeholder="{{ $field->placeholder }}"
                           @if($field->is_required) required @endif
                           class="editorial-form-input"
                         >
+                        @if($k === 'city_connection' && !$isCity)
+                          <datalist id="nom_city_list">
+                            @foreach(\App\Models\City::where('is_active', true)->orderBy('name')->pluck('name') as $activeCityName)
+                              <option value="{{ $activeCityName }}">
+                            @endforeach
+                          </datalist>
+                        @endif
                       @endif
 
                       @if(!empty($field->helper_text))

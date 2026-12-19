@@ -116,8 +116,6 @@ class SettingController extends Controller
             'header_show_search',
             'nav_show_search',
             'nav_show_cities_box',
-            'home_show_news_strip',
-            'home_show_weddings',
             'notify_subscribers_on_publish',
         ];
         if ($request->boolean('header_footer_controls_submitted')) {
@@ -151,14 +149,18 @@ class SettingController extends Controller
         ];
 
         if ($request->hasFile('site_logo_light_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_light'));
             Setting::set('site_logo_light', '/storage/' . $request->file('site_logo_light_file')->store('branding', 'public'), 'general');
         } elseif ($request->boolean('remove_site_logo_light')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_light'));
             Setting::set('site_logo_light', '', 'general');
         }
 
         if ($request->hasFile('site_logo_dark_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_dark'));
             Setting::set('site_logo_dark', '/storage/' . $request->file('site_logo_dark_file')->store('branding', 'public'), 'general');
         } elseif ($request->boolean('remove_site_logo_dark')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_dark'));
             Setting::set('site_logo_dark', '', 'general');
         }
 

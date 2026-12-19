@@ -44,7 +44,7 @@
         </ul>
         <p>Follower count, publicity or personal influence alone does not determine selection.</p>
         <p>Nominations do not guarantee publication.</p>
-        <p>Bhavnagar Icons does not publish active political officeholders or party-affiliated political profiles within Icons or Rising.</p>
+        <p>Bhavnagar Icons does not publish active political officeholders or party-affiliated political profiles within Icons.</p>
         <p>Government officers, public servants and civic professionals may be considered based on verified work and editorial relevance.</p>
       '
     ],
@@ -162,7 +162,7 @@
       'content' => '
         <p>By accessing or using this website, you agree to these Terms of Use. In these Terms, "CityIcons", "Bhavnagar Icons", "we", "us" and "our" refer to the operator of cityicons.in.</p>
         <h2>No Award or Official Status</h2>
-        <p>Publication by Bhavnagar Icons does not confer an award, legal title, certification, membership or official status. Icons and Rising are editorial categories.</p>
+        <p>Publication by Bhavnagar Icons does not confer an award, legal title, certification, membership or official status. Icons is an editorial documentary category.</p>
         <h2>Governing Jurisdiction</h2>
         <p>These terms are governed by the applicable laws of India. Any dispute will be subject to the jurisdiction of the competent courts in Bhavnagar, Gujarat.</p>
         <p><small>Last updated: 18 November 2026</small></p>

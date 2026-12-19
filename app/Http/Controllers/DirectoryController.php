@@ -63,7 +63,10 @@ class DirectoryController extends Controller
             ->latest();
 
         if ($request->filled('category')) {
-            $catIds = Category::where('slug', $request->category)->pluck('id');
+            $catIds = Category::forCity($city?->id)
+                ->where('slug', strtolower((string) $request->category))
+                ->where('is_active', true)
+                ->pluck('id');
             $query->inCategories($catIds);
         }
 

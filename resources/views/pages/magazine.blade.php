@@ -2,7 +2,7 @@
   $isCity = !empty($city);
   $cName = $isCity ? (is_object($city) ? $city->name : ucfirst($city)) : 'CityIcons';
   $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
-  $storiesHref = $isCity ? url('/' . $cSlug . '/stories') : url('/stories');
+  $iconsHref = $isCity ? url('/' . $cSlug . '/icons') : url('/icons');
   $nominateHref = $isCity ? url('/' . $cSlug . '/nominate') : url('/nominate');
   $allEditions = isset($editions) ? $editions : collect([$currentIssue])->filter()->concat($pastIssues ?? collect());
   $pageTitle = $isCity
@@ -57,7 +57,7 @@
           <a href="{{ $magBaseUrl }}" class="{{ $isCity ? 'rm-filter-pill' : 'editorial-filter-pill' }} {{ !request('category') ? 'is-active' : '' }}">
             All Volumes
           </a>
-          @foreach($categories->unique('slug')->take(10) as $cat)
+          @foreach($categories->unique('slug') as $cat)
             <a href="{{ $magBaseUrl . '?category=' . $cat->slug }}"
                class="{{ $isCity ? 'rm-filter-pill' : 'editorial-filter-pill' }} {{ request('category') === $cat->slug ? 'is-active' : '' }}">
               {{ $cat->name }}
@@ -84,8 +84,8 @@
           <p style="font-size:1.05rem; margin-bottom:16px; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }};">
             No magazine editions published yet{{ $isCity ? ' for ' . $cName : '' }}.
           </p>
-          <a href="{{ $storiesHref }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-red' }}" style="{{ $isCity ? 'background:var(--vogue-red); margin-top:0;' : '' }}">
-            Read Editorial Stories
+          <a href="{{ $iconsHref }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-red' }}" style="{{ $isCity ? 'background:var(--vogue-red); margin-top:0;' : '' }}">
+            Browse Icons Directory
           </a>
         </div>
       @endif

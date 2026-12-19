@@ -12,94 +12,27 @@ use Illuminate\Http\Request;
 class ArticleFrontendController extends Controller
 {
     /**
-     * Display city-scoped long-form stories feed (e.g. /bhavnagar/stories).
+     * Redirect legacy city stories feed permanently to city Icons Directory.
      */
     public function cityStories($citySlug, Request $request)
     {
-        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
+        $query = $request->filled('category') ? ['category' => $request->category] : [];
 
-        $categories = Category::forCity($city->id)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->unique('slug')
-            ->values();
-        $cities = City::where('is_active', true)->orderBy('name')->get();
-
-        $query = Article::with(['category', 'city', 'tags'])
-            ->published()
-            ->where('city_id', $city->id)
-            ->latest();
-
-        if ($request->filled('q')) {
-            $term = $request->q;
-            $escapedTerm = addcslashes($term, '\\%_');
-            $query->where(function ($b) use ($escapedTerm) {
-                $b->where('title', 'like', "%{$escapedTerm}%")
-                  ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
-                  ->orWhere('author_name', 'like', "%{$escapedTerm}%");
-            });
-        }
-
-        if ($request->filled('category')) {
-            $catIds = Category::where('slug', $request->category)->pluck('id');
-            $query->inCategories($catIds);
-        }
-
-        $this->applyArticleTypeFilter($query, $request);
-
-        $stories = $query->paginate(12)->withQueryString();
-        $categoryGroups = $this->buildCategoryGroups($city, $request);
-
-        return view('pages.stories', compact('city', 'stories', 'categories', 'cities', 'categoryGroups'));
+        return redirect()->route('city.icons', array_merge(['city' => strtolower($citySlug)], $query), 301);
     }
 
     /**
-     * Display long-form stories feed across all cities.
+     * Redirect legacy National stories feed permanently to Icons Directory.
      */
     public function stories(Request $request)
     {
-        $categories = Category::whereNull('city_id')->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
-        $cities = City::where('is_active', true)->orderBy('name')->get();
+        $query = $request->filled('category') ? ['category' => $request->category] : [];
 
-        $query = Article::with(['category', 'city', 'tags'])
-            ->published()
-            ->latest();
-
-        if ($request->filled('q')) {
-            $term = $request->q;
-            $escapedTerm = addcslashes($term, '\\%_');
-            $query->where(function ($b) use ($escapedTerm) {
-                $b->where('title', 'like', "%{$escapedTerm}%")
-                  ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
-                  ->orWhere('author_name', 'like', "%{$escapedTerm}%");
-            });
-        }
-
-        if ($request->filled('category')) {
-            $catIds = Category::where('slug', $request->category)->pluck('id');
-            $query->inCategories($catIds);
-        }
-
-        if ($request->filled('city')) {
-            $cSlug = $request->city;
-            $query->whereHas('city', function ($q) use ($cSlug) {
-                $q->where('slug', $cSlug);
-            });
-        }
-
-        $this->applyArticleTypeFilter($query, $request);
-
-        $stories = $query->paginate(12)->withQueryString();
-        $city = null;
-        $categoryGroups = $this->buildCategoryGroups(null, $request);
-
-        return view('pages.stories', compact('city', 'stories', 'categories', 'cities', 'categoryGroups'));
+        return redirect()->route('icons', $query, 301);
     }
 
     /**
-     * Display city-scoped In [City] local events, culture, and happenings (e.g. /bhavnagar/in-bhavnagar, /mumbai/in-mumbai).
+     * Redirect legacy In [City] dispatch route permanently to city Icons Directory.
      */
     public function cityInCity(Request $request, $citySlug, $targetCity = null)
     {
@@ -107,38 +40,7 @@ class ArticleFrontendController extends Controller
             abort(404);
         }
 
-        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
-
-        $categories = Category::forCity($city->id)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->unique('slug')
-            ->values();
-
-        $query = Article::with(['category', 'city', 'tags'])
-            ->published()
-            ->where('city_id', $city->id)
-            ->latest();
-
-        if ($request->filled('category')) {
-            $catIds = Category::where('slug', $request->category)->pluck('id');
-            $query->inCategories($catIds);
-        }
-
-        if ($request->filled('q')) {
-            $searchTerm = addcslashes((string) $request->q, '\\%_');
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where('title', 'LIKE', "%{$searchTerm}%")
-                  ->orWhere('excerpt', 'LIKE', "%{$searchTerm}%")
-                  ->orWhere('body', 'LIKE', "%{$searchTerm}%");
-            });
-        }
-
-        $articles = $query->paginate(12)->withQueryString();
-
-        return view('pages.in-city', compact('city', 'articles', 'categories'));
+        return redirect()->route('city.icons', ['city' => strtolower($citySlug)], 301);
     }
 
     /**
@@ -205,23 +107,9 @@ class ArticleFrontendController extends Controller
         $searchTerm = trim((string) $request->input('q', ''));
         $escapedTerm = $searchTerm !== '' ? addcslashes($searchTerm, '\\%_') : null;
 
-        $baseArticles = Article::with(['category', 'categories', 'city', 'tags'])
-            ->published()
-            ->inCategories($matchingCategoryIds)
-            ->when($city, fn ($q) => $q->where('city_id', $city->id))
-            ->when($escapedTerm, function ($query) use ($escapedTerm): void {
-                $query->where(function ($b) use ($escapedTerm): void {
-                    $b->where('title', 'like', "%{$escapedTerm}%")
-                        ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
-                        ->orWhere('author_name', 'like', "%{$escapedTerm}%");
-                });
-            })
-            ->latest();
-
-        // Separate distinct editorial streams inside the Category Hub
-        $categoryArticles = (clone $baseArticles)->whereIn('type', ['article', 'the-list'])->take(6)->get();
-        $categoryBlogs = (clone $baseArticles)->whereIn('type', ['story', 'in-city'])->take(6)->get();
-        $articles = (clone $baseArticles)->paginate(12)->withQueryString();
+        $categoryArticles = collect();
+        $categoryBlogs = collect();
+        $articles = collect();
 
         $categoryPeople = Person::with(['category', 'categories', 'city'])
             ->published()
@@ -231,12 +119,13 @@ class ArticleFrontendController extends Controller
                 $query->where(function ($b) use ($escapedTerm): void {
                     $b->where('name', 'like', "%{$escapedTerm}%")
                         ->orWhere('tagline', 'like', "%{$escapedTerm}%")
+                        ->orWhere('profession', 'like', "%{$escapedTerm}%")
                         ->orWhereHas('city', fn ($cq) => $cq->where('name', 'like', "%{$escapedTerm}%"));
                 });
             })
             ->orderBy('sort_order')
             ->latest()
-            ->take(6)
+            ->take(24)
             ->get();
 
         $categoryEditions = MagazineEdition::with(['city', 'category'])
@@ -254,11 +143,8 @@ class ArticleFrontendController extends Controller
             ->get();
 
         $prefix = $city ? "/{$city->slug}" : '';
-        $hasIcons = $categoryPeople->contains(fn ($p) => $p->type === 'icon');
         $exploreLinks = [
-            'articles' => url("{$prefix}/stories?category={$category->slug}&type=article"),
-            'blogs' => url("{$prefix}/stories?category={$category->slug}&type=story"),
-            'people' => url("{$prefix}/" . ($hasIcons || $categoryPeople->isEmpty() ? 'icons' : 'rising') . "?category={$category->slug}"),
+            'people' => url("{$prefix}/icons?category={$category->slug}"),
             'magazine' => url("{$prefix}/magazine?category={$category->slug}"),
         ];
 

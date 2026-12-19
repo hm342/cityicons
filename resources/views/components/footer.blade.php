@@ -12,7 +12,8 @@
   $hasConfiguredExplore = !$hasCity && (bool) ($groupFlags['footer_explore'] ?? false);
   $hasConfiguredFooterPolicies = !$hasCity && (bool) ($groupFlags['footer_policies'] ?? false);
 
-  $exploreLinks = $filterScope($navGroups->get('footer_explore', collect()));
+  $exploreLinks = $filterScope($navGroups->get('footer_explore', collect()))
+      ->reject(fn ($item) => in_array(strtolower(trim((string) ($item->target ?? ''), '/')), ['stories', 'rising'], true));
   $permanentPubLinks = \App\Support\EditorialLinks::permanentPublicationLinks($city);
 
   $dbFooterPolicies = $filterScope($navGroups->get('footer_policies', collect()));

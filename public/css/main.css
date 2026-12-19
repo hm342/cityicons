@@ -3035,7 +3035,7 @@ section[id^="sec-"] {
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 1000;
+  z-index: 9600;
   overflow-y: auto;
   transform: translateX(-100%);
   opacity: 0;

@@ -22,15 +22,15 @@ class PageSections
             'hero_cover' => [
                 'key' => 'hero_cover',
                 'admin_label' => 'Cover Feature Hero Banner',
-                'title' => 'Cover Feature',
+                'title' => "India's Living Record of Icons.",
                 'enabled' => true,
                 'order' => 1,
             ],
-            'city_news_strip' => [
-                'key' => 'city_news_strip',
-                'admin_label' => 'Latest City Dispatch Carousel',
-                'title' => 'Latest City Dispatch · Across India',
-                'enabled' => (string) Setting::get('home_show_news_strip', '1') === '1',
+            'featured_icons_strip' => [
+                'key' => 'featured_icons_strip',
+                'admin_label' => 'Featured Icons Across India',
+                'title' => 'Featured Icons · Across India',
+                'enabled' => true,
                 'order' => 2,
             ],
             'city_showcases' => [
@@ -39,14 +39,6 @@ class PageSections
                 'title' => 'City Editions',
                 'enabled' => true,
                 'order' => 3,
-            ],
-            'weddings' => [
-                'key' => 'weddings',
-                'admin_label' => 'Weddings & Category Feature Grid',
-                'title' => 'Weddings & Celebrations',
-                'category_slug' => 'weddings',
-                'enabled' => (string) Setting::get('home_show_weddings', '1') === '1',
-                'order' => 4,
             ],
         ];
     }
@@ -88,9 +80,9 @@ class PageSections
         return [
             'hero' => [
                 'key' => 'hero',
-                'admin_label' => 'Cover Story Hero Slider',
+                'admin_label' => 'City Hero Banner',
                 'anchor' => '#sec-hero',
-                'nav_label' => 'Cover & Top Story',
+                'nav_label' => 'City Overview',
                 'title' => "{$cityName}, Documented.",
                 'subtitle' => 'City Edition',
                 'enabled' => true,
@@ -103,7 +95,7 @@ class PageSections
                 'anchor' => '#sec-manifesto',
                 'nav_label' => 'Manifesto',
                 'title' => 'A city is shaped by its people.',
-                'subtitle' => "{$cityName} Icons is an independent editorial platform documenting credible people, meaningful journeys and lasting contributions connected to {$cityName}.",
+                'subtitle' => "{$cityName} Icons is an independent platform documenting credible people, meaningful journeys and lasting contributions connected to {$cityName}.",
                 'enabled' => true,
                 'show_in_nav' => true,
                 'order' => 2,
@@ -112,78 +104,45 @@ class PageSections
                 'key' => 'featured_icons',
                 'admin_label' => 'Featured Icons Showcase',
                 'anchor' => '#sec-featured-icons',
-                'nav_label' => 'Featured Icons',
+                'nav_label' => 'Icons Directory',
                 'title' => "People shaping {$cityName} and beyond.",
                 'subtitle' => 'Explore established professionals, creators, entrepreneurs, artists, athletes and changemakers whose work deserves a place in the city’s permanent record.',
                 'enabled' => true,
                 'show_in_nav' => true,
                 'order' => 3,
             ],
-            'rising' => [
-                'key' => 'rising',
-                'admin_label' => 'Rising Talent Showcase',
-                'anchor' => '#sec-rising',
-                'nav_label' => 'Rising Talent',
-                'title' => 'The names building what comes next.',
-                'subtitle' => 'Rising documents emerging individuals with genuine achievement, credible potential and a growing body of work.',
-                'enabled' => true,
-                'show_in_nav' => true,
-                'order' => 4,
-            ],
-            'stories' => [
-                'key' => 'stories',
-                'admin_label' => 'Editorial Stories Grid',
-                'anchor' => '#sec-stories',
-                'nav_label' => 'Editorial Stories',
-                'title' => 'The complete story beyond the headline.',
-                'subtitle' => 'Explore profiles, interviews, city stories and editorial features documenting meaningful work and defining journeys.',
-                'enabled' => true,
-                'show_in_nav' => true,
-                'order' => 5,
-            ],
             'the_list' => [
                 'key' => 'the_list',
                 'admin_label' => 'The List Monthly Archive',
                 'anchor' => '#sec-the-list',
                 'nav_label' => 'The List',
-                'title' => 'A month in people and stories.',
-                'subtitle' => "The List is a monthly archive of selected profiles published by {$cityName} Icons. Names are presented alphabetically. It is not a ranking, competition or award.",
+                'title' => 'A month in Icons.',
+                'subtitle' => "The List is a monthly archive of selected Icon profiles published by {$cityName} Icons. Names are presented alphabetically. It is not a ranking, competition or award.",
                 'enabled' => true,
                 'show_in_nav' => true,
-                'order' => 6,
+                'order' => 4,
             ],
             'magazine' => [
                 'key' => 'magazine',
                 'admin_label' => 'Digital Magazine Feature',
                 'anchor' => '#sec-magazine',
                 'nav_label' => 'Magazine',
-                'title' => 'Stories designed to last beyond the feed.',
-                'subtitle' => 'Selected profiles, verified journeys and defining stories presented through a curated editorial edition.',
+                'title' => 'Editions designed to last beyond the feed.',
+                'subtitle' => 'Selected Icon profiles, verified journeys and defining works presented through a curated digital edition.',
                 'enabled' => true,
                 'show_in_nav' => true,
-                'order' => 7,
-            ],
-            'in_city' => [
-                'key' => 'in_city',
-                'admin_label' => "In {$cityName} Local Dispatches",
-                'anchor' => '#sec-in-city',
-                'nav_label' => "In {$cityName}",
-                'title' => 'The city, as it happens.',
-                'subtitle' => "Selective coverage of notable events, performances, exhibitions, conversations and cultural moments across {$cityName}.",
-                'enabled' => true,
-                'show_in_nav' => true,
-                'order' => 8,
+                'order' => 5,
             ],
             'closing' => [
                 'key' => 'closing',
                 'admin_label' => 'Closing Manifesto Footer Note',
                 'anchor' => '#sec-closing',
                 'nav_label' => 'Closing Note',
-                'title' => 'Not every story needs attention.',
+                'title' => 'Not every achievement needs loud attention.',
                 'subtitle' => 'Some deserve permanence.',
                 'enabled' => true,
                 'show_in_nav' => false,
-                'order' => 9,
+                'order' => 6,
             ],
         ];
     }
@@ -226,22 +185,6 @@ class PageSections
         return Cache::remember("city_section_avail_{$city->id}", 300, function () use ($city): array {
             $hasIcons = Person::published()
                 ->where('city_id', $city->id)
-                ->where(function ($q): void {
-                    $q->where('type', 'icon')->orWhereNull('type');
-                })
-                ->exists();
-
-            $hasRising = Person::published()
-                ->where('city_id', $city->id)
-                ->where('type', 'rising')
-                ->exists();
-
-            $hasStories = Article::published()
-                ->where('city_id', $city->id)
-                ->exists();
-
-            $hasList = Person::published()
-                ->where('city_id', $city->id)
                 ->exists();
 
             $hasMagazine = MagazineEdition::where('is_active', true)
@@ -252,11 +195,8 @@ class PageSections
                 'hero' => true,
                 'manifesto' => true,
                 'featured_icons' => $hasIcons,
-                'rising' => $hasRising,
-                'stories' => $hasStories,
-                'the_list' => $hasList,
+                'the_list' => $hasIcons,
                 'magazine' => $hasMagazine,
-                'in_city' => $hasStories,
                 'closing' => true,
             ];
         });

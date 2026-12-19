@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdBanner;
-use App\Models\Article;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\PageSection;
+use App\Models\Person;
 use App\Models\Setting;
 use App\Support\PageSections;
 use Illuminate\Support\Facades\Cache;
@@ -43,37 +43,40 @@ class HomeController extends Controller
                     $key = $sec['key'] ?? 'custom';
                     $typeMap = [
                         'hero_cover' => 'hero_banner',
-                        'city_news_strip' => 'city_news_strip',
+                        'featured_icons_strip' => 'people_directory',
                         'city_showcases' => 'city_showcases',
-                        'weddings' => 'articles_grid',
                     ];
-                    $catId = null;
-                    if (!empty($sec['category_slug'])) {
-                        $catId = Category::where('slug', $sec['category_slug'])->value('id');
-                    } elseif ($key === 'weddings') {
-                        $catId = Category::where('slug', 'weddings')->value('id');
-                    }
 
-                    $model = new PageSection([
+                    return new PageSection([
                         'section_key' => $key,
-                        'section_type' => $typeMap[$key] ?? 'articles_grid',
-                        'title' => $sec['title'] ?? 'Editorial Section',
-                        'layout' => $key === 'city_news_strip' ? 'carousel' : '4col',
-                        'category_id' => $catId,
+                        'section_type' => $typeMap[$key] ?? 'people_directory',
+                        'title' => $sec['title'] ?? 'Icons Directory',
+                        'layout' => '4col',
+                        'category_id' => null,
                         'sort_by' => 'latest',
-                        'items_limit' => $key === 'city_news_strip' ? 8 : 4,
+                        'items_limit' => $key === 'featured_icons_strip' ? 8 : 4,
                         'sort_order' => (int) ($sec['order'] ?? 1),
                         'is_active' => true,
                     ]);
-                    if ($catId) {
-                        $model->setRelation('category', Category::find($catId));
+                })->values();
+        } else {
+            // Icons-only mode: omit legacy article/weddings sections and remap legacy dispatch strip to Icons without altering DB
+            $dbSections = $dbSections
+                ->reject(fn (PageSection $sec): bool => $sec->section_key === 'weddings' || $sec->section_type === 'articles_grid')
+                ->map(function (PageSection $sec): PageSection {
+                    if ($sec->section_type === 'city_news_strip') {
+                        $sec->section_type = 'people_directory';
+                        $sec->title = 'Featured Icons · Across India';
+                        $sec->cta_label = 'Explore All Icons';
+                        $sec->cta_url = '/icons';
                     }
 
-                    return $model;
-                })->values();
+                    return $sec;
+                })
+                ->values();
         }
 
-        // Precompute bounded City Showcases data only if a city_showcases section is active
+        // Precompute bounded City Showcases data driven strictly by City Icons
         $hasCityShowcases = $dbSections->contains(fn (PageSection $s): bool => $s->section_type === 'city_showcases');
         $homeCitySections = collect();
         if ($hasCityShowcases) {
@@ -84,28 +87,29 @@ class HomeController extends Controller
                 )->take(3);
             }
 
-            $storiesPerCity = max(3, min(12, (int) Setting::get('home_cities_limit', '7')));
+            $iconsPerCity = max(3, min(12, (int) Setting::get('home_cities_limit', '7')));
             $homeCityIds = $homeCities->pluck('id')->all();
 
-            $articlesByHomeCity = collect();
+            $iconsByHomeCity = collect();
             if (!empty($homeCityIds)) {
-                $articlesByHomeCity = Article::with(['category', 'city'])
+                $iconsByHomeCity = Person::with(['category', 'city'])
                     ->published()
                     ->whereIn('city_id', $homeCityIds)
+                    ->orderBy('sort_order')
                     ->latest()
-                    ->take(max(24, count($homeCityIds) * $storiesPerCity * 2))
+                    ->take(max(24, count($homeCityIds) * $iconsPerCity * 2))
                     ->get()
                     ->groupBy('city_id');
             }
 
-            $homeCitySections = $homeCities->map(function (City $city) use ($articlesByHomeCity, $storiesPerCity): array {
-                $articles = ($articlesByHomeCity->get($city->id) ?? collect())->take($storiesPerCity)->values();
+            $homeCitySections = $homeCities->map(function (City $city) use ($iconsByHomeCity, $iconsPerCity): array {
+                $icons = ($iconsByHomeCity->get($city->id) ?? collect())->take($iconsPerCity)->values();
 
                 return [
                     'city' => $city,
                     'layout' => $city->home_layout === 'cinema' ? 'cinema' : 'grid',
-                    'lead' => $articles->first(),
-                    'items' => $articles->slice(1),
+                    'lead' => $icons->first(),
+                    'items' => $icons->slice(1),
                 ];
             })->values();
         }

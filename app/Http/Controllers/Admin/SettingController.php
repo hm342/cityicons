@@ -199,26 +199,17 @@ class SettingController extends Controller
             }
 
             Setting::set('landing_sections', json_encode($landingPayload), 'general');
-            Setting::set('home_show_news_strip', $landingPayload['city_news_strip']['enabled'] ? '1' : '0', 'general');
-            Setting::set('home_show_weddings', $landingPayload['weddings']['enabled'] ? '1' : '0', 'general');
 
             // Keep existing PageSection homepage rows aligned if already initialized
             if (PageSection::whereNull('page_id')->exists()) {
                 foreach ($landingPayload as $lKey => $lRow) {
                     $dbSec = PageSection::whereNull('page_id')->where('section_key', $lKey)->first();
                     if ($dbSec) {
-                        $updates = [
+                        $dbSec->update([
                             'title' => $lRow['title'],
                             'sort_order' => $lRow['order'],
                             'is_active' => $lRow['enabled'],
-                        ];
-                        if ($lKey === 'weddings' && !empty($lRow['category_slug'])) {
-                            $catId = Category::where('slug', $lRow['category_slug'])->value('id');
-                            if ($catId) {
-                                $updates['category_id'] = $catId;
-                            }
-                        }
-                        $dbSec->update($updates);
+                        ]);
                     }
                 }
             }

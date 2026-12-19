@@ -37,9 +37,7 @@ class NavigationSeeder extends Seeder
             }
 
             $mainItems = array_merge($mainItems, [
-                ['label' => 'Stories', 'type' => 'route', 'target' => 'stories', 'scope' => 'all', 'sort_order' => $order++],
                 ['label' => 'Icons', 'type' => 'route', 'target' => 'icons', 'scope' => 'all', 'sort_order' => $order++],
-                ['label' => 'Rising', 'type' => 'route', 'target' => 'rising', 'scope' => 'all', 'sort_order' => $order++],
                 ['label' => 'The List', 'type' => 'route', 'target' => 'the-list', 'scope' => 'all', 'sort_order' => $order++],
                 ['label' => 'Magazine', 'type' => 'route', 'target' => 'magazine', 'scope' => 'all', 'sort_order' => $order++],
             ]);
@@ -98,12 +96,10 @@ class NavigationSeeder extends Seeder
 
             $footerExplore = [
                 ['label' => 'All-India Home', 'type' => 'route', 'target' => '/', 'scope' => 'national', 'sort_order' => 1],
-                ['label' => 'Stories', 'type' => 'route', 'target' => 'stories', 'scope' => 'all', 'sort_order' => 2],
-                ['label' => 'Icons', 'type' => 'route', 'target' => 'icons', 'scope' => 'all', 'sort_order' => 3],
-                ['label' => 'Rising', 'type' => 'route', 'target' => 'rising', 'scope' => 'all', 'sort_order' => 4],
-                ['label' => 'The List', 'type' => 'route', 'target' => 'the-list', 'scope' => 'all', 'sort_order' => 5],
-                ['label' => 'Magazine', 'type' => 'route', 'target' => 'magazine', 'scope' => 'all', 'sort_order' => 6],
-                ['label' => 'Search Archive', 'type' => 'route', 'target' => 'search', 'scope' => 'all', 'sort_order' => 7],
+                ['label' => 'Icons', 'type' => 'route', 'target' => 'icons', 'scope' => 'all', 'sort_order' => 2],
+                ['label' => 'The List', 'type' => 'route', 'target' => 'the-list', 'scope' => 'all', 'sort_order' => 3],
+                ['label' => 'Magazine', 'type' => 'route', 'target' => 'magazine', 'scope' => 'all', 'sort_order' => 4],
+                ['label' => 'Search Archive', 'type' => 'route', 'target' => 'search', 'scope' => 'all', 'sort_order' => 5],
             ];
 
             foreach ($footerExplore as $item) {
@@ -131,14 +127,11 @@ class NavigationSeeder extends Seeder
 
         if (NavigationItem::where('group', 'city_sections')->count() === 0) {
             $citySections = [
-                ['label' => 'Cover & Top Story', 'target' => '#sec-hero', 'sort_order' => 1],
+                ['label' => 'City Overview', 'target' => '#sec-hero', 'sort_order' => 1],
                 ['label' => 'Manifesto', 'target' => '#sec-manifesto', 'sort_order' => 2],
-                ['label' => 'Featured Icons', 'target' => '#sec-featured-icons', 'sort_order' => 3],
-                ['label' => 'Rising Talent', 'target' => '#sec-rising', 'sort_order' => 4],
-                ['label' => 'Editorial Stories', 'target' => '#sec-stories', 'sort_order' => 5],
-                ['label' => 'The List', 'target' => '#sec-the-list', 'sort_order' => 6],
-                ['label' => 'Magazine', 'target' => '#sec-magazine', 'sort_order' => 7],
-                ['label' => 'In {City}', 'target' => '#sec-in-city', 'sort_order' => 8],
+                ['label' => 'Icons Directory', 'target' => '#sec-featured-icons', 'sort_order' => 3],
+                ['label' => 'The List', 'target' => '#sec-the-list', 'sort_order' => 4],
+                ['label' => 'Magazine', 'target' => '#sec-magazine', 'sort_order' => 5],
             ];
 
             foreach ($citySections as $sec) {

@@ -18,7 +18,8 @@
       $publicationLinks = \App\Support\EditorialLinks::permanentPublicationLinks($city, collect());
       $policyLinks = \App\Support\EditorialLinks::permanentPolicyLinks($city, $filterScope($navGroups->get('policies', collect())));
   } else {
-      $dbMain = $filterScope($navGroups->get('main', collect()));
+      $dbMain = $filterScope($navGroups->get('main', collect()))
+          ->reject(fn ($item) => in_array(strtolower(trim((string) ($item->target ?? ''), '/')), ['stories', 'rising'], true));
       $adminMenuCats = collect($menuCategories ?? collect())->map(fn ($cat): object => (object) [
           'label' => $cat->name,
           'url' => url('/category/' . $cat->slug),
@@ -39,7 +40,7 @@
       $mainLinks = collect();
       foreach ($baseMainLinks->concat($adminMenuCats) as $dLink) {
           $pKey = strtolower(rtrim(parse_url($dLink->url, PHP_URL_PATH) ?: '/', '/') ?: '/');
-          if (isset($seenDrawerPaths[$pKey])) {
+          if (isset($seenDrawerPaths[$pKey]) || in_array($pKey, ['/stories', '/rising'], true)) {
               continue;
           }
           $seenDrawerPaths[$pKey] = true;

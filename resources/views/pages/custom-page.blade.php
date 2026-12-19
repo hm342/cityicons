@@ -118,7 +118,9 @@
                 @endif
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
-                  <span class="cat-italic">{{ $person->category ? $person->category->name : strtoupper($person->type ?? 'Icon') }}</span>
+                  @if($person->category)
+                    <span class="cat-italic">{{ $person->category->name }}</span>
+                  @endif
                   <h2 class="rm-grid-card-title">{{ $person->name }}</h2>
                   <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">{{ $person->profession }}</p>
                 </div>
@@ -136,9 +138,11 @@
                     <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
                   @endif
                 </div>
-                <span class="vogue-4col-card__rubric">
-                  {{ $person->category ? $person->category->name : strtoupper($person->type ?? 'Icon') }}{{ $person->city ? ' · ' . $person->city->name : '' }}
-                </span>
+                @if($person->category || $person->city)
+                  <span class="vogue-4col-card__rubric">
+                    {{ collect([$person->category?->name, $person->city?->name])->filter()->implode(' · ') }}
+                  </span>
+                @endif
                 <h3 class="vogue-4col-card__hed">{{ $person->name }}</h3>
                 <div class="vogue-4col-card__byline"><span>{{ $person->profession }}</span></div>
               </a>

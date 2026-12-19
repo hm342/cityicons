@@ -28,7 +28,7 @@
           <tr>
             <th>Category Name</th>
             <th>Main Menu</th>
-            <th>Stories &amp; Icons</th>
+            <th>Icons</th>
             <th style="text-align:right;">Actions</th>
           </tr>
         </thead>
@@ -71,7 +71,7 @@
               </td>
               <td>
                 <span style="font-size:12px; color:var(--text-muted); white-space:nowrap;">
-                  {{ $cat->articles_count }} Stories &middot; {{ $cat->people_count }} Icons
+                  {{ $cat->people_count }} Icons
                 </span>
               </td>
               <td style="text-align:right; white-space:nowrap;">
@@ -130,7 +130,7 @@
         <form id="category-modal-form" action="{{ route('admin.categories.store') }}" method="POST">
           @csrf
           <input type="hidden" name="_method" id="cat-modal-method" value="POST">
-          <input type="hidden" name="type" value="article">
+          <input type="hidden" name="type" value="person">
           <input type="hidden" name="is_active" value="1">
           <input type="hidden" name="city_id" id="cat-modal-city" value="{{ $activeCityId ? (string) $activeCityId : '' }}">
 

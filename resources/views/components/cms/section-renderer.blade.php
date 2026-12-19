@@ -26,7 +26,7 @@
     <div class="{{ $containerClass }}">
       @if($section->image_path && $section->title)
         <div class="hero-big-banner" id="hero-banner-{{ $section->id ?? 'main' }}">
-          <a href="{{ $data['cta_url'] ?? url('/stories') }}" class="hero-big-banner__img-wrap" style="display:block;" aria-label="{{ $section->title }}">
+          <a href="{{ $data['cta_url'] ?? url('/icons') }}" class="hero-big-banner__img-wrap" style="display:block;" aria-label="{{ $section->title }}">
             <img src="{{ $section->image_path }}" alt="{{ $section->title }}" loading="eager">
             <div class="hero-big-banner__top-shade"></div>
             <div class="hero-big-banner__brand-stamp">
@@ -49,45 +49,6 @@
             </div>
           @endif
         </div>
-      @elseif($coverArticle)
-        <div class="hero-big-banner" id="hero-banner">
-          <a href="{{ $coverArticle->publicUrl() }}" class="hero-big-banner__img-wrap" style="display:block;" aria-label="{{ $coverArticle->title }}">
-            @if($coverArticle->cover_image)
-              <img src="{{ $coverArticle->cover_image }}" alt="{{ $coverArticle->title }}" loading="eager" decoding="async" @if($isFirstHero) fetchpriority="high" @endif>
-            @else
-              <div class="ci-img-fallback ci-img-fallback--hero"><span>{{ $coverArticle->city ? $coverArticle->city->name . ' Icons' : $siteBrandName }}</span></div>
-            @endif
-            <div class="hero-big-banner__top-shade"></div>
-            <div class="hero-big-banner__brand-stamp">
-              <img src="{{ $logoWhite }}" alt="{{ $siteBrandName }}" width="120" height="36" decoding="async" style="height:clamp(24px, 3vw, 36px); width:auto; display:block;">
-            </div>
-            <div class="hero-big-banner__bottom-shade"></div>
-            <div class="hero-big-banner__content-overlay">
-              <div class="hero-big-banner__content-box">
-                @if($isFirstHero)
-                  <h1 class="hero-big-banner__hed">{{ $coverArticle->title }}</h1>
-                @else
-                  <h2 class="hero-big-banner__hed">{{ $coverArticle->title }}</h2>
-                @endif
-              </div>
-            </div>
-          </a>
-          <a href="{{ $coverArticle->publicUrl() }}" class="hero-big-banner__details" style="display:block;">
-            <span class="vogue-rubric vogue-rubric--red">
-              {{ $coverArticle->category ? $coverArticle->category->name : 'Editorial' }} · {{ $section->title ?: 'Cover Feature' }}
-            </span>
-            <p class="hero-big-banner__dek">{{ $coverArticle->excerpt }}</p>
-            <div class="vogue-byline">
-              <span>By {{ $coverArticle->author_name ?? 'Editorial Staff' }}</span>
-              @if($coverArticle->published_at)
-                <span class="dot"></span>
-                <span>{{ $coverArticle->published_at->format('j F Y') }}</span>
-              @endif
-              <span class="dot"></span>
-              <span>{{ $coverArticle->read_time ?? '8 min read' }}</span>
-            </div>
-          </a>
-        </div>
       @else
         <div class="hero-big-banner hero-big-banner--fallback" id="hero-banner">
           <div class="hero-big-banner__img-wrap hero-big-banner__fallback-canvas">
@@ -98,26 +59,26 @@
             <div class="hero-big-banner__content-overlay hero-big-banner__fallback-overlay">
               <div class="hero-big-banner__content-box">
                 <span class="vogue-rubric" style="color:rgba(255,255,255,0.82); margin-bottom:14px;">
-                  {{ $siteBrandName }} · {{ $siteSettings['tagline'] ?? 'All-India Editorial Network' }}
+                  {{ $siteBrandName }} · {{ $siteSettings['tagline'] ?? 'All-India Icons Directory' }}
                 </span>
                 @if($isFirstHero)
                   <h1 class="hero-big-banner__hed">
-                    {{ $section->title ?: ($siteSettings['hero_headline'] ?? 'Stories, People & Cities Across India.') }}
+                    {{ $section->title ?: ($siteSettings['hero_headline'] ?? "India's Living Record of Icons.") }}
                   </h1>
                 @else
                   <h2 class="hero-big-banner__hed">
-                    {{ $section->title ?: ($siteSettings['hero_headline'] ?? 'Stories, People & Cities Across India.') }}
+                    {{ $section->title ?: ($siteSettings['hero_headline'] ?? "India's Living Record of Icons.") }}
                   </h2>
                 @endif
                 <p class="hero-big-banner__fallback-dek">
-                  {{ $section->subtitle ?: ($siteSettings['hero_tagline'] ?? ($siteSettings['hero_subline'] ?? 'Curating the defining voices in culture, architecture, hospitality, and modern heritage.')) }}
+                  {{ $section->subtitle ?: ($siteSettings['hero_tagline'] ?? ($siteSettings['hero_subline'] ?? 'Documenting defining leaders, creators, architects, and changemakers across India.')) }}
                 </p>
                 <div class="hero-big-banner__fallback-actions">
                   <button type="button" class="btn-header-subscribe" data-open-subscribe data-subscribe-source="landing-hero">
                     {{ $siteSettings['header_subscribe_label'] ?? 'Subscribe' }}
                   </button>
-                  <a href="{{ $data['cta_url'] ?? url('/about') }}" class="hero-big-banner__ghost-btn">
-                    {{ $data['cta_label'] ?? 'About the Publication' }} &rarr;
+                  <a href="{{ $data['cta_url'] ?? url('/icons') }}" class="hero-big-banner__ghost-btn">
+                    {{ $data['cta_label'] ?? 'Explore All Icons' }} &rarr;
                   </a>
                 </div>
               </div>
@@ -203,41 +164,50 @@
             </a>
           </div>
           @if($secLead)
-            <a href="{{ $secLead->publicUrl() }}" class="city-cinema-banner" style="display:block;">
-              @if($secLead->cover_image)
-                <img src="{{ $secLead->cover_image }}" alt="{{ $secLead->title }}">
+            @php
+              $leadImg = $secLead->portrait_image ?: $secLead->cover_image;
+              $leadUrl = url('/person/' . ($secLead->slug ?: $secLead->id));
+            @endphp
+            <a href="{{ $leadUrl }}" class="city-cinema-banner" style="display:block;">
+              @if($leadImg)
+                <img src="{{ $leadImg }}" alt="{{ $secLead->name }}">
               @else
                 <div class="ci-img-fallback"></div>
               @endif
               <div class="city-cinema-overlay"></div>
               <div class="city-cinema-content">
-                <span class="vogue-rubric">{{ $secLead->category ? $secLead->category->name : 'Culture' }} · {{ $secCity->name }} Showcase</span>
-                <h2 class="city-cinema-hed">{{ $secLead->title }}</h2>
-                <p class="city-cinema-dek">{{ $secLead->excerpt }}</p>
+                <span class="vogue-rubric">{{ $secLead->category ? $secLead->category->name . ' · ' : '' }}{{ $secCity->name }} Icons</span>
+                <h2 class="city-cinema-hed">{{ $secLead->name }}</h2>
+                @if($secLead->tagline || $secLead->profession)
+                  <p class="city-cinema-dek">{{ $secLead->tagline ?: $secLead->profession }}</p>
+                @endif
               </div>
             </a>
           @endif
           @if($secItems->count() > 0)
             <div class="city-cinema-carousel-wrap">
               <div class="city-cinema-carousel-header">
-                <span style="font-family:var(--font-sans); font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">More From {{ $secCity->name }}</span>
+                <span style="font-family:var(--font-sans); font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">More Icons From {{ $secCity->name }}</span>
                 <div class="news-strip-controls">
-                  <button class="strip-control-btn" data-track-prev="cinema-track-{{ $secSlug }}" aria-label="Previous story"><i class="fas fa-chevron-left"></i></button>
-                  <button class="strip-control-btn" data-track-next="cinema-track-{{ $secSlug }}" aria-label="Next story"><i class="fas fa-chevron-right"></i></button>
+                  <button class="strip-control-btn" data-track-prev="cinema-track-{{ $secSlug }}" aria-label="Previous icon"><i class="fas fa-chevron-left"></i></button>
+                  <button class="strip-control-btn" data-track-next="cinema-track-{{ $secSlug }}" aria-label="Next icon"><i class="fas fa-chevron-right"></i></button>
                 </div>
               </div>
               <div class="city-cinema-carousel-track" id="cinema-track-{{ $secSlug }}">
-                @foreach($secItems as $a)
-                  <a href="{{ $a->publicUrl() }}" class="city-cinema-card">
+                @foreach($secItems as $person)
+                  @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                  <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="city-cinema-card">
                     <div class="city-cinema-card__media">
-                      @if($a->cover_image)
-                        <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" loading="lazy">
+                      @if($pImg)
+                        <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
                       @else
-                        <div class="ci-img-fallback"><span>{{ $secCity->name }}</span></div>
+                        <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
                       @endif
                     </div>
-                    <span class="vogue-rubric" style="font-size:0.6875rem;">{{ $a->category ? $a->category->name : 'Story' }}</span>
-                    <h3 class="city-cinema-card__hed">{{ $a->title }}</h3>
+                    @if($person->category)
+                      <span class="vogue-rubric" style="font-size:0.6875rem;">{{ $person->category->name }}</span>
+                    @endif
+                    <h3 class="city-cinema-card__hed">{{ $person->name }}</h3>
                   </a>
                 @endforeach
               </div>
@@ -259,40 +229,48 @@
             <div class="vogue-sticky-col">
               <article class="vogue-sticky-lead">
                 @if($secLead)
-                  <a href="{{ $secLead->publicUrl() }}" class="vogue-sticky-lead__card">
-                    @if($secLead->cover_image)
-                      <img class="vogue-sticky-lead__img" src="{{ $secLead->cover_image }}" alt="{{ $secLead->title }}" loading="lazy">
+                  @php
+                    $leadImg = $secLead->portrait_image ?: $secLead->cover_image;
+                    $leadUrl = url('/person/' . ($secLead->slug ?: $secLead->id));
+                  @endphp
+                  <a href="{{ $leadUrl }}" class="vogue-sticky-lead__card">
+                    @if($leadImg)
+                      <img class="vogue-sticky-lead__img" src="{{ $leadImg }}" alt="{{ $secLead->name }}" loading="lazy">
                     @else
                       <div class="vogue-sticky-lead__img ci-img-fallback"></div>
                     @endif
                     <div class="vogue-sticky-lead__overlay"></div>
                     <div class="vogue-sticky-lead__content">
-                      <span class="vogue-sticky-lead__rubric">{{ $secLead->category ? $secLead->category->name : 'Editorial' }} · {{ $secCity->name }}</span>
-                      <h2 class="vogue-sticky-lead__hed">{{ $secLead->title }}</h2>
-                      <div class="vogue-sticky-lead__byline">BY {{ strtoupper($secLead->author_name ?? 'Editorial Staff') }}</div>
+                      <span class="vogue-sticky-lead__rubric">{{ $secLead->category ? $secLead->category->name . ' · ' : '' }}{{ $secCity->name }}</span>
+                      <h2 class="vogue-sticky-lead__hed">{{ $secLead->name }}</h2>
+                      @if($secLead->profession)
+                        <div class="vogue-sticky-lead__byline">{{ strtoupper($secLead->profession) }}</div>
+                      @endif
                     </div>
                   </a>
                 @endif
               </article>
             </div>
             <div class="vogue-scroll-right-grid">
-              @foreach($secItems->take(6) as $a)
-                <a href="{{ $a->publicUrl() }}" class="vogue-sub-card">
+              @foreach($secItems->take(6) as $person)
+                @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-sub-card">
                   <div class="vogue-sub-card__media">
-                    @if($a->cover_image)
-                      <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" loading="lazy">
+                    @if($pImg)
+                      <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
                     @else
-                      <div class="ci-img-fallback"><span>{{ $secCity->name }}</span></div>
+                      <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
                     @endif
                   </div>
-                  <span class="vogue-sub-card__rubric">{{ $a->category ? $a->category->name : 'Story' }}</span>
-                  <h3 class="vogue-sub-card__hed">{{ $a->title }}</h3>
-                  <div class="vogue-sub-card__byline">
-                    <span>BY {{ strtoupper($a->author_name ?? 'Editorial Staff') }}</span>
-                    @if($a->published_at)
-                      <span class="vogue-sub-card__date">{{ $a->published_at->format('j F Y') }}</span>
-                    @endif
-                  </div>
+                  @if($person->category)
+                    <span class="vogue-sub-card__rubric">{{ $person->category->name }}</span>
+                  @endif
+                  <h3 class="vogue-sub-card__hed">{{ $person->name }}</h3>
+                  @if($person->profession)
+                    <div class="vogue-sub-card__byline">
+                      <span>{{ $person->profession }}</span>
+                    </div>
+                  @endif
                 </a>
               @endforeach
             </div>
@@ -305,7 +283,7 @@
       <div class="{{ $containerClass }}">
         <div class="section-hed-bar">
           <h2 class="section-hed-title">City Editions</h2>
-          <a href="{{ url('/stories') }}" class="section-hed-link"><span>Explore Dispatches</span><i class="fas fa-arrow-right"></i></a>
+          <a href="{{ url('/icons') }}" class="section-hed-link"><span>Explore Icons</span><i class="fas fa-arrow-right"></i></a>
         </div>
         <div class="ci-landing-editions-empty">
           <h3>Every city documented on its own terms.</h3>
@@ -364,7 +342,9 @@
                   <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
                 @endif
               </div>
-              <span class="vogue-4col-card__rubric">{{ $person->category ? $person->category->name : ucfirst($person->type ?? 'Icon') }}{{ $person->city ? ' · ' . $person->city->name : '' }}</span>
+              @if($person->category || $person->city)
+                <span class="vogue-4col-card__rubric">{{ collect([$person->category?->name, $person->city?->name])->filter()->implode(' · ') }}</span>
+              @endif
               <h3 class="vogue-4col-card__hed">{{ $person->name }}</h3>
               @if($person->profession)
                 <div class="vogue-4col-card__byline"><span>{{ $person->profession }}</span></div>

@@ -28,25 +28,23 @@ class DirectoryController extends Controller
     }
 
     /**
-     * Display City-scoped Rising Stars Directory (e.g. /bhavnagar/rising).
+     * Redirect legacy City Rising URL permanently to City Icons Directory.
      */
     public function cityRising($citySlug, Request $request)
     {
-        $city = City::where('slug', strtolower($citySlug))->where('is_active', true)->firstOrFail();
-
-        return $this->renderDirectory('rising', $city, $request);
+        return redirect()->route('city.icons', ['city' => strtolower($citySlug)], 301);
     }
 
     /**
-     * Display National All-India Rising Stars Directory (/rising).
+     * Redirect legacy National Rising URL permanently to Icons Directory.
      */
     public function rising(Request $request)
     {
-        return $this->renderDirectory('rising', null, $request);
+        return redirect()->route('icons', [], 301);
     }
 
     /**
-     * Shared renderer for Icons and Rising directory views (National or City-scoped).
+     * Shared renderer for Icons directory views (National or City-scoped).
      */
     protected function renderDirectory(string $tier, ?City $city, Request $request)
     {
@@ -60,8 +58,7 @@ class DirectoryController extends Controller
 
         $query = Person::with(['category', 'city', 'tags'])
             ->published()
-            ->when($city, fn($q) => $q->where('city_id', $city->id))
-            ->when($tier === 'icons', fn($q) => $q->icons(), fn($q) => $q->rising())
+            ->when($city, fn ($q) => $q->where('city_id', $city->id))
             ->orderBy('sort_order')
             ->latest();
 
@@ -74,18 +71,18 @@ class DirectoryController extends Controller
         $lead = $people->first();
 
         $categoryGroups = collect();
+        $uncategorizedPeople = collect();
         if (!$request->filled('category') && (int) $request->input('page', 1) === 1) {
             $catIdsBySlug = Category::where('is_active', true)->get(['id', 'slug'])->groupBy('slug');
-            $categoryGroups = $categories->map(function (Category $cat) use ($city, $tier, $catIdsBySlug) {
+            $categoryGroups = $categories->map(function (Category $cat) use ($city, $catIdsBySlug) {
                 $catIds = ($catIdsBySlug->get($cat->slug) ?? collect())->pluck('id');
                 $items = Person::with(['category', 'categories', 'city'])
                     ->published()
                     ->inCategories($catIds)
                     ->when($city, fn ($q) => $q->where('city_id', $city->id))
-                    ->when($tier === 'icons', fn ($q) => $q->icons(), fn ($q) => $q->rising())
                     ->orderBy('sort_order')
                     ->latest()
-                    ->take(6)
+                    ->take(24)
                     ->get();
 
                 return (object) [
@@ -93,9 +90,21 @@ class DirectoryController extends Controller
                     'items' => $items,
                 ];
             })->filter(fn ($group) => $group->items->isNotEmpty())->values();
+
+            if ($categoryGroups->count() > 1) {
+                $groupedIds = $categoryGroups->flatMap(fn ($g) => $g->items->pluck('id'))->unique()->values()->all();
+                $uncategorizedPeople = Person::with(['category', 'city', 'tags'])
+                    ->published()
+                    ->when($city, fn ($q) => $q->where('city_id', $city->id))
+                    ->when(!empty($groupedIds), fn ($q) => $q->whereNotIn('id', $groupedIds))
+                    ->orderBy('sort_order')
+                    ->latest()
+                    ->take(24)
+                    ->get();
+            }
         }
 
-        return view($tier === 'icons' ? 'pages.icons' : 'pages.rising', compact('city', 'people', 'lead', 'categories', 'categoryGroups'));
+        return view('pages.icons', compact('city', 'people', 'lead', 'categories', 'categoryGroups', 'uncategorizedPeople'));
     }
 
     /**
@@ -140,12 +149,18 @@ class DirectoryController extends Controller
         $entries = Person::with(['category', 'city'])
             ->published()
             ->when($city, fn($q) => $q->where('city_id', $city->id))
-            ->where('year', $selectedYear)
-            ->where('month', $selectedMonth)
+            ->when($hasExplicitFilter, fn ($q) => $q->where('year', $selectedYear)->where('month', $selectedMonth))
+            ->when(!$hasExplicitFilter && $availableArchives->isNotEmpty(), function ($q) use ($selectedYear, $selectedMonth): void {
+                $q->where(function ($sub) use ($selectedYear, $selectedMonth): void {
+                    $sub->where(function ($d) use ($selectedYear, $selectedMonth): void {
+                        $d->where('year', $selectedYear)->where('month', $selectedMonth);
+                    })->orWhereNull('year');
+                });
+            })
             ->orderBy('name', 'asc')
             ->get();
 
-        if ($entries->isEmpty() && !$hasExplicitFilter && $availableArchives->isEmpty()) {
+        if ($entries->isEmpty() && !$hasExplicitFilter) {
             $entries = Person::with(['category', 'city'])
                 ->published()
                 ->when($city, fn($q) => $q->where('city_id', $city->id))
@@ -178,21 +193,13 @@ class DirectoryController extends Controller
             })
             ->firstOrFail();
 
-        // Related stories scoped cleanly to the person's city (and category when available)
-        $relatedArticles = \App\Models\Article::with(['category', 'city'])
-            ->published()
-            ->when($person->city_id, fn($q) => $q->where('city_id', $person->city_id))
-            ->when($person->category_id, fn($q) => $q->where('category_id', $person->category_id))
-            ->latest()
-            ->take(3)
-            ->get();
+        $relatedArticles = collect();
 
-        // More profiles in same city and tier
+        // More Icons in same city
         $morePeople = Person::with(['category', 'city'])
             ->published()
             ->where('id', '!=', $person->id)
             ->when($person->city_id, fn($q) => $q->where('city_id', $person->city_id))
-            ->when($person->type, fn($q) => $q->where('type', $person->type))
             ->latest()
             ->take(4)
             ->get();

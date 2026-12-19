@@ -12,7 +12,7 @@
   $sectionsTotal = count($homepageSections ?? []);
 @endphp
 <x-layouts.app :title="$siteTitle" :description="$siteDescription" :canonical="url('/')" :ogImage="$siteLogoUrl" activeCity="home">
-  @if(empty($homepageSections) || collect($homepageSections)->every(fn ($e) => ($e['section']->type ?? '') !== 'hero_banner'))
+  @if(empty($homepageSections) || collect($homepageSections)->every(fn ($e) => ($e['section']->section_type ?? '') !== 'hero_banner'))
     <h1 class="sr-only">{{ $siteTitle }}</h1>
   @endif
 
@@ -21,7 +21,7 @@
   @endif
 
   @foreach($homepageSections ?? [] as $entry)
-    <x-cms.section-renderer :section="$entry['section']" :data="$entry['data']" :isCity="false" :isFirstHero="$loop->first && ($entry['section']->type ?? '') === 'hero_banner'" />
+    <x-cms.section-renderer :section="$entry['section']" :data="$entry['data']" :isCity="false" :isFirstHero="$loop->first && ($entry['section']->section_type ?? '') === 'hero_banner'" />
 
     @if($adsCount > 0)
       @if($loop->index === 2 && $sectionsTotal > 3)

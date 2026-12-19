@@ -78,8 +78,13 @@
             @if($isCity)
               <div class="rm-grid-cards">
                 @foreach($cGroup->items as $person)
+                  @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
                   <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-grid-card">
-                    <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                    @if($pImg)
+                      <img src="{{ $pImg }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                    @else
+                      <div class="rm-grid-card-img ci-img-fallback"></div>
+                    @endif
                     <div class="rm-grid-card-overlay"></div>
                     <div class="rm-grid-card-body">
                       <span class="cat-italic">{{ $cGroup->category->name }}</span>
@@ -93,9 +98,14 @@
             @else
               <div class="vogue-4col-grid">
                 @foreach($cGroup->items as $person)
+                  @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
                   <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-card">
                     <div class="vogue-card__img-wrap">
-                      <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+                      @if($pImg)
+                        <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
+                      @else
+                        <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                      @endif
                     </div>
                     <div class="vogue-card__body">
                       <span class="vogue-rubric vogue-rubric--red">{{ $cGroup->category->name }}{{ $person->city ? ' · ' . $person->city->name : '' }}</span>
@@ -108,15 +118,77 @@
             @endif
           </section>
         @endforeach
+
+        @if(isset($uncategorizedPeople) && $uncategorizedPeople->isNotEmpty())
+          <section style="margin-bottom:52px;" aria-label="More Documented Icons">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; padding-bottom:12px; margin-bottom:24px; border-bottom:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
+              <h2 style="font-family:var(--font-didot, Georgia, serif); font-size:clamp(1.5rem, 2.6vw, 2rem); font-weight:500; letter-spacing:-0.02em; color:{{ $isCity ? '#ffffff' : 'var(--vogue-text)' }}; margin:0;">
+                More Documented Icons
+              </h2>
+            </div>
+            @if($isCity)
+              <div class="rm-grid-cards">
+                @foreach($uncategorizedPeople as $person)
+                  @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                  <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-grid-card">
+                    @if($pImg)
+                      <img src="{{ $pImg }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                    @else
+                      <div class="rm-grid-card-img ci-img-fallback"></div>
+                    @endif
+                    <div class="rm-grid-card-overlay"></div>
+                    <div class="rm-grid-card-body">
+                      @if($person->category)
+                        <span class="cat-italic">{{ $person->category->name }}</span>
+                      @endif
+                      <h3 class="rm-grid-card-title">{{ $person->name }}</h3>
+                      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">{{ $person->profession }}</p>
+                      <div class="post-share-inline"><span class="share-txt">View Profile &rarr;</span></div>
+                    </div>
+                  </a>
+                @endforeach
+              </div>
+            @else
+              <div class="vogue-4col-grid">
+                @foreach($uncategorizedPeople as $person)
+                  @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                  <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-card">
+                    <div class="vogue-card__img-wrap">
+                      @if($pImg)
+                        <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
+                      @else
+                        <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                      @endif
+                    </div>
+                    <div class="vogue-card__body">
+                      @if($person->category || $person->city)
+                        <span class="vogue-rubric vogue-rubric--red">{{ collect([$person->category?->name, $person->city?->name])->filter()->implode(' · ') }}</span>
+                      @endif
+                      <h3 class="vogue-card__title">{{ $person->name }}</h3>
+                      <div style="font-size:0.78rem; color:var(--vogue-muted); margin-top:auto;">{{ $person->profession }}</div>
+                    </div>
+                  </a>
+                @endforeach
+              </div>
+            @endif
+          </section>
+        @endif
       @elseif($people->count() > 0)
         @if($isCity)
           <div class="rm-grid-cards">
             @foreach($people as $person)
+              @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
               <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-grid-card">
-                <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                @if($pImg)
+                  <img src="{{ $pImg }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
+                @else
+                  <div class="rm-grid-card-img ci-img-fallback"></div>
+                @endif
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
-                  <span class="cat-italic">{{ $person->category ? $person->category->name : 'Icon' }}</span>
+                  @if($person->category)
+                    <span class="cat-italic">{{ $person->category->name }}</span>
+                  @endif
                   <h3 class="rm-grid-card-title">{{ $person->name }}</h3>
                   <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">{{ $person->profession }}</p>
                   <div class="post-share-inline">
@@ -129,14 +201,21 @@
         @else
           <div class="vogue-4col-grid">
             @foreach($people as $person)
+              @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
               <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-card">
                 <div class="vogue-card__img-wrap">
-                  <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+                  @if($pImg)
+                    <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
+                  @else
+                    <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                  @endif
                 </div>
                 <div class="vogue-card__body">
-                  <span class="vogue-rubric vogue-rubric--red">
-                    {{ $person->category ? $person->category->name : 'Icon' }}{{ $person->city ? ' · ' . $person->city->name : '' }}
-                  </span>
+                  @if($person->category || $person->city)
+                    <span class="vogue-rubric vogue-rubric--red">
+                      {{ collect([$person->category?->name, $person->city?->name])->filter()->implode(' · ') }}
+                    </span>
+                  @endif
                   <h3 class="vogue-card__title">{{ $person->name }}</h3>
                   <div style="font-size:0.78rem; color:var(--vogue-muted); margin-top:auto;">
                     {{ $person->profession }}

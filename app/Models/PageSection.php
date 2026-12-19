@@ -16,10 +16,8 @@ class PageSection extends Model
 
     public const SECTION_TYPES = [
         'hero_banner' => 'Hero / Cover Banner',
-        'articles_grid' => 'Articles / Category Stories Feed',
-        'city_news_strip' => 'Latest City Dispatch Carousel',
         'city_showcases' => 'City Editions Showcase Blocks',
-        'people_directory' => 'People Directory (Icons / Rising)',
+        'people_directory' => 'Icons Directory Showcase',
         'magazine_shelf' => '3D Magazine Bookshelf',
         'brands_grid' => 'Featured Brands Showcase',
         'editorial_html' => 'Rich Editorial Content / Banner',
@@ -147,35 +145,24 @@ class PageSection extends Model
         }
 
         $legacy = PageSections::resolveLandingSections();
-        $weddingCat = Category::where('slug', 'weddings')->whereNull('city_id')->first()
-            ?? Category::where('slug', 'weddings')->first();
 
         foreach ($legacy as $idx => $sec) {
             $key = $sec['key'] ?? 'custom';
-            $catId = null;
-            if (!empty($sec['category_slug'])) {
-                $cat = Category::where('slug', $sec['category_slug'])->first();
-                $catId = $cat?->id;
-            } elseif ($key === 'weddings') {
-                $catId = $weddingCat?->id;
-            }
-
             $typeMap = [
                 'hero_cover' => 'hero_banner',
-                'city_news_strip' => 'city_news_strip',
+                'featured_icons_strip' => 'people_directory',
                 'city_showcases' => 'city_showcases',
-                'weddings' => 'articles_grid',
             ];
 
             self::create([
                 'page_id' => null,
                 'section_key' => $key,
-                'section_type' => $typeMap[$key] ?? 'articles_grid',
-                'title' => $sec['title'] ?? 'Editorial Section',
-                'layout' => $key === 'city_news_strip' ? 'carousel' : '4col',
-                'category_id' => $catId,
+                'section_type' => $typeMap[$key] ?? 'people_directory',
+                'title' => $sec['title'] ?? 'Icons Directory',
+                'layout' => $key === 'featured_icons_strip' ? '4col' : '4col',
+                'category_id' => null,
                 'sort_by' => 'latest',
-                'items_limit' => $key === 'city_news_strip' ? 8 : 4,
+                'items_limit' => $key === 'featured_icons_strip' ? 8 : 4,
                 'sort_order' => (int) ($sec['order'] ?? ($idx + 1)),
                 'is_active' => (bool) ($sec['enabled'] ?? true),
             ]);

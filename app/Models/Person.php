@@ -75,7 +75,9 @@ class Person extends Model
 
     public function scopeIcons(Builder $query): Builder
     {
-        return $query->where('type', 'icon');
+        return $query->where(function (Builder $q): void {
+            $q->whereIn('type', ['icon', 'rising', 'voice'])->orWhereNull('type');
+        });
     }
 
     public function scopeRising(Builder $query): Builder

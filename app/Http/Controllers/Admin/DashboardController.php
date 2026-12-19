@@ -27,7 +27,6 @@ class DashboardController extends Controller
         $user = Auth::user();
         if ($user && !$user->hasPermission('dashboard.view')) {
             foreach ([
-                'articles.view' => 'admin.articles.index',
                 'people.view' => 'admin.people.index',
                 'nominations.view' => 'admin.nominations.index',
                 'categories.view' => 'admin.categories.index',

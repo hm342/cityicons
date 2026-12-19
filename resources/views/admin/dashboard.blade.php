@@ -29,22 +29,17 @@
       </h1>
       <p class="admin-hero-banner__desc">
         @if($isCityMode)
-          Managing isolated articles, icons directory, magazine editions, advertisements, and nominations strictly for <strong>{{ $cityTitle }}</strong>.
+          Managing Icons directory, magazine editions, advertisements, and nominations strictly for <strong>{{ $cityTitle }}</strong>.
         @else
-          Manage main menu categories, advertisements, contact, nominations, and about/site settings — or open any City Edition below to add articles, icons &amp; magazines.
+          Manage main menu categories, advertisements, contact, nominations, and about/site settings — or open any City Edition below to add Icons &amp; magazines.
         @endif
       </p>
     </div>
 
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
       @if($isCityMode)
-        @if($user && $user->hasPermission('articles.create'))
-          <a href="{{ route('admin.articles.create') }}" class="btn btn-primary btn-sm">
-            <i class="fa-solid fa-plus"></i> New Article
-          </a>
-        @endif
         @if($user && $user->hasPermission('people.create'))
-          <a href="{{ route('admin.people.create') }}" class="btn btn-secondary btn-sm">
+          <a href="{{ route('admin.people.create') }}" class="btn btn-primary btn-sm">
             <i class="fa-solid fa-user-plus"></i> Add Icon
           </a>
         @endif
@@ -91,19 +86,6 @@
   <!-- Mode-Specific KPI Cards Grid -->
   <div class="admin-kpi-grid">
     @if($isCityMode)
-      @if($user && $user->hasPermission('articles.view'))
-        <a href="{{ route('admin.articles.index') }}" class="admin-kpi-card">
-          <div class="admin-kpi-icon" style="background:#eff6ff; color:#2563eb;">
-            <i class="fa-solid fa-newspaper"></i>
-          </div>
-          <div>
-            <div class="admin-kpi-val">{{ $stats['articles_count'] }}</div>
-            <div class="admin-kpi-label">Articles &amp; Stories</div>
-            <div class="admin-kpi-sub" style="color:#16a34a;">{{ $stats['published_articles'] }} Published</div>
-          </div>
-        </a>
-      @endif
-
       @if($user && $user->hasPermission('people.view'))
         <a href="{{ route('admin.people.index') }}" class="admin-kpi-card">
           <div class="admin-kpi-icon" style="background:#fef2f2; color:var(--primary);">
@@ -111,8 +93,8 @@
           </div>
           <div>
             <div class="admin-kpi-val">{{ $stats['people_count'] }}</div>
-            <div class="admin-kpi-label">Icons &amp; People</div>
-            <div class="admin-kpi-sub" style="color:var(--text-muted);">{{ $stats['icons_count'] }} Icons · {{ $stats['rising_count'] }} Rising</div>
+            <div class="admin-kpi-label">Icons Directory</div>
+            <div class="admin-kpi-sub" style="color:var(--text-muted);">{{ $stats['people_count'] }} Documented Icons</div>
           </div>
         </a>
       @endif
@@ -284,7 +266,7 @@
           </thead>
           <tbody>
             @foreach($cityHealthList as $cHealth)
-              @php $vol = $cHealth->articles_count + $cHealth->people_count + $cHealth->magazine_editions_count; @endphp
+              @php $vol = $cHealth->people_count + $cHealth->magazine_editions_count; @endphp
               <tr>
                 <td>
                   <strong>{{ $cHealth->name }}</strong>
@@ -295,7 +277,7 @@
                     <span class="badge badge-info">Ready for content</span>
                   @else
                     <span style="font-size:12px; font-weight:600;">
-                      {{ $cHealth->articles_count }} {{ \Illuminate\Support\Str::plural('Article', $cHealth->articles_count) }} · {{ $cHealth->people_count }} {{ \Illuminate\Support\Str::plural('Icon', $cHealth->people_count) }} · {{ $cHealth->magazine_editions_count }} {{ \Illuminate\Support\Str::plural('Magazine', $cHealth->magazine_editions_count) }}
+                      {{ $cHealth->people_count }} {{ \Illuminate\Support\Str::plural('Icon', $cHealth->people_count) }} · {{ $cHealth->magazine_editions_count }} {{ \Illuminate\Support\Str::plural('Magazine', $cHealth->magazine_editions_count) }}
                     </span>
                   @endif
                 </td>

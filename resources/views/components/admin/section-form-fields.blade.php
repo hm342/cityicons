@@ -11,7 +11,7 @@
       <label class="form-label" for="{{ $prefix }}_section_type">Section Type *</label>
       <select id="{{ $prefix }}_section_type" name="section_type" class="form-control" data-sec-input="section_type" required>
         @foreach(\App\Models\PageSection::SECTION_TYPES as $tKey => $tLabel)
-          <option value="{{ $tKey }}" {{ $prefix === 'add' && $tKey === 'articles_grid' ? 'selected' : '' }}>{{ $tLabel }}</option>
+          <option value="{{ $tKey }}" {{ $prefix === 'add' && $tKey === 'people_directory' ? 'selected' : '' }}>{{ $tLabel }}</option>
         @endforeach
       </select>
     </div>
@@ -58,25 +58,7 @@
       </select>
     </div>
 
-    <div class="form-group" data-sec-group="article_type">
-      <label class="form-label" for="{{ $prefix }}_article_type">Article Format</label>
-      <select id="{{ $prefix }}_article_type" name="article_type" class="form-control" data-sec-input="article_type">
-        <option value="">Any Format</option>
-        <option value="article">Feature Article</option>
-        <option value="story">Longform Story</option>
-        <option value="in-city">City Dispatch</option>
-      </select>
-    </div>
-
-    <div class="form-group" data-sec-group="person_type">
-      <label class="form-label" for="{{ $prefix }}_person_type">People Tier</label>
-      <select id="{{ $prefix }}_person_type" name="person_type" class="form-control" data-sec-input="person_type">
-        <option value="all">All People</option>
-        <option value="icon">Icons Only</option>
-        <option value="rising">Rising Only</option>
-        <option value="voice">Voices Only</option>
-      </select>
-    </div>
+    <input type="hidden" name="person_type" value="icon">
   </div>
 
   <div class="form-group" data-sec-group="pinned_article">

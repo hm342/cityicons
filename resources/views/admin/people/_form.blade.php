@@ -8,8 +8,7 @@
       ->values()
       ->all();
   $allCategories = $categories->unique('slug')->values();
-  $currentType = old('type', $isEdit ? $person->type : 'icon');
-  $currentStatus = old('status', $isEdit ? $person->status : 'draft');
+  $currentStatus = old('status', $isEdit ? $person->status : ($canPublish ? 'published' : 'draft'));
 @endphp
 
 <div style="display:grid; grid-template-columns:2fr 1fr; gap:24px; align-items:start;">
@@ -210,14 +209,7 @@
         nationalLabel="All Cities (National)"
       />
 
-      <div class="form-group" style="margin-bottom:0;">
-        <label class="form-label" for="type">Directory Type</label>
-        <select id="type" name="type" class="form-control">
-          <option value="icon" {{ $currentType === 'icon' ? 'selected' : '' }}>Icon</option>
-          <option value="rising" {{ $currentType === 'rising' ? 'selected' : '' }}>Rising Star</option>
-          <option value="voice" {{ $currentType === 'voice' ? 'selected' : '' }}>Voice</option>
-        </select>
-      </div>
+      <input type="hidden" name="type" value="icon">
     </div>
 
     <!-- 3. Publish -->

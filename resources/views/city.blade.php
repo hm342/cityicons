@@ -2,9 +2,9 @@
   $cityId = is_object($city) ? $city->slug : ($city ?? 'city');
   $cityName = is_object($city) ? $city->name : ucfirst($cityId);
   $isFlagship = is_object($city) ? (bool) ($city->is_flagship ?? false) : false;
-  $heroCover = ($heroArticle && $heroArticle->cover_image)
-    ? $heroArticle->cover_image
-    : ($city && is_object($city) && $city->hero_image ? $city->hero_image : null);
+  $heroCover = ($city && is_object($city) && $city->hero_image)
+    ? $city->hero_image
+    : (($featuredIcons ?? collect())->first()?->portrait_image ?: ($featuredIcons ?? collect())->first()?->cover_image);
   $pageTitle = $cityName . ' Icons — ' . ($isFlagship ? 'Flagship Edition' : 'City Edition') . ' · CITYICONS';
   $subscribeLabel = $siteSettings['header_subscribe_label'] ?? 'Subscribe';
   $showSearch = ($siteSettings['header_show_search'] ?? '1') === '1';
@@ -16,7 +16,7 @@
   $heroEnabled = ($sectionsList['hero']['enabled'] ?? true);
   $cityCanonical = url('/' . $cityId);
   $cityDesc = $cityTagline
-    ?: "Independent city-focused documentation of living culture, architecture, icons, and rising voices across {$cityName}.";
+    ?: "Independent city-focused documentation of icons and living cultural heritage across {$cityName}.";
   $cityOgImage = $heroCover
     ? (str_starts_with($heroCover, 'http') ? $heroCover : asset(ltrim($heroCover, '/')))
     : null;
@@ -148,14 +148,14 @@
               </span>
               <h1 class="rm-hero-title">{{ $secCfg['title'] ?? "{$cityName}, Documented." }}</h1>
               <p class="rm-hero-tagline">
-                {{ $cityTagline ?: "Curating verified stories in fashion, living culture, craftsmanship, and defining leadership across {$cityName}." }}
+                {{ $cityTagline ?: "Documenting verified icons across leadership, design, craftsmanship, and living culture in {$cityName}." }}
               </p>
               <div class="rm-hero-actions">
                 <button type="button" class="btn-pill" data-open-subscribe data-subscribe-source="homepage">
                   {{ $subscribeLabel }}
                 </button>
-                <a href="#sec-manifesto" class="ci-city-hero-ghost-btn">
-                  Explore Edition &darr;
+                <a href="#sec-featured-icons" class="ci-city-hero-ghost-btn">
+                  Explore Icons &darr;
                 </a>
               </div>
             </div>
@@ -221,74 +221,139 @@
             $rightTop = $iconsList->get(2);
             $leftBottom = $iconsList->get(3);
             $rightBottom = $iconsList->get(4);
+            $extraIcons = $iconsList->slice(5);
           @endphp
 
           @if($iconsList->count() >= 3)
             <div class="rm-tiles-2">
               @if($leftTop)
+                @php $ltImg = $leftTop->portrait_image ?: $leftTop->cover_image; @endphp
                 <a href="{{ url('/person/' . ($leftTop->slug ?: $leftTop->id)) }}" class="tile-card">
-                  <img src="{{ $leftTop->portrait_image ?: $leftTop->cover_image }}" alt="{{ $leftTop->name }}" class="tile-card-img" loading="lazy">
+                  @if($ltImg)
+                    <img src="{{ $ltImg }}" alt="{{ $leftTop->name }}" class="tile-card-img" loading="lazy">
+                  @else
+                    <div class="tile-card-img ci-img-fallback"></div>
+                  @endif
                   <div class="tile-card-overlay"></div>
                   <div class="tile-card-body">
-                    <span class="cat-italic">{{ $leftTop->category ? $leftTop->category->name : 'Lifestyle' }}</span>
+                    @if($leftTop->category)
+                      <span class="cat-italic">{{ $leftTop->category->name }}</span>
+                    @endif
                     <h3 class="tile-title">{{ $leftTop->name }}</h3>
                   </div>
                 </a>
               @endif
 
               @if($centerTall)
+                @php $ctImg = $centerTall->portrait_image ?: $centerTall->cover_image; @endphp
                 <a href="{{ url('/person/' . ($centerTall->slug ?: $centerTall->id)) }}" class="tile-card tile-tall">
-                  <img src="{{ $centerTall->portrait_image ?: $centerTall->cover_image }}" alt="{{ $centerTall->name }}" class="tile-card-img" loading="lazy">
+                  @if($ctImg)
+                    <img src="{{ $ctImg }}" alt="{{ $centerTall->name }}" class="tile-card-img" loading="lazy">
+                  @else
+                    <div class="tile-card-img ci-img-fallback"></div>
+                  @endif
                   <div class="tile-card-overlay"></div>
                   <div class="tile-card-body">
-                    <span class="cat-italic">{{ $centerTall->category ? $centerTall->category->name : 'Style' }}</span>
-                    <h3 class="tile-title">{{ $centerTall->tagline ?? $centerTall->name }}</h3>
+                    @if($centerTall->category)
+                      <span class="cat-italic">{{ $centerTall->category->name }}</span>
+                    @endif
+                    <h3 class="tile-title">{{ $centerTall->name }}</h3>
                     <span class="btn-pill">View Profile</span>
                   </div>
                 </a>
               @endif
 
               @if($rightTop)
+                @php $rtImg = $rightTop->portrait_image ?: $rightTop->cover_image; @endphp
                 <a href="{{ url('/person/' . ($rightTop->slug ?: $rightTop->id)) }}" class="tile-card">
-                  <img src="{{ $rightTop->portrait_image ?: $rightTop->cover_image }}" alt="{{ $rightTop->name }}" class="tile-card-img" loading="lazy">
+                  @if($rtImg)
+                    <img src="{{ $rtImg }}" alt="{{ $rightTop->name }}" class="tile-card-img" loading="lazy">
+                  @else
+                    <div class="tile-card-img ci-img-fallback"></div>
+                  @endif
                   <div class="tile-card-overlay"></div>
                   <div class="tile-card-body">
-                    <span class="cat-italic">{{ $rightTop->category ? $rightTop->category->name : 'Interior' }}</span>
+                    @if($rightTop->category)
+                      <span class="cat-italic">{{ $rightTop->category->name }}</span>
+                    @endif
                     <h3 class="tile-title">{{ $rightTop->name }}</h3>
                   </div>
                 </a>
               @endif
 
               @if($leftBottom)
+                @php $lbImg = $leftBottom->portrait_image ?: $leftBottom->cover_image; @endphp
                 <a href="{{ url('/person/' . ($leftBottom->slug ?: $leftBottom->id)) }}" class="tile-card">
-                  <img src="{{ $leftBottom->portrait_image ?: $leftBottom->cover_image }}" alt="{{ $leftBottom->name }}" class="tile-card-img" loading="lazy">
+                  @if($lbImg)
+                    <img src="{{ $lbImg }}" alt="{{ $leftBottom->name }}" class="tile-card-img" loading="lazy">
+                  @else
+                    <div class="tile-card-img ci-img-fallback"></div>
+                  @endif
                   <div class="tile-card-overlay"></div>
                   <div class="tile-card-body">
-                    <span class="cat-italic">{{ $leftBottom->category ? $leftBottom->category->name : 'Heritage' }}</span>
+                    @if($leftBottom->category)
+                      <span class="cat-italic">{{ $leftBottom->category->name }}</span>
+                    @endif
                     <h3 class="tile-title">{{ $leftBottom->name }}</h3>
                   </div>
                 </a>
               @endif
 
               @if($rightBottom)
+                @php $rbImg = $rightBottom->portrait_image ?: $rightBottom->cover_image; @endphp
                 <a href="{{ url('/person/' . ($rightBottom->slug ?: $rightBottom->id)) }}" class="tile-card">
-                  <img src="{{ $rightBottom->portrait_image ?: $rightBottom->cover_image }}" alt="{{ $rightBottom->name }}" class="tile-card-img" loading="lazy">
+                  @if($rbImg)
+                    <img src="{{ $rbImg }}" alt="{{ $rightBottom->name }}" class="tile-card-img" loading="lazy">
+                  @else
+                    <div class="tile-card-img ci-img-fallback"></div>
+                  @endif
                   <div class="tile-card-overlay"></div>
                   <div class="tile-card-body">
-                    <span class="cat-italic">{{ $rightBottom->category ? $rightBottom->category->name : 'Design' }}</span>
+                    @if($rightBottom->category)
+                      <span class="cat-italic">{{ $rightBottom->category->name }}</span>
+                    @endif
                     <h3 class="tile-title">{{ $rightBottom->name }}</h3>
                   </div>
                 </a>
               @endif
             </div>
+
+            @if($extraIcons->isNotEmpty())
+              <div class="rm-grid-cards" style="margin-top:24px;">
+                @foreach($extraIcons as $icon)
+                  @php $exImg = $icon->portrait_image ?: $icon->cover_image; @endphp
+                  <a href="{{ url('/person/' . ($icon->slug ?: $icon->id)) }}" class="rm-grid-card">
+                    @if($exImg)
+                      <img src="{{ $exImg }}" alt="{{ $icon->name }}" class="rm-grid-card-img" loading="lazy">
+                    @else
+                      <div class="rm-grid-card-img ci-img-fallback"></div>
+                    @endif
+                    <div class="rm-grid-card-overlay"></div>
+                    <div class="rm-grid-card-body">
+                      @if($icon->category)
+                        <span class="cat-italic">{{ $icon->category->name }}</span>
+                      @endif
+                      <h3 class="rm-grid-card-title">{{ $icon->name }}</h3>
+                    </div>
+                  </a>
+                @endforeach
+              </div>
+            @endif
           @else
             <div class="rm-grid-cards">
               @foreach($iconsList as $icon)
+                @php $icImg = $icon->portrait_image ?: $icon->cover_image; @endphp
                 <a href="{{ url('/person/' . ($icon->slug ?: $icon->id)) }}" class="rm-grid-card">
-                  <img src="{{ $icon->portrait_image ?: $icon->cover_image }}" alt="{{ $icon->name }}" class="rm-grid-card-img" loading="lazy">
+                  @if($icImg)
+                    <img src="{{ $icImg }}" alt="{{ $icon->name }}" class="rm-grid-card-img" loading="lazy">
+                  @else
+                    <div class="rm-grid-card-img ci-img-fallback"></div>
+                  @endif
                   <div class="rm-grid-card-overlay"></div>
                   <div class="rm-grid-card-body">
-                    <span class="cat-italic">{{ $icon->category ? $icon->category->name : 'Icon' }}</span>
+                    @if($icon->category)
+                      <span class="cat-italic">{{ $icon->category->name }}</span>
+                    @endif
                     <h3 class="rm-grid-card-title">{{ $icon->name }}</h3>
                   </div>
                 </a>
@@ -304,151 +369,9 @@
         </div>
       </section>
 
-    @elseif($secKey === 'rising' && $risingPeople && $risingPeople->count() > 0)
-      <!-- ════════════════════════════════════════════════════════════
-           4. RISING TALENT
-           ════════════════════════════════════════════════════════════ -->
-      <section id="sec-rising" style="padding:52px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
-        <div class="section-head" style="padding-top:8px;">
-          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
-            {{ $secCfg['title'] }}
-          </h2>
-          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
-            {{ $secCfg['subtitle'] }}
-          </p>
-        </div>
-
-        <div class="rm-container">
-          @php
-            $risingList = $risingPeople->values();
-            $tallLeft = $risingList->get(0);
-            $gridRight = $risingList->slice(1, 4);
-          @endphp
-
-          @if($risingList->count() >= 3)
-            <div class="rm-tiles-1">
-              @if($tallLeft)
-                <a href="{{ url('/person/' . ($tallLeft->slug ?: $tallLeft->id)) }}" class="tile-card tile-tall">
-                  <img src="{{ $tallLeft->portrait_image ?: $tallLeft->cover_image }}" alt="{{ $tallLeft->name }}" class="tile-card-img" loading="lazy">
-                  <div class="tile-card-overlay"></div>
-                  <div class="tile-card-body">
-                    <span class="cat-italic">{{ $tallLeft->category ? $tallLeft->category->name : 'Lifestyle' }}</span>
-                    <h3 class="tile-title">{{ $tallLeft->tagline ?? $tallLeft->name }}</h3>
-                    <span class="btn-pill">View Profile</span>
-                  </div>
-                </a>
-              @endif
-
-              @foreach($gridRight as $person)
-                <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="tile-card">
-                  <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" class="tile-card-img" loading="lazy">
-                  <div class="tile-card-overlay"></div>
-                  <div class="tile-card-body">
-                    <span class="cat-italic">{{ $person->category ? $person->category->name : 'Style' }}</span>
-                    <h3 class="tile-title">{{ $person->name }}</h3>
-                  </div>
-                </a>
-              @endforeach
-            </div>
-          @else
-            <div class="rm-grid-cards">
-              @foreach($risingList as $person)
-                <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-grid-card">
-                  <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" class="rm-grid-card-img" loading="lazy">
-                  <div class="rm-grid-card-overlay"></div>
-                  <div class="rm-grid-card-body">
-                    <span class="cat-italic">{{ $person->category ? $person->category->name : 'Rising' }}</span>
-                    <h3 class="rm-grid-card-title">{{ $person->name }}</h3>
-                  </div>
-                </a>
-              @endforeach
-            </div>
-          @endif
-
-          <div style="text-align:center; margin-top:36px;">
-            <a href="{{ url('/' . $cityId . '/rising') }}" class="rm-explore-link">
-              Discover Rising &rarr;
-            </a>
-          </div>
-        </div>
-      </section>
-
-    @elseif($secKey === 'stories' && $stories && $stories->count() > 0)
-      <!-- ════════════════════════════════════════════════════════════
-           5. EDITORIAL STORIES & ARTICLES
-           ════════════════════════════════════════════════════════════ -->
-      <section id="sec-stories" style="padding:72px 0;">
-        <div class="section-head" style="padding-top:8px;">
-          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
-            {{ $secCfg['title'] }}
-          </h2>
-          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
-            {{ $secCfg['subtitle'] }}
-          </p>
-        </div>
-
-        <div class="rm-container">
-          @php
-            $storiesList = $stories->values();
-            $topStories = $storiesList->slice(0, 2);
-            $bottomStories = $storiesList->slice(2, 3);
-          @endphp
-
-          <div class="rm-tiles-3-top">
-            @foreach($topStories as $story)
-              <a href="{{ $story->publicUrl() }}" class="tile-card">
-                @if($story->cover_image)
-                  <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" class="tile-card-img" loading="lazy">
-                @else
-                  <div class="tile-card-img ci-img-fallback"></div>
-                @endif
-                <div class="tile-card-overlay"></div>
-                <div class="tile-card-body">
-                  <span class="cat-italic">{{ $story->category ? $story->category->name : 'Editorial' }}</span>
-                  <h3 class="tile-title" style="font-size:1.45rem;">{{ $story->title }}</h3>
-                </div>
-              </a>
-            @endforeach
-          </div>
-
-          <div class="rm-tiles-3-bottom">
-            @foreach($bottomStories as $story)
-              <a href="{{ $story->publicUrl() }}" class="tile-card">
-                @if($story->cover_image)
-                  <img src="{{ $story->cover_image }}" alt="{{ $story->title }}" class="tile-card-img" loading="lazy">
-                @else
-                  <div class="tile-card-img ci-img-fallback"></div>
-                @endif
-                <div class="tile-card-overlay"></div>
-                <div class="tile-card-body">
-                  <span class="cat-italic">{{ $story->category ? $story->category->name : 'Feature' }}</span>
-                  <h3 class="tile-title" style="font-size:1.15rem;">{{ $story->title }}</h3>
-                </div>
-              </a>
-            @endforeach
-          </div>
-
-          <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:24px; margin-top:36px;">
-            <a href="{{ url('/' . $cityId . '/stories') }}" class="rm-explore-link">
-              Explore Stories &rarr;
-            </a>
-            @if(($cityArticlesCount ?? 0) > 0)
-              <a href="{{ url('/' . $cityId . '/stories?type=article') }}" class="rm-explore-link">
-                Explore All Articles &rarr;
-              </a>
-            @endif
-            @if(($cityBlogsCount ?? 0) > 0)
-              <a href="{{ url('/' . $cityId . '/stories?type=story') }}" class="rm-explore-link">
-                Explore Blogs &rarr;
-              </a>
-            @endif
-          </div>
-        </div>
-      </section>
-
     @elseif($secKey === 'the_list' && $listPeople && $listPeople->count() > 0)
       <!-- ════════════════════════════════════════════════════════════
-           6. THE LIST
+           4. THE LIST
            ════════════════════════════════════════════════════════════ -->
       <section id="sec-the-list" style="padding:52px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
         <div class="section-head" style="padding-top:8px;">
@@ -463,14 +386,21 @@
         <div class="rm-container-blog">
           <div class="rm-blog-stream">
             @foreach($listPeople as $person)
+              @php $lpImg = $person->portrait_image ?: $person->cover_image; @endphp
               <article class="rm-blog-card">
                 <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="rm-blog-media" aria-label="{{ $person->name }}">
-                  <img src="{{ $person->portrait_image ?: $person->cover_image }}" alt="{{ $person->name }}" loading="lazy">
+                  @if($lpImg)
+                    <img src="{{ $lpImg }}" alt="{{ $person->name }}" loading="lazy">
+                  @else
+                    <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                  @endif
                 </a>
 
                 <div class="rm-blog-content">
                   <div>
-                    <span class="cat-italic">{{ $person->category ? $person->category->name : 'Lifestyle' }}</span>
+                    @if($person->category)
+                      <span class="cat-italic">{{ $person->category->name }}</span>
+                    @endif
                     <h3 class="rm-blog-title">
                       <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}">{{ $person->name }}</a>
                     </h3>
@@ -527,51 +457,7 @@
         </section>
       @endif
 
-    @elseif($secKey === 'in_city' && $inCityStories && $inCityStories->count() > 0)
-      <!-- ════════════════════════════════════════════════════════════
-           8. IN [CITY]
-           ════════════════════════════════════════════════════════════ -->
-      <section id="sec-in-city" style="padding:72px 0; background:var(--bg-surface); border-top:1px solid var(--border-dark); border-bottom:1px solid var(--border-dark);">
-        <div class="section-head" style="padding-top:8px;">
-          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
-            {{ $secCfg['title'] }}
-          </h2>
-          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
-            {{ $secCfg['subtitle'] }}
-          </p>
-        </div>
-
-        <div class="rm-container">
-          <div class="rm-grid-cards">
-            @foreach($inCityStories as $art)
-              <a href="{{ $art->publicUrl() }}" class="rm-grid-card">
-                @if($art->cover_image)
-                  <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" class="rm-grid-card-img" loading="lazy">
-                @else
-                  <div class="rm-grid-card-img ci-img-fallback"></div>
-                @endif
-                <div class="rm-grid-card-overlay"></div>
-                <div class="rm-grid-card-body">
-                  <span class="cat-italic">{{ $art->category ? $art->category->name : 'Culture' }}</span>
-                  <h3 class="rm-grid-card-title">{{ $art->title }}</h3>
-                  <div class="post-share-inline" style="margin-top:8px;">
-                    <span class="share-txt">Read Story &rarr;</span>
-                    <span style="margin-left:auto; font-size:0.75rem; color:var(--text-dim);">{{ $art->read_time ?? '5 min' }}</span>
-                  </div>
-                </div>
-              </a>
-            @endforeach
-          </div>
-
-          <div style="text-align:center; margin-top:36px;">
-            <a href="{{ url('/' . $cityId . '/in-' . $cityId) }}" class="rm-explore-link">
-              Explore In {{ $cityName }} &rarr;
-            </a>
-          </div>
-        </div>
-      </section>
-
-    @elseif($secKey === 'closing')
+            @elseif($secKey === 'closing')
       <!-- ════════════════════════════════════════════════════════════
            9. CLOSING MANIFESTO
            ════════════════════════════════════════════════════════════ -->

@@ -2,8 +2,8 @@
   $hasCity = !empty($person->city);
   $cSlug = $hasCity ? $person->city->slug : null;
   $cName = $hasCity ? $person->city->name : 'National';
-  $tierSlug = $person->type === 'rising' ? 'rising' : 'icons';
-  $tierName = $person->type === 'rising' ? 'Rising' : 'Icons';
+  $tierSlug = 'icons';
+  $tierName = 'Icons';
   $safeWebsite = \App\Support\HtmlSanitizer::safeUrl($person->website);
   $safeLinkedIn = \App\Support\HtmlSanitizer::safeUrl($person->social_linkedin);
   $rawInsta = trim((string) $person->social_instagram);
@@ -94,12 +94,14 @@
       <!-- Profile Header Block -->
       <header style="border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px; margin-bottom:24px;">
         <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
-          <span class="cat-italic" style="color:#ff7b82; font-size:1.08rem; margin-bottom:0;">
-            {{ $person->category ? $person->category->name : 'Featured' }}
-          </span>
-          <span style="color:var(--text-dim);">·</span>
+          @if($person->category)
+            <span class="cat-italic" style="color:#ff7b82; font-size:1.08rem; margin-bottom:0;">
+              {{ $person->category->name }}
+            </span>
+            <span style="color:var(--text-dim);">·</span>
+          @endif
           <span style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; background:rgba(255,255,255,0.1); color:#fff; padding:3px 10px; border-radius:2px;">
-            {{ strtoupper($person->type === 'rising' ? 'Rising Star' : ($person->type === 'voice' ? 'Cultural Voice' : 'Flagship Icon')) }}
+            Icon
           </span>
           <span style="color:var(--text-dim);">·</span>
           <span style="font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted);">
@@ -246,10 +248,12 @@
                       </tr>
                     @endforeach
                   @else
-                    <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
-                      <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Field of Practice</th>
-                      <td style="vertical-align:top; padding:11px 0; color:#ffffff; font-weight:600;">{{ $person->category ? $person->category->name : 'General' }}</td>
-                    </tr>
+                    @if($person->category)
+                      <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                        <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Category</th>
+                        <td style="vertical-align:top; padding:11px 0; color:#ffffff; font-weight:600;">{{ $person->category->name }}</td>
+                      </tr>
+                    @endif
                     @if($person->profession)
                       <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
                         <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Role / Work</th>
@@ -262,15 +266,9 @@
                         <td style="vertical-align:top; padding:11px 0; color:#ffffff;">{{ $person->organization }}</td>
                       </tr>
                     @endif
-                    <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
+                    <tr>
                       <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Edition</th>
                       <td style="vertical-align:top; padding:11px 0; color:#ffffff;">{{ $cName }}</td>
-                    </tr>
-                    <tr>
-                      <th scope="row" style="text-align:left; vertical-align:top; padding:11px 12px 11px 0; width:38%; font-size:0.74rem; font-weight:700; color:var(--text-dim);">Tier</th>
-                      <td style="vertical-align:top; padding:11px 0; color:#ff7b82; font-weight:700; text-transform:uppercase; font-size:0.78rem;">
-                        {{ $person->type === 'rising' ? 'Rising Stars' : ($person->type === 'voice' ? 'Cultural Voice' : 'Flagship Icon') }}
-                      </td>
                     </tr>
                   @endif
                 </tbody>
@@ -307,7 +305,7 @@
           <!-- Nomination Box -->
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px; margin-bottom:32px;">
             <h3 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 8px;">
-              Know a Story Worth Documenting?
+              Know an Icon Worth Documenting?
             </h3>
             <p style="font-size:0.95rem; line-height:1.55; color:var(--text-muted); margin-bottom:18px;">
               Nominate yourself or someone whose work, journey or contribution deserves editorial consideration.
@@ -316,32 +314,6 @@
               Submit a Nomination
             </a>
           </div>
-
-          <!-- Related Stories -->
-          @if($relatedArticles && $relatedArticles->count() > 0)
-            <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:24px; border-radius:4px;">
-              <h3 style="font-family:var(--font-main); font-size:1rem; font-weight:700; color:#ffffff; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:10px; margin:0 0 16px;">
-                Related Editorial Stories
-              </h3>
-              <div style="display:flex; flex-direction:column; gap:16px;">
-                @foreach($relatedArticles as $art)
-                  <a href="{{ $art->publicUrl() }}" style="display:flex; gap:12px; align-items:center; text-decoration:none;">
-                    <div style="width:72px; height:54px; flex-shrink:0; overflow:hidden; background:#181818; border-radius:2px;">
-                      <img src="{{ $art->cover_image }}" alt="{{ $art->title }}" style="width:100%; height:100%; object-fit:cover;">
-                    </div>
-                    <div>
-                      <span style="font-size:0.625rem; font-weight:700; color:var(--vogue-red-text, #ff7b82); text-transform:uppercase; letter-spacing:1px;">
-                        {{ $art->category ? $art->category->name : 'Story' }}
-                      </span>
-                      <h4 style="font-family:var(--font-sans); font-size:0.95rem; font-weight:600; line-height:1.25; margin:2px 0 0; color:#fff;">
-                        {{ Str::limit($art->title, 55) }}
-                      </h4>
-                    </div>
-                  </a>
-                @endforeach
-              </div>
-            </div>
-          @endif
 
         </div>
 
@@ -353,21 +325,28 @@
           <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:28px;">
             <div>
               <h2 style="font-family:var(--font-sans); font-size:clamp(1.6rem, 2.5vw, 2.2rem); font-weight:700; color:#fff; margin:0;">
-                More {{ $person->type === 'rising' ? 'Rising Stars' : 'Documented Icons' }}
+                More Documented Icons
               </h2>
             </div>
-            <a href="{{ $hasCity ? url('/' . $cSlug . '/' . $tierSlug) : url('/' . $tierSlug) }}" class="btn-pill" style="margin-top:0;">
-              View All {{ $person->type === 'rising' ? 'Rising' : 'Icons' }} &rarr;
+            <a href="{{ $hasCity ? url('/' . $cSlug . '/icons') : url('/icons') }}" class="btn-pill" style="margin-top:0;">
+              View All Icons &rarr;
             </a>
           </div>
 
           <div class="rm-grid-cards">
             @foreach($morePeople as $other)
+              @php $oImg = $other->portrait_image ?: $other->cover_image; @endphp
               <a href="{{ url('/person/' . ($other->slug ?: $other->id)) }}" class="rm-grid-card">
-                <img src="{{ $other->portrait_image ?: $other->cover_image }}" alt="{{ $other->name }}" class="rm-grid-card-img" loading="lazy">
+                @if($oImg)
+                  <img src="{{ $oImg }}" alt="{{ $other->name }}" class="rm-grid-card-img" loading="lazy">
+                @else
+                  <div class="rm-grid-card-img ci-img-fallback"></div>
+                @endif
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
-                  <span class="cat-italic">{{ $other->category ? $other->category->name : 'Archive' }}</span>
+                  @if($other->category)
+                    <span class="cat-italic">{{ $other->category->name }}</span>
+                  @endif
                   <h3 class="rm-grid-card-title">{{ $other->name }}</h3>
                   <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">{{ $other->profession }}</p>
                 </div>

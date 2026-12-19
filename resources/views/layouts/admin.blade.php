@@ -53,18 +53,12 @@
 
       @if($activeAdminCity || !$canAllCities)
         {{-- ══ CITY EDITION MODE: Strictly City-Scoped Content & Desk ══ --}}
-        @if($currentUser && $currentUser->hasAnyPermission(['articles.view', 'people.view', 'magazine.view', 'brands.view']))
+        @if($currentUser && $currentUser->hasAnyPermission(['people.view', 'magazine.view', 'brands.view']))
           <span class="nav-label">{{ $activeAdminCity ? $activeAdminCity->name . ' Content' : 'City Content' }}</span>
-          @if($currentUser->hasPermission('articles.view'))
-            <a href="{{ route('admin.articles.index') }}" class="nav-item {{ request()->routeIs('admin.articles.*') ? 'active' : '' }}">
-              <i class="fa-solid fa-newspaper"></i>
-              <span>Articles &amp; Stories</span>
-            </a>
-          @endif
           @if($currentUser->hasPermission('people.view'))
             <a href="{{ route('admin.people.index') }}" class="nav-item {{ request()->routeIs('admin.people.*') ? 'active' : '' }}">
               <i class="fa-solid fa-users"></i>
-              <span>Icons &amp; People</span>
+              <span>Icons Directory</span>
             </a>
           @endif
           @if($currentUser->hasPermission('magazine.view'))
@@ -176,7 +170,7 @@
           <span class="nav-label">City Editions</span>
           <a href="{{ route('admin.cities.index') }}" class="nav-item {{ request()->routeIs('admin.cities.*') ? 'active' : '' }}">
             <i class="fa-solid fa-city"></i>
-            <span>City Editions (Articles &amp; Icons)</span>
+            <span>City Editions &amp; Icons</span>
             <span class="nav-badge">{{ $citiesCollection->count() }}</span>
           </a>
         @endif

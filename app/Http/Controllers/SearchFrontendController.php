@@ -22,17 +22,6 @@ class SearchFrontendController extends Controller
         if ($term !== '') {
             $escapedTerm = addcslashes($term, '\\%_');
 
-            $articles = Article::with(['category', 'city'])
-                ->published()
-                ->where(function ($q) use ($escapedTerm) {
-                    $q->where('title', 'like', "%{$escapedTerm}%")
-                      ->orWhere('excerpt', 'like', "%{$escapedTerm}%")
-                      ->orWhere('author_name', 'like', "%{$escapedTerm}%");
-                })
-                ->latest()
-                ->take(12)
-                ->get();
-
             $people = Person::with(['category', 'city'])
                 ->published()
                 ->where(function ($q) use ($escapedTerm) {
@@ -42,26 +31,19 @@ class SearchFrontendController extends Controller
                       ->orWhere('organization', 'like', "%{$escapedTerm}%");
                 })
                 ->latest()
-                ->take(12)
+                ->take(24)
                 ->get();
         }
 
         // Live JSON response for search modal
         if ($request->wantsJson() || $request->has('json')) {
             return response()->json([
-                'articles' => $articles->map(fn($a) => [
-                    'id' => $a->id,
-                    'title' => $a->title,
-                    'category' => $a->category->name ?? 'Story',
-                    'city' => $a->city->name ?? null,
-                    'image' => $a->cover_image,
-                    'url' => $a->publicUrl(),
-                ]),
+                'articles' => [],
                 'people' => $people->map(fn($p) => [
                     'id' => $p->id,
                     'name' => $p->name,
                     'profession' => $p->profession,
-                    'category' => $p->category->name ?? strtoupper($p->type),
+                    'category' => $p->category->name ?? 'Icon',
                     'city' => $p->city->name ?? null,
                     'image' => $p->portrait_image ?: $p->cover_image,
                     'url' => url('/person/' . ($p->slug ?: $p->id)),

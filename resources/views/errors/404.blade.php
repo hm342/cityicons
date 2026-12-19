@@ -13,8 +13,8 @@
         <a href="{{ url('/') }}" class="vogue-btn-solid">
           Return Home
         </a>
-        <a href="{{ url('/stories') }}" class="vogue-btn-outline">
-          Explore Stories
+        <a href="{{ url('/icons') }}" class="vogue-btn-outline">
+          Explore Icons
         </a>
       </div>
     </div>

@@ -149,13 +149,25 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        // Invalidate sitemap XML & nav caches cleanly when content changes
-        $forgetSitemap = static function (): void {
+        // Invalidate sitemap XML, nav, & city section availability caches cleanly when content changes
+        $flushContentCaches = static function ($model = null): void {
             Cache::forget('sitemap_xml');
+            $cityId = is_object($model) ? ($model instanceof City ? $model->id : ($model->city_id ?? null)) : null;
+            if ($cityId) {
+                Cache::forget("city_section_avail_{$cityId}");
+            } elseif (Schema::hasTable('cities')) {
+                foreach (City::pluck('id') as $cId) {
+                    Cache::forget("city_section_avail_{$cId}");
+                }
+            }
+            if ($model instanceof City) {
+                Cache::forget('nav_cities');
+                Cache::forget('nav_box_cities');
+            }
         };
-        foreach ([Article::class, Person::class, City::class, Category::class, CustomPage::class] as $modelClass) {
-            $modelClass::saved($forgetSitemap);
-            $modelClass::deleted($forgetSitemap);
+        foreach ([Article::class, Person::class, City::class, Category::class, CustomPage::class, \App\Models\MagazineEdition::class] as $modelClass) {
+            $modelClass::saved($flushContentCaches);
+            $modelClass::deleted($flushContentCaches);
         }
         NavigationItem::saved(static function (): void {
             Cache::forget('nav_group_flags');

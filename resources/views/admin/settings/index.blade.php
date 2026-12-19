@@ -179,16 +179,6 @@
                       </td>
                       <td>
                         <input type="text" name="landing_sections[{{ $lKey }}][title]" value="{{ $lSec['title'] ?? '' }}" class="form-control" style="padding:6px 10px; font-weight:600; margin-bottom:6px;">
-                        @if($lKey === 'weddings')
-                          <select name="landing_sections[weddings][category_slug]" class="form-control" style="padding:6px 10px; font-size:12px;">
-                            <option value="">Default Category (Weddings / Celebrations)</option>
-                            @foreach($categories ?? [] as $catOpt)
-                              <option value="{{ $catOpt->slug }}" {{ ($lSec['category_slug'] ?? '') === $catOpt->slug ? 'selected' : '' }}>
-                                Source Category: {{ $catOpt->name }}
-                              </option>
-                            @endforeach
-                          </select>
-                        @endif
                       </td>
                     </tr>
                   @endforeach

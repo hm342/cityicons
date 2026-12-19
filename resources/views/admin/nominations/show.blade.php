@@ -173,17 +173,10 @@
         @else
           <form action="{{ route('admin.nominations.convert', $nomination->id) }}" method="POST">
             @csrf
-            <div class="form-group">
-              <label class="form-label" for="convert_type">Select Profile Tier *</label>
-              <select name="type" id="convert_type" class="form-control" style="font-weight:700;">
-                <option value="icon">ICON — Flagship Living Legend</option>
-                <option value="rising" selected>RISING — Next-Gen Innovator</option>
-                <option value="voice">VOICE — Cultural / Social Custodian</option>
-              </select>
-            </div>
+            <input type="hidden" name="type" value="icon">
 
             <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;">
-              <i class="fa-solid fa-user-plus"></i> Convert to Profile Draft
+              <i class="fa-solid fa-user-plus"></i> Convert to Icon Profile
             </button>
           </form>
         @endif

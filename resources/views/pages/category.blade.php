@@ -4,18 +4,18 @@
   $cSlug = $isCity ? (is_object($city) ? $city->slug : strtolower($city)) : null;
   $basePrefix = $isCity ? "/{$cSlug}" : '';
   $categoryAction = url($basePrefix . '/category/' . $category->slug);
-  $allStoriesHref = url($basePrefix . '/stories');
+  $allIconsHref = url($basePrefix . '/icons');
   $pageTitle = $isCity
-    ? "{$category->name} — {$cName} Edition · CITYICONS"
-    : "{$category->name} — Articles, Stories, Icons & Editions · CITYICONS";
+    ? "{$category->name} Icons — {$cName} Edition · CITYICONS"
+    : "{$category->name} Icons & Editions · CITYICONS";
   $dividerColor = $isCity ? 'rgba(255,255,255,0.1)' : 'var(--vogue-border)';
   $headingColor = $isCity ? '#ffffff' : 'var(--vogue-text)';
   $mutedColor = $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)';
-  $hasAnyContent = ($categoryArticles->count() + $categoryBlogs->count() + $categoryPeople->count() + $categoryEditions->count()) > 0;
+  $hasAnyContent = ($categoryPeople->count() + $categoryEditions->count()) > 0;
   $pageDesc = $category->description
     ?: ($isCity
-      ? "Explore {$category->name} stories, icons, and print editions curated for {$cName}."
-      : "Explore verified articles, long-form stories, icons, and print volumes in {$category->name} across India.");
+      ? "Explore {$category->name} Icons and print editions curated for {$cName}."
+      : "Explore documented Icons and print volumes in {$category->name} across India.");
 @endphp
 
 <x-layouts.app
@@ -80,138 +80,20 @@
 
       @if($hasAnyContent)
 
-        {{-- 1. ARTICLES SECTION --}}
-        @if($categoryArticles->count() > 0)
-          <section style="margin-bottom:64px;" aria-label="{{ $category->name }} Articles">
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; padding-bottom:14px; margin-bottom:28px; border-bottom:1px solid {{ $dividerColor }};">
-              <div>
-                <h2 style="font-family:var(--font-serif, Georgia, serif); font-size:clamp(1.65rem, 2.8vw, 2.35rem); font-weight:700; color:{{ $headingColor }}; margin:0;">
-                  Articles
-                </h2>
-                <p style="margin:6px 0 0; font-size:0.9rem; color:{{ $mutedColor }};">
-                  {{ $isCity ? "{$category->name} dispatches from {$cName}" : "{$category->name} dispatches across all cities" }}
-                </p>
-              </div>
-              <a href="{{ $exploreLinks['articles'] }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-outline' }}" style="{{ $isCity ? 'margin-top:0;' : '' }}">
-                Explore More &rarr;
-              </a>
-            </div>
-
-            @if($isCity)
-              <div class="rm-grid-cards">
-                @foreach($categoryArticles as $item)
-                  <a href="{{ $item->publicUrl() }}" class="rm-grid-card">
-                    @if($item->cover_image)
-                      <img src="{{ $item->cover_image }}" alt="{{ $item->title }}" class="rm-grid-card-img" loading="lazy">
-                    @else
-                      <div class="rm-grid-card-img ci-img-fallback"></div>
-                    @endif
-                    <div class="rm-grid-card-overlay"></div>
-                    <div class="rm-grid-card-body">
-                      <span class="cat-italic">{{ $category->name }}</span>
-                      <h3 class="rm-grid-card-title">{{ $item->title }}</h3>
-                      <div class="post-share-inline" style="margin-top:8px;">
-                        <span class="share-txt">Read Article &rarr;</span>
-                        <span style="margin-left:auto; font-size:0.75rem; color:var(--text-dim);">{{ $item->read_time ?? '5 min' }}</span>
-                      </div>
-                    </div>
-                  </a>
-                @endforeach
-              </div>
-            @else
-              <div class="vogue-4col-grid">
-                @foreach($categoryArticles as $item)
-                  <a href="{{ $item->publicUrl() }}" class="vogue-card">
-                    <div class="vogue-card__img-wrap">
-                      <img src="{{ $item->cover_image }}" alt="{{ $item->title }}" loading="lazy">
-                    </div>
-                    <div class="vogue-card__body">
-                      <span class="vogue-rubric vogue-rubric--red">
-                        {{ $item->city ? $item->city->name : 'National' }}
-                      </span>
-                      <h3 class="vogue-card__title">{{ $item->title }}</h3>
-                      <div style="font-size:0.75rem; color:var(--vogue-muted); margin-top:auto;">
-                        By {{ $item->author_name ?? 'Editorial Staff' }} &middot; {{ $item->read_time ?? '5 min' }}
-                      </div>
-                    </div>
-                  </a>
-                @endforeach
-              </div>
-            @endif
-          </section>
-        @endif
-
-        {{-- 2. BLOGS & LONGFORM STORIES SECTION --}}
-        @if($categoryBlogs->count() > 0)
-          <section style="margin-bottom:64px;" aria-label="{{ $category->name }} Blogs & Stories">
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; padding-bottom:14px; margin-bottom:28px; border-bottom:1px solid {{ $dividerColor }};">
-              <div>
-                <h2 style="font-family:var(--font-serif, Georgia, serif); font-size:clamp(1.65rem, 2.8vw, 2.35rem); font-weight:700; color:{{ $headingColor }}; margin:0;">
-                  Blogs &amp; Stories
-                </h2>
-                <p style="margin:6px 0 0; font-size:0.9rem; color:{{ $mutedColor }};">
-                  {{ $isCity ? "Long-form essays and local features from {$cName}" : "Long-form essays and regional voices across India" }}
-                </p>
-              </div>
-              <a href="{{ $exploreLinks['blogs'] }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-outline' }}" style="{{ $isCity ? 'margin-top:0;' : '' }}">
-                Explore More &rarr;
-              </a>
-            </div>
-
-            @if($isCity)
-              <div class="rm-grid-cards">
-                @foreach($categoryBlogs as $blog)
-                  <a href="{{ $blog->publicUrl() }}" class="rm-grid-card">
-                    <img src="{{ $blog->cover_image }}" alt="{{ $blog->title }}" class="rm-grid-card-img" loading="lazy">
-                    <div class="rm-grid-card-overlay"></div>
-                    <div class="rm-grid-card-body">
-                      <span class="cat-italic">Story</span>
-                      <h3 class="rm-grid-card-title">{{ $blog->title }}</h3>
-                      <div class="post-share-inline" style="margin-top:8px;">
-                        <span class="share-txt">Read Story &rarr;</span>
-                        <span style="margin-left:auto; font-size:0.75rem; color:var(--text-dim);">{{ $blog->read_time ?? '6 min' }}</span>
-                      </div>
-                    </div>
-                  </a>
-                @endforeach
-              </div>
-            @else
-              <div class="vogue-4col-grid">
-                @foreach($categoryBlogs as $blog)
-                  <a href="{{ $blog->publicUrl() }}" class="vogue-card">
-                    <div class="vogue-card__img-wrap">
-                      <img src="{{ $blog->cover_image }}" alt="{{ $blog->title }}" loading="lazy">
-                    </div>
-                    <div class="vogue-card__body">
-                      <span class="vogue-rubric vogue-rubric--red">
-                        {{ $blog->city ? $blog->city->name : 'National' }} &middot; Story
-                      </span>
-                      <h3 class="vogue-card__title">{{ $blog->title }}</h3>
-                      <div style="font-size:0.75rem; color:var(--vogue-muted); margin-top:auto;">
-                        By {{ $blog->author_name ?? 'Editorial Staff' }} &middot; {{ $blog->read_time ?? '6 min' }}
-                      </div>
-                    </div>
-                  </a>
-                @endforeach
-              </div>
-            @endif
-          </section>
-        @endif
-
-        {{-- 3. ICONS & RISING PROFILES SECTION --}}
+        {{-- 1. DOCUMENTED ICONS SECTION --}}
         @if($categoryPeople->count() > 0)
-          <section style="margin-bottom:64px;" aria-label="{{ $category->name }} Icons & Profiles">
+          <section style="margin-bottom:64px;" aria-label="{{ $category->name }} Documented Icons">
             <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; padding-bottom:14px; margin-bottom:28px; border-bottom:1px solid {{ $dividerColor }};">
               <div>
                 <h2 style="font-family:var(--font-serif, Georgia, serif); font-size:clamp(1.65rem, 2.8vw, 2.35rem); font-weight:700; color:{{ $headingColor }}; margin:0;">
-                  Icons &amp; Profiles
+                  Documented Icons
                 </h2>
                 <p style="margin:6px 0 0; font-size:0.9rem; color:{{ $mutedColor }};">
                   Recognized personalities shaping {{ strtolower($category->name) }}{{ $isCity ? " in {$cName}" : ' across cities' }}
                 </p>
               </div>
               <a href="{{ $exploreLinks['people'] }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-outline' }}" style="{{ $isCity ? 'margin-top:0;' : '' }}">
-                Explore More &rarr;
+                Explore All {{ $category->name }} Icons &rarr;
               </a>
             </div>
 
@@ -227,8 +109,11 @@
                     @endif
                     <div class="rm-grid-card-overlay"></div>
                     <div class="rm-grid-card-body">
-                      <span class="cat-italic">{{ ucfirst($person->type ?? 'Icon') }}</span>
+                      <span class="cat-italic">{{ $category->name }}</span>
                       <h3 class="rm-grid-card-title">{{ $person->name }}</h3>
+                      @if($person->profession)
+                        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">{{ $person->profession }}</p>
+                      @endif
                     </div>
                   </a>
                 @endforeach
@@ -247,12 +132,12 @@
                     </div>
                     <div class="vogue-card__body">
                       <span class="vogue-rubric vogue-rubric--red">
-                        {{ $person->city ? $person->city->name : 'National' }} &middot; {{ ucfirst($person->type ?? 'Icon') }}
+                        {{ $person->city ? $person->city->name . ' · ' : '' }}{{ $category->name }}
                       </span>
                       <h3 class="vogue-card__title">{{ $person->name }}</h3>
-                      @if($person->tagline)
+                      @if($person->profession || $person->tagline)
                         <div style="font-size:0.8rem; color:var(--vogue-muted); margin-top:6px;">
-                          {{ Str::limit($person->tagline, 80) }}
+                          {{ $person->profession ?: Str::limit($person->tagline, 80) }}
                         </div>
                       @endif
                     </div>
@@ -263,7 +148,7 @@
           </section>
         @endif
 
-        {{-- 4. MAGAZINE EDITIONS BOOKSHELF SECTION --}}
+        {{-- 2. MAGAZINE EDITIONS BOOKSHELF SECTION --}}
         @if($categoryEditions->count() > 0)
           <section aria-label="{{ $category->name }} Magazine Editions">
             <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; padding-bottom:14px; margin-bottom:24px; border-bottom:1px solid {{ $dividerColor }};">
@@ -295,10 +180,10 @@
       @else
         <div class="editorial-light-panel" style="text-align:center; padding:56px 24px;">
           <p style="font-size:1.05rem; margin-bottom:16px; color:{{ $mutedColor }};">
-            No items published in {{ $category->name }}{{ $isCity ? ' for ' . $cName : '' }} yet.
+            No Icons published in {{ $category->name }}{{ $isCity ? ' for ' . $cName : '' }} yet.
           </p>
-          <a href="{{ $allStoriesHref }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-red' }}" style="{{ $isCity ? 'background:var(--vogue-red); margin-top:0;' : '' }}">
-            Explore All Stories &rarr;
+          <a href="{{ $allIconsHref }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-red' }}" style="{{ $isCity ? 'background:var(--vogue-red); margin-top:0;' : '' }}">
+            Explore All Icons &rarr;
           </a>
         </div>
       @endif

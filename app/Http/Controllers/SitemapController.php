@@ -22,9 +22,7 @@ class SitemapController extends Controller
 
             $nationalRoutes = [
                 ['path' => '/', 'priority' => '1.0', 'freq' => 'daily'],
-                ['path' => '/stories', 'priority' => '0.9', 'freq' => 'daily'],
                 ['path' => '/icons', 'priority' => '0.9', 'freq' => 'daily'],
-                ['path' => '/rising', 'priority' => '0.9', 'freq' => 'daily'],
                 ['path' => '/the-list', 'priority' => '0.8', 'freq' => 'weekly'],
                 ['path' => '/magazine', 'priority' => '0.8', 'freq' => 'weekly'],
                 ['path' => '/featured-brands', 'priority' => '0.7', 'freq' => 'weekly'],
@@ -62,9 +60,7 @@ class SitemapController extends Controller
 
                 $citySubRoutes = [
                     ['suffix' => '', 'priority' => '0.9', 'freq' => 'daily'],
-                    ['suffix' => '/stories', 'priority' => '0.8', 'freq' => 'daily'],
                     ['suffix' => '/icons', 'priority' => '0.8', 'freq' => 'weekly'],
-                    ['suffix' => '/rising', 'priority' => '0.8', 'freq' => 'weekly'],
                     ['suffix' => '/the-list', 'priority' => '0.7', 'freq' => 'weekly'],
                     ['suffix' => '/magazine', 'priority' => '0.7', 'freq' => 'weekly'],
                     ['suffix' => '/featured-brands', 'priority' => '0.6', 'freq' => 'weekly'],
@@ -83,13 +79,6 @@ class SitemapController extends Controller
                             'priority' => $sub['priority'],
                         ];
                     }
-
-                    $urls[] = [
-                        'loc' => url('/' . $city->slug . '/in-' . $city->slug),
-                        'lastmod' => $lastmod,
-                        'changefreq' => 'weekly',
-                        'priority' => '0.7',
-                    ];
 
                     foreach (array_keys(EditorialLinks::policies()) as $policySlug) {
                         $urls[] = [
@@ -123,21 +112,6 @@ class SitemapController extends Controller
                         'lastmod' => ($category->updated_at ?? now())->toAtomString(),
                         'changefreq' => 'weekly',
                         'priority' => '0.7',
-                    ];
-                }
-            }
-
-            if (Schema::hasTable('articles')) {
-                $articles = Article::published()
-                    ->orderByDesc('published_at')
-                    ->get(['id', 'slug', 'updated_at', 'published_at']);
-
-                foreach ($articles as $article) {
-                    $urls[] = [
-                        'loc' => url('/article/' . ($article->slug ?: $article->id)),
-                        'lastmod' => ($article->updated_at ?? $article->published_at ?? now())->toAtomString(),
-                        'changefreq' => 'monthly',
-                        'priority' => '0.8',
                     ];
                 }
             }

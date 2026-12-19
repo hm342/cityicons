@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('header_title', 'People Directory (Icons & Rising Stars)')
+@section('header_title', 'Icons Directory')
 
 @section('content')
   @php
@@ -16,8 +16,8 @@
   <div class="card">
     <div class="card-header">
       <div>
-        <h2 class="card-title">Documented People Directory</h2>
-        <div class="form-text">Manage city icons and rising innovators featured across CityIcons.</div>
+        <h2 class="card-title">Documented Icons Directory</h2>
+        <div class="form-text">Manage documented city icons featured across CityIcons.</div>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         @if($canDelete)
@@ -30,7 +30,7 @@
         @endif
         @if($canCreate)
           <a href="{{ route('admin.people.create') }}" class="btn btn-primary btn-sm">
-            <i class="fa-solid fa-user-plus"></i> Add New Profile
+            <i class="fa-solid fa-user-plus"></i> Add New Icon
           </a>
         @endif
       </div>
@@ -42,13 +42,6 @@
         <input type="hidden" name="trashed" value="1">
       @endif
       <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name, profession, organization..." class="form-control" style="flex:1; min-width:200px;">
-
-      <select name="type" class="form-control" style="width:180px;">
-        <option value="">All Tiers</option>
-        <option value="icon" {{ request('type') === 'icon' ? 'selected' : '' }}>Icons (Established)</option>
-        <option value="rising" {{ request('type') === 'rising' ? 'selected' : '' }}>Rising Stars</option>
-        <option value="voice" {{ request('type') === 'voice' ? 'selected' : '' }}>Voices</option>
-      </select>
 
       @if($canAllCities && !$activeCityId)
         <select name="city_id" class="form-control" style="width:180px;">
@@ -118,7 +111,7 @@
             @endif
             <th style="width:60px;">Portrait</th>
             <th>Name &amp; Designation</th>
-            <th>Tier</th>
+            <th>Category</th>
             <th>City</th>
             <th>The List Date</th>
             <th>Featured</th>
@@ -156,13 +149,7 @@
                 </div>
               </td>
               <td>
-                @if($p->type === 'icon')
-                  <span class="badge" style="background:#fef2f2; color:var(--primary); font-weight:800;">ICON</span>
-                @elseif($p->type === 'rising')
-                  <span class="badge" style="background:#eff6ff; color:#2563eb; font-weight:800;">RISING</span>
-                @else
-                  <span class="badge" style="background:#f0fdf4; color:#16a34a; font-weight:800;">VOICE</span>
-                @endif
+                <span class="badge" style="background:#fef2f2; color:var(--primary); font-weight:700;">{{ $p->category?->name ?? 'Icon' }}</span>
               </td>
               <td>{{ $p->city->name ?? 'National' }}</td>
               <td>

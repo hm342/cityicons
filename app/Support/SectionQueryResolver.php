@@ -75,33 +75,10 @@ class SectionQueryResolver
      */
     private static function resolveHero(PageSection $section): array
     {
-        $article = null;
-        if ($section->article_id) {
-            $article = Article::with(['category', 'city'])->published()->find($section->article_id);
-        }
-
-        if (!$article && ($section->category_id || $section->city_id || !empty($section->target_city_ids))) {
-            $q = Article::with(['category', 'city'])->published();
-            $cityIds = self::resolveCityIds($section);
-            if (!empty($cityIds)) {
-                $q->whereIn('city_id', $cityIds);
-            }
-            if ($section->category_id) {
-                $q->where('category_id', $section->category_id);
-            }
-            $article = $q->orderByDesc('is_cover')->orderByDesc('is_featured')->latest()->first();
-        }
-
-        if (!$article) {
-            $article = Article::with(['category', 'city'])->published()->cover()->first()
-                ?? Article::with(['category', 'city'])->published()->featured()->latest()->first()
-                ?? Article::with(['category', 'city'])->published()->latest()->first();
-        }
-
         return [
-            'coverArticle' => $article,
-            'cta_label' => $section->cta_label ?: ($article ? 'Read Full Story' : null),
-            'cta_url' => self::resolveSafeLink($section->cta_url) ?: ($article ? url('/article/' . $article->id) : null),
+            'coverArticle' => null,
+            'cta_label' => $section->cta_label ?: 'Explore All Icons',
+            'cta_url' => self::resolveSafeLink($section->cta_url) ?: url('/icons'),
         ];
     }
 
@@ -226,12 +203,8 @@ class SectionQueryResolver
             $query->whereIn('city_id', $cityIds);
         }
 
-        if ($section->category_id) {
+        if (!empty($section->category_id)) {
             $query->inCategories([$section->category_id]);
-        }
-
-        if (!empty($section->person_type) && $section->person_type !== 'all') {
-            $query->where('type', $section->person_type);
         }
 
         match ($sortBy) {
@@ -244,12 +217,10 @@ class SectionQueryResolver
 
         $items = $query->take($limit)->get();
 
-        $defaultUrl = $section->person_type === 'rising' ? url('/rising') : url('/icons');
-
         return [
             'items' => $items,
-            'cta_label' => $section->cta_label ?: 'View Full Directory',
-            'cta_url' => self::resolveSafeLink($section->cta_url) ?: $defaultUrl,
+            'cta_label' => $section->cta_label ?: 'Explore All Icons',
+            'cta_url' => self::resolveSafeLink($section->cta_url) ?: url('/icons'),
         ];
     }
 

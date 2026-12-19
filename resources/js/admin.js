@@ -143,6 +143,7 @@ function initMobileSidebar() {
 }
 
 function initLocalImageUploads() {
+  const imageExts = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
   document.querySelectorAll('[data-local-upload]').forEach((input) => {
     if (input.dataset.bound) return;
     input.dataset.bound = 'true';
@@ -154,10 +155,22 @@ function initLocalImageUploads() {
       const previewWrap = wrapper.querySelector('[data-upload-preview-wrap]');
       const previewImg = wrapper.querySelector('[data-upload-preview-img]');
 
-      if (!file) return;
-      if (nameLabel) nameLabel.textContent = file.name;
+      if (!file) {
+        if (nameLabel) {
+          nameLabel.textContent = nameLabel.dataset.defaultText || 'Choose Image File from Device';
+        }
+        return;
+      }
 
-      if (previewWrap && previewImg && file.type.startsWith('image/')) {
+      if (nameLabel) {
+        if (!nameLabel.dataset.defaultText) {
+          nameLabel.dataset.defaultText = nameLabel.textContent;
+        }
+        nameLabel.textContent = file.name;
+      }
+
+      const isImage = (file.type && file.type.startsWith('image/')) || imageExts.test(file.name);
+      if (previewWrap && previewImg && isImage) {
         const reader = new FileReader();
         reader.onload = (ev) => {
           previewImg.src = ev.target?.result || '';
@@ -533,6 +546,13 @@ document.addEventListener('submit', async (e) => {
       if (targetInput) {
         targetInput.value = editorEl.__quill ? editorEl.__quill.root.innerHTML : editorEl.innerHTML;
       }
+    }
+
+    // Native browser submit for multipart/file forms ensures reliable file uploads & Laravel validation bags
+    const isMultipart = (form.getAttribute('enctype') || '').toLowerCase() === 'multipart/form-data'
+      || Boolean(form.querySelector('input[type="file"]'));
+    if (isMultipart) {
+      return;
     }
 
     e.preventDefault();

@@ -4,13 +4,17 @@
   'currentImage' => null,
   'helper' => 'Choose a PNG, JPG, or WebP file from your computer (max 5 MB).',
   'previewShape' => 'rect',
+  'previewFit' => 'cover',
+  'previewBg' => 'light',
   'removeName' => null,
 ])
 
 @php
-  $inputId = 'file-' . str_replace(['_', '.'], '-', $name);
+  $inputId = 'file-' . str_replace(['_', '.'], '-', $name) . '-' . \Illuminate\Support\Str::random(6);
   $previewId = 'preview-' . $inputId;
   $removeField = $removeName ?? ('remove_' . $name);
+  $fit = $previewFit === 'contain' ? 'contain' : 'cover';
+  $bgStyle = $previewBg === 'dark' ? 'background:#141418; padding:14px; border-radius:8px;' : '';
 @endphp
 
 <div class="form-group admin-upload-box" style="margin-bottom:0;" data-upload-wrapper>
@@ -18,14 +22,14 @@
 
   <div
     id="{{ $previewId }}"
-    style="margin-bottom:12px; {{ $currentImage ? '' : 'display:none;' }} text-align:center;"
+    style="margin-bottom:12px; {{ $currentImage ? '' : 'display:none;' }} text-align:center; {{ $bgStyle }}"
     data-upload-preview-wrap
   >
     <img
       src="{{ $currentImage ?? '' }}"
       alt="Preview"
       data-upload-preview-img
-      style="{{ $previewShape === 'circle' ? 'width:104px; height:104px; border-radius:50%;' : 'width:100%; max-height:170px; border-radius:8px;' }} object-fit:cover; border:1px solid var(--border-color); display:inline-block;"
+      style="{{ $previewShape === 'circle' ? 'width:104px; height:104px; border-radius:50%;' : ($fit === 'contain' ? 'max-width:100%; max-height:96px; width:auto; border-radius:6px;' : 'width:100%; max-height:170px; border-radius:8px;') }} object-fit:{{ $fit }}; border:1px solid var(--border-color); display:inline-block;"
     >
   </div>
 

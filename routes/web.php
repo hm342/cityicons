@@ -37,10 +37,26 @@ use App\Http\Controllers\PublicNominationController;
 use App\Http\Controllers\SearchFrontendController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
-// ── 0. SEO DISCOVERY (SITEMAP & ROBOTS) ─────────────────────────
+// ── 0. SEO DISCOVERY & PUBLIC STORAGE FALLBACK ──────────────────
 Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
+
+// Fallback for /storage/* when webroot symlink is unavailable (e.g. Hostinger flat public_html)
+Route::get('/storage/{path}', function (string $path) {
+    $clean = ltrim(str_replace('\\', '/', $path), '/');
+    if ($clean === '' || str_contains($clean, '..') || str_contains($clean, "\0")) {
+        abort(404);
+    }
+    if (!Storage::disk('public')->exists($clean)) {
+        abort(404);
+    }
+
+    return response()->file(Storage::disk('public')->path($clean), [
+        'Cache-Control' => 'public, max-age=2592000',
+    ]);
+})->where('path', '.*')->name('storage.public');
 
 // ── 1. MAIN HOMEPAGE: ALL-INDIA CITYICONS PORTAL ────────────────
 Route::get('/', [HomeController::class, 'index'])->name('home');

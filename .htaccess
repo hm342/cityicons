@@ -16,7 +16,12 @@
     RewriteEngine On
 
     # Block direct web access to Laravel internals in flat hosting layouts
-    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage/(framework|logs)|tests|vendor)(/|$) - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage/(app/private|framework|logs)|tests|vendor)(/|$) - [F,L,NC]
+
+    # Serve uploaded public disk files from storage/app/public via /storage/* on flat hosting
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{DOCUMENT_ROOT}/storage/app/public/$1 -f
+    RewriteRule ^storage/(.+)$ storage/app/public/$1 [L]
 
     # Handle Authorization & XSRF headers
     RewriteCond %{HTTP:Authorization} .

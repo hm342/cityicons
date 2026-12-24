@@ -64,7 +64,7 @@ class SearchFrontendController extends Controller
                 ->unique('slug')
                 ->values();
 
-            $peopleQuery = Person::with(['category', 'categories', 'city', 'tags'])
+            $peopleQuery = Person::with(['category', 'categories', 'city'])
                 ->published()
                 ->when($selectedCity, fn ($q) => $q->where('city_id', $selectedCity->id))
                 ->where(function ($q) use ($like): void {
@@ -78,8 +78,7 @@ class SearchFrontendController extends Controller
                                 ->where(fn ($sq) => $sq->where('name', 'like', $like)->orWhere('state', 'like', $like));
                         })
                         ->orWhereHas('category', fn ($cq) => $cq->where('is_active', true)->where('name', 'like', $like))
-                        ->orWhereHas('categories', fn ($cq) => $cq->where('is_active', true)->where('name', 'like', $like))
-                        ->orWhereHas('tags', fn ($tq) => $tq->where('name', 'like', $like));
+                        ->orWhereHas('categories', fn ($cq) => $cq->where('is_active', true)->where('name', 'like', $like));
                 })
                 ->orderBy('sort_order')
                 ->latest();

@@ -29,7 +29,7 @@ class SearchAdminConnectionsAuditTest extends TestCase
         Cache::flush();
     }
 
-    public function test_search_covers_cities_pivot_categories_tags_zero_query_and_json_parity(): void
+    public function test_search_covers_cities_pivot_categories_zero_query_and_json_parity(): void
     {
         $bhavnagar = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
         $surat = City::create(['name' => 'Surat', 'slug' => 'surat', 'state' => 'Gujarat', 'is_active' => true]);
@@ -37,7 +37,6 @@ class SearchAdminConnectionsAuditTest extends TestCase
 
         $architecture = Category::create(['name' => 'Brick Architecture', 'slug' => 'brick-architecture', 'type' => 'person', 'is_active' => true]);
         $craft = Category::create(['name' => 'Handloom Heritage', 'slug' => 'handloom-heritage', 'type' => 'person', 'is_active' => true]);
-        $tag = Tag::create(['name' => 'Sabarmati0', 'slug' => 'sabarmati-0']);
 
         $person = Person::create([
             'name' => 'Meera Dave',
@@ -48,7 +47,6 @@ class SearchAdminConnectionsAuditTest extends TestCase
             'status' => 'published',
         ]);
         $person->categories()->sync([$architecture->id, $craft->id]);
-        $person->tags()->sync([$tag->id]);
 
         Person::create([
             'name' => 'Arjun Patel',
@@ -76,11 +74,6 @@ class SearchAdminConnectionsAuditTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Meera Dave')
             ->assertDontSee('Arjun Patel');
-
-        // Matching by tag
-        $this->get('/search?q=Sabarmati0')
-            ->assertStatus(200)
-            ->assertSee('Meera Dave');
 
         // JSON modal endpoint includes matching cities, categories, and pivot categories on people
         $this->getJson('/search?q=Bhavnagar')
@@ -195,7 +188,7 @@ class SearchAdminConnectionsAuditTest extends TestCase
         $this->assertSame($bhavnagar->id, (int) $person->city_id);
         $this->assertSame([$design->id], $person->categories()->pluck('categories.id')->all());
 
-        // Publish with gallery + tag and verify public person page URL normalization & gallery rendering
+        // Publish with gallery and verify public person page hides public tags and renders gallery
         $person->update([
             'status' => 'published',
             'gallery_images' => ['/storage/people/gallery/sample-1.jpg'],
@@ -206,7 +199,8 @@ class SearchAdminConnectionsAuditTest extends TestCase
             ->assertStatus(200)
             ->assertSee('https://instagram.com/kavitajadeja', false)
             ->assertSee('/storage/people/gallery/sample-1.jpg', false)
-            ->assertSee('Patron')
+            ->assertDontSee('Topics:')
+            ->assertDontSee('Patron')
             ->assertSee(url('/bhavnagar/category/design-studio'), false);
     }
 

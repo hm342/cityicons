@@ -148,15 +148,6 @@
               @endif
             @endforeach
           @endif
-
-          @if($article->tags && $article->tags->count() > 0)
-            <div style="margin-top:28px; padding-top:18px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <span style="font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim); margin-right:8px;">Topics:</span>
-              @foreach($article->tags as $t)
-                <span class="rm-filter-pill" style="font-size:0.72rem; padding:4px 12px;">{{ $t->name }}</span>
-              @endforeach
-            </div>
-          @endif
         </div>
 
         <!-- Sidebar -->

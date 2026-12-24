@@ -166,7 +166,7 @@
                 ->map(fn ($w) => strtoupper(mb_substr($w, 0, 1)))
                 ->implode('');
           @endphp
-          <div style="width:100%; max-width:540px; aspect-ratio:4 / 5; overflow:hidden; background-color:#181818; margin-bottom:32px; position:relative; border:1px solid rgba(255,255,255,0.08); border-radius:4px; box-shadow:0 16px 36px rgba(0,0,0,0.5);">
+          <div style="width:100%; max-width:680px; aspect-ratio:16 / 9; overflow:hidden; background-color:#181818; margin-bottom:32px; position:relative; border:1px solid rgba(255,255,255,0.08); border-radius:4px; box-shadow:0 16px 36px rgba(0,0,0,0.5);">
             @if($portraitUrl)
               <img src="{{ $portraitUrl }}"
                    alt="{{ $person->name }}"
@@ -224,20 +224,11 @@
               </h2>
               <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:12px;">
                 @foreach($person->gallery_images as $gImg)
-                  <div style="aspect-ratio:4/3; overflow:hidden; border-radius:4px; border:1px solid rgba(255,255,255,0.1); background:#18181c;">
-                    <img src="{{ $gImg }}" alt="{{ $person->name }} gallery image" loading="lazy" style="width:100%; height:100%; object-fit:cover; display:block;">
+                  <div style="aspect-ratio:16 / 9; overflow:hidden; border-radius:4px; border:1px solid rgba(255,255,255,0.1); background:#18181c;">
+                    <img src="{{ $gImg }}" alt="{{ $person->name }} gallery image" loading="lazy" style="width:100%; height:100%; object-fit:cover; object-position:center 15%; display:block;">
                   </div>
                 @endforeach
               </div>
-            </div>
-          @endif
-
-          @if($person->tags && $person->tags->count() > 0)
-            <div style="margin: 20px 0 24px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <span style="font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim); margin-right:6px;">Topics:</span>
-              @foreach($person->tags as $tag)
-                <a href="{{ url('/search?q=' . urlencode($tag->name)) }}" class="rm-filter-pill" style="font-size:0.72rem; padding:4px 12px;">{{ $tag->name }}</a>
-              @endforeach
             </div>
           @endif
 

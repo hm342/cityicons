@@ -2165,6 +2165,6 @@ class AppDesignAndAdminControlsTest extends TestCase
         $res = $this->get('/bhavnagar')->assertStatus(200);
         $res->assertSee('data-modal-sound', false);
         $res->assertSee('page-flip.mp3', false);
-        $res->assertSee('magazine-flipbook.js?v=20261208b', false);
+        $res->assertSee('magazine-flipbook.js?v=20261224a', false);
     }
 }

@@ -6,6 +6,7 @@
   const PAGEFLIP_SRC = 'https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js';
 
   let libsPromise = null;
+  let warmPumpTimer = null;
   let activePageFlip = null;
   let activePdfDoc = null;
   let openToken = 0;
@@ -154,6 +155,9 @@
       if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
       }
+    }).catch((err) => {
+      libsPromise = null;
+      throw err;
     });
 
     return libsPromise;
@@ -244,7 +248,7 @@
         head: meta.date || 'Archival Edition',
         title: 'Archival Print Volume',
         body:
-          'Upload a full PDF in the Admin Magazine manager to convert every magazine layout page directly into this interactive book.',
+          'Curated print spreads, photographic plates, and city documentation prepared for the permanent digital archive.',
         foot: '05',
       },
     ].map((item) => {
@@ -290,6 +294,10 @@
   }
 
   function cleanupActiveBook(modal) {
+    if (warmPumpTimer) {
+      clearTimeout(warmPumpTimer);
+      warmPumpTimer = null;
+    }
     if (activePageFlip) {
       try {
         activePageFlip.destroy();
@@ -404,15 +412,20 @@
         }
         activePdfDoc = pdfDoc;
         const totalPdfPages = pdfDoc.numPages;
-        const startPdfPage = totalPdfPages >= 4 ? 2 : 1;
+        const startPdfPage = (meta.coverUrl && totalPdfPages >= 4) ? 2 : 1;
 
         for (let p = startPdfPage; p <= totalPdfPages; p++) {
           pages.push(createPdfPageSlot(p));
         }
 
-        if (pages.length % 2 === 1) {
-          pages.push(createBackCoverPage(meta));
+        if (pages.length % 2 === 0) {
+          const endpaper = document.createElement('div');
+          endpaper.className = 'ci-book-page ci-book-page--editorial';
+          endpaper.setAttribute('data-density', 'soft');
+          endpaper.innerHTML = '<div class="ci-book-sheet"><div class="ci-book-sheet-top"><span>COLOPHON</span><span>CITYICONS</span></div><div class="ci-book-sheet-body"><h3>' + escapeHtml(meta.title || 'Editorial Archive') + '</h3><p>Selected with purpose. Documented with responsibility.</p></div><div class="ci-book-sheet-foot"><span>' + escapeHtml(meta.city || 'All-India') + '</span><span>&mdash;</span></div></div>';
+          pages.push(endpaper);
         }
+        pages.push(createBackCoverPage(meta));
       } catch (e) {
         pdfDoc = null;
       }
@@ -487,19 +500,25 @@
       }
     }
 
+    let pumpStarted = false;
     function warmNearbyPages(centerIdx) {
       if (!pdfDoc || myToken !== openToken) return;
       [centerIdx, centerIdx + 1, centerIdx + 2, centerIdx + 3, centerIdx - 1, centerIdx - 2].forEach((idx) => {
         if (idx >= 0 && idx < totalBookPages) renderPdfPageIndex(idx);
       });
 
+      if (pumpStarted) return;
+      pumpStarted = true;
       let cursor = 0;
       const pump = () => {
-        if (myToken !== openToken || cursor >= totalBookPages) return;
+        if (myToken !== openToken || cursor >= totalBookPages) {
+          warmPumpTimer = null;
+          return;
+        }
         renderPdfPageIndex(cursor++);
-        setTimeout(pump, 140);
+        warmPumpTimer = setTimeout(pump, 140);
       };
-      setTimeout(pump, 260);
+      warmPumpTimer = setTimeout(pump, 260);
     }
 
     function syncModalUi(idx) {

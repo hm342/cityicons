@@ -547,6 +547,10 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
   line-height: 1;
 }
 
+.hero-big-banner__brand-stamp img {
+  transform: none !important;
+}
+
 .hero-big-banner__bottom-shade {
   position: absolute;
   inset: 0;
@@ -585,7 +589,7 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 
 .hero-big-banner__details {
   padding-top: 20px;
-  cursor: pointer;
+  cursor: default;
   max-width: 880px;
 }
 
@@ -1452,8 +1456,9 @@ blockquote,
 }
 
 .vogue-btn-red:hover {
-  background: var(--vogue-black);
-  border-color: var(--vogue-black);
+  background: #8f101a;
+  border-color: #8f101a;
+  color: #ffffff;
 }
 
 /* Form controls (Light default + Dark override) */
@@ -1704,29 +1709,35 @@ body.rm-dark-theme .vogue-btn-outline:hover {
   position: fixed;
   inset: 0;
   background-color: rgba(255, 255, 255, 0.97);
-  z-index: 1100;
+  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 24px 16px;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.2s var(--ease-editorial);
+  transition: opacity 0.2s var(--ease-editorial), visibility 0.2s;
 }
 
 .vogue-search-modal.open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
 .vogue-search-wrap {
   width: 90%;
   max-width: 660px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding-top: 48px;
   position: relative;
 }
 
 .vogue-search-close {
   position: absolute;
-  top: -56px;
+  top: 0;
   right: 0;
   min-width: 44px;
   min-height: 44px;
@@ -1735,6 +1746,8 @@ body.rm-dark-theme .vogue-btn-outline:hover {
   justify-content: center;
   font-size: 2rem;
   color: var(--vogue-black);
+  background: none;
+  border: none;
   cursor: pointer;
 }
 
@@ -3126,8 +3139,9 @@ section[id^="sec-"] {
   overflow-y: auto;
   transform: translateX(-100%);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, visibility 0.25s;
   --ci-nav-bg: #111113;
   --ci-nav-surface: #18181c;
   --ci-nav-border: rgba(255, 255, 255, 0.12);
@@ -3147,6 +3161,7 @@ section[id^="sec-"] {
 .ci-fs-nav.open {
   transform: translateX(0);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -3542,7 +3557,7 @@ section[id^="sec-"] {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--vogue-red, #b51622);
+  color: var(--vogue-red-text, #ff7b82);
   margin-top: 10px;
 }
 
@@ -5759,7 +5774,7 @@ body.rm-dark-theme .ci-pub-btn--secondary {
   left: 16px;
   right: 16px;
   bottom: 16px;
-  z-index: 9500;
+  z-index: 1050;
   max-width: 960px;
   margin: 0 auto;
   background: #141418;
@@ -5852,13 +5867,13 @@ body.rm-dark-theme .ci-pub-btn--secondary {
   margin-top: 12px;
   font-size: 0.78rem;
   line-height: 1.45;
-  color: var(--vogue-muted);
+  color: #d4d4d8;
   text-align: left;
   cursor: pointer;
 }
 
 body.rm-dark-theme .ci-subscribe-consent {
-  color: var(--text-muted);
+  color: #d4d4d8;
 }
 
 .ci-subscribe-consent input {

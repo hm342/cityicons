@@ -86,22 +86,16 @@ class HomeController extends Controller
             }
 
             $iconsPerCity = max(3, min(12, (int) Setting::get('home_cities_limit', '7')));
-            $homeCityIds = $homeCities->pluck('id')->all();
 
-            $iconsByHomeCity = collect();
-            if (!empty($homeCityIds)) {
-                $iconsByHomeCity = Person::with(['category', 'city'])
+            $homeCitySections = $homeCities->map(function (City $city) use ($iconsPerCity): array {
+                // Query per city so cities with many profiles never starve subsequent showcases
+                $icons = Person::with(['category', 'city'])
                     ->published()
-                    ->whereIn('city_id', $homeCityIds)
+                    ->where('city_id', $city->id)
                     ->orderBy('sort_order')
                     ->latest()
-                    ->take(max(24, count($homeCityIds) * $iconsPerCity * 2))
-                    ->get()
-                    ->groupBy('city_id');
-            }
-
-            $homeCitySections = $homeCities->map(function (City $city) use ($iconsByHomeCity, $iconsPerCity): array {
-                $icons = ($iconsByHomeCity->get($city->id) ?? collect())->take($iconsPerCity)->values();
+                    ->take($iconsPerCity)
+                    ->get();
 
                 return [
                     'city' => $city,

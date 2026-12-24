@@ -33,6 +33,11 @@
 
       @if($isCity)
         <div class="rm-page-header">
+          <div style="margin-bottom:10px;">
+            <a href="{{ url('/' . $cSlug) }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim); text-decoration:underline;">
+              &larr; Back to {{ $cName }} Edition
+            </a>
+          </div>
           <h1 class="rm-page-header-title">Nominate a Story for {{ $cName }}</h1>
           <p class="rm-page-header-sub">Help us discover people worth documenting.</p>
           <p class="rm-page-header-desc">

@@ -125,6 +125,7 @@
   aria-modal="true"
   aria-label="Site Navigation"
   aria-hidden="true"
+  inert
   style="--ci-nav-accent: {{ $accentColor }};"
 >
   <div class="ci-fs-nav__inner">
@@ -223,6 +224,14 @@
               @endforeach
             </ul>
           </nav>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px 18px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.12); font-size:0.78rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase;">
+            <a href="{{ url('/' . $cSlug . '/icons') }}" style="color:rgba(255,255,255,0.85);">Icons Directory</a>
+            <a href="{{ url('/' . $cSlug . '/the-list') }}" style="color:rgba(255,255,255,0.85);">The List</a>
+            <a href="{{ url('/' . $cSlug . '/magazine') }}" style="color:rgba(255,255,255,0.85);">Magazine</a>
+            <a href="{{ url('/' . $cSlug . '/featured-brands') }}" style="color:rgba(255,255,255,0.85);">Featured Brands</a>
+            <a href="{{ url('/') }}" style="color:rgba(255,255,255,0.65);">All-India Home &rarr;</a>
+          </div>
         @else
           <nav aria-label="Primary Editorial Navigation">
             <ul class="ci-fs-nav__main-list">
@@ -240,7 +249,7 @@
 
         @if($showSearch)
           <form action="{{ url('/search') }}" method="GET" class="ci-fs-nav__search">
-            <input type="text" name="q" placeholder="Type here to search" aria-label="Search stories, categories, or cities" class="ci-fs-nav__search-input">
+            <input type="text" name="q" placeholder="Type here to search" aria-label="Search icons, categories, or cities" class="ci-fs-nav__search-input">
             <button type="submit" class="ci-fs-nav__search-btn">SEARCH</button>
           </form>
         @endif

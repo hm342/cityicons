@@ -32,6 +32,11 @@
 
       @if($isCity)
         <div class="rm-page-header">
+          <div style="margin-bottom:10px;">
+            <a href="{{ url('/' . $cSlug) }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim); text-decoration:underline;">
+              &larr; Back to {{ $cName }} Edition
+            </a>
+          </div>
           <h1 class="rm-page-header-title">The List · {{ $cName }}</h1>
           <p class="rm-page-header-sub">A month in people and stories.</p>
           <p class="rm-page-header-desc">
@@ -69,20 +74,30 @@
       @endif
 
       <!-- Archive Selectors Form -->
+      @php
+        $yearOptions = collect($availableArchives ?? collect())
+            ->pluck('year')
+            ->push((int) date('Y'))
+            ->push((int) $selectedYear)
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+      @endphp
       <form method="GET" action="{{ $baseRoute }}"
             class="editorial-light-panel"
             style="padding:20px 24px; margin-bottom:40px; display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap;">
         <span style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:{{ $isCity ? 'var(--text-muted)' : 'var(--vogue-muted)' }};">Select Archive:</span>
 
-        <select name="year" class="editorial-form-select" style="width:auto; min-width:120px; padding:8px 16px;">
-          @for($y = date('Y'); $y >= 2024; $y--)
-            <option value="{{ $y }}" {{ $selectedYear == $y ? 'selected' : '' }}>Year {{ $y }}</option>
-          @endfor
+        <select name="year" aria-label="Archive Year" class="editorial-form-select" style="width:auto; min-width:120px; padding:8px 16px;">
+          @foreach($yearOptions as $y)
+            <option value="{{ $y }}" {{ (int) $selectedYear === (int) $y ? 'selected' : '' }}>Year {{ $y }}</option>
+          @endforeach
         </select>
 
-        <select name="month" class="editorial-form-select" style="width:auto; min-width:150px; padding:8px 16px;">
+        <select name="month" aria-label="Archive Month" class="editorial-form-select" style="width:auto; min-width:150px; padding:8px 16px;">
           @for($m = 1; $m <= 12; $m++)
-            <option value="{{ $m }}" {{ $selectedMonth == $m ? 'selected' : '' }}>
+            <option value="{{ $m }}" {{ (int) $selectedMonth === $m ? 'selected' : '' }}>
               {{ date('F', mktime(0, 0, 0, $m, 1)) }}
             </option>
           @endfor
@@ -166,6 +181,34 @@
           <a href="{{ $baseRoute }}" class="{{ $isCity ? 'btn-pill' : 'vogue-btn-red' }}" style="{{ $isCity ? 'background:var(--vogue-red); margin-top:0;' : '' }}">
             View Latest Archive
           </a>
+        </div>
+      @endif
+
+      @if(isset($undatedEntries) && $undatedEntries->isNotEmpty())
+        <div style="margin-top:56px; padding-top:36px; border-top:1px solid {{ $isCity ? 'var(--border-dark)' : 'var(--vogue-border)' }};">
+          <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:{{ $isCity ? 'var(--text-dim)' : 'var(--vogue-muted)' }}; text-align:center; margin-bottom:28px;">
+            Ongoing Permanent Archive · {{ $cName }} ({{ $undatedEntries->count() }} Profiles)
+          </div>
+          <div class="vogue-4col-grid">
+            @foreach($undatedEntries as $person)
+              <a href="{{ url('/person/' . ($person->slug ?: $person->id)) }}" class="vogue-card">
+                <div class="vogue-card__img-wrap">
+                  @php $pImg = $person->portrait_image ?: $person->cover_image; @endphp
+                  @if($pImg)
+                    <img src="{{ $pImg }}" alt="{{ $person->name }}" loading="lazy">
+                  @else
+                    <div class="ci-img-fallback"><span>{{ $person->name }}</span></div>
+                  @endif
+                </div>
+                <div class="vogue-card__body">
+                  <span class="vogue-rubric vogue-rubric--red">
+                    {{ $person->category ? $person->category->name : 'Icon' }}{{ $person->city ? ' · ' . $person->city->name : '' }}
+                  </span>
+                  <h2 class="vogue-card__title">{{ $person->name }}</h2>
+                </div>
+              </a>
+            @endforeach
+          </div>
         </div>
       @endif
 

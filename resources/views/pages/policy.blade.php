@@ -234,6 +234,11 @@
 
       @if($isCity)
         <div class="rm-page-header">
+          <div style="margin-bottom:10px;">
+            <a href="{{ $backUrl }}" style="font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim); text-decoration:underline;">
+              &larr; {{ $backLabel }}
+            </a>
+          </div>
           <h1 class="rm-page-header-title">{{ $current['title'] }}</h1>
           <p class="rm-page-header-sub">Selected with purpose. Documented with responsibility.</p>
         </div>

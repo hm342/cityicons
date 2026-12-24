@@ -9,6 +9,7 @@
   $logoCity = $hasCity ? $city : 'cityicons';
   $logoHref = $hasCity ? url('/' . $cSlug) : url('/');
   $subscribeLabel = $siteSettings['header_subscribe_label'] ?? 'Subscribe';
+  $showSubscribe = ($siteSettings['header_show_subscribe'] ?? '1') === '1';
   $showSearch = ($siteSettings['header_show_search'] ?? '1') === '1';
 @endphp
 
@@ -28,9 +29,11 @@
 
       <!-- Right: Subscribe Button & Search -->
       <div class="rm-header-right">
-        <button type="button" class="rm-header-btn-nominate" data-open-subscribe data-subscribe-source="header">
-          {{ $subscribeLabel }}
-        </button>
+        @if($showSubscribe)
+          <button type="button" class="rm-header-btn-nominate" data-open-subscribe data-subscribe-source="header">
+            {{ $subscribeLabel }}
+          </button>
+        @endif
         @if($showSearch)
           <button class="rm-menu-btn" id="btn-open-search" aria-label="Search" aria-controls="vogue-search-modal" aria-expanded="false">
             <i class="fas fa-search"></i>

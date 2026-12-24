@@ -84,9 +84,11 @@
             <x-city-logo :city="$city" theme="white" />
 
             <div class="rm-header-right">
-              <button type="button" class="rm-header-btn-nominate" data-open-subscribe data-subscribe-source="header">
-                {{ $subscribeLabel }}
-              </button>
+              @if(($siteSettings['header_show_subscribe'] ?? '1') === '1')
+                <button type="button" class="rm-header-btn-nominate" data-open-subscribe data-subscribe-source="header">
+                  {{ $subscribeLabel }}
+                </button>
+              @endif
               @if($showSearch)
                 <button class="rm-menu-btn" id="btn-open-search" aria-label="Search" aria-controls="vogue-search-modal" aria-expanded="false">
                   <i class="fas fa-search"></i>
@@ -177,6 +179,9 @@
       </div>
 
     @elseif($secKey === 'manifesto')
+      @if(isset($adBanners) && $adBanners->isNotEmpty())
+        <x-ad-banner :ad="$adBanners->first()" :city="$city" />
+      @endif
       <!-- ════════════════════════════════════════════════════════════
            2. EDITORIAL MANIFESTO
            ════════════════════════════════════════════════════════════ -->
@@ -196,7 +201,7 @@
         </div>
       </section>
 
-    @elseif($secKey === 'featured_icons' && $featuredIcons && $featuredIcons->count() > 0)
+    @elseif($secKey === 'featured_icons')
       <!-- ════════════════════════════════════════════════════════════
            3. FEATURED ICONS
            ════════════════════════════════════════════════════════════ -->
@@ -211,15 +216,16 @@
         </div>
 
         <div class="rm-container">
-          @php
-            $iconsList = $featuredIcons->values();
-            $leftTop = $iconsList->get(0);
-            $centerTall = $iconsList->get(1);
-            $rightTop = $iconsList->get(2);
-            $leftBottom = $iconsList->get(3);
-            $rightBottom = $iconsList->get(4);
-            $extraIcons = $iconsList->slice(5);
-          @endphp
+          @if($featuredIcons && $featuredIcons->count() > 0)
+            @php
+              $iconsList = $featuredIcons->values();
+              $leftTop = $iconsList->get(0);
+              $centerTall = $iconsList->get(1);
+              $rightTop = $iconsList->get(2);
+              $leftBottom = $iconsList->get(3);
+              $rightBottom = $iconsList->get(4);
+              $extraIcons = $iconsList->slice(5);
+            @endphp
 
           @if($iconsList->count() >= 3)
             <div class="rm-tiles-2">
@@ -363,6 +369,16 @@
               Explore All Icons &rarr;
             </a>
           </div>
+          @else
+            <div style="text-align:center; padding:32px 24px; border:1px solid var(--border-dark); border-radius:4px; background:var(--bg-surface);">
+              <p style="font-size:0.98rem; color:var(--text-muted); margin:0 0 18px;">
+                Curated {{ $cityName }} Icons are currently being prepared for publication.
+              </p>
+              <a href="{{ url('/' . $cityId . '/nominate') }}" class="btn-pill">
+                Nominate a {{ $cityName }} Icon &rarr;
+              </a>
+            </div>
+          @endif
         </div>
       </section>
 

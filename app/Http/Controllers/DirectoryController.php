@@ -154,16 +154,23 @@ class DirectoryController extends Controller
             ->when($city, fn($q) => $q->where('city_id', $city->id))
             ->when($hasExplicitFilter, fn ($q) => $q->where('year', $selectedYear)->where('month', $selectedMonth))
             ->when(!$hasExplicitFilter && $availableArchives->isNotEmpty(), function ($q) use ($selectedYear, $selectedMonth): void {
-                $q->where(function ($sub) use ($selectedYear, $selectedMonth): void {
-                    $sub->where(function ($d) use ($selectedYear, $selectedMonth): void {
-                        $d->where('year', $selectedYear)->where('month', $selectedMonth);
-                    })->orWhereNull('year');
-                });
+                $q->where('year', $selectedYear)->where('month', $selectedMonth);
             })
             ->orderBy('name', 'asc')
             ->get();
 
-        if ($entries->isEmpty() && !$hasExplicitFilter) {
+        $undatedEntries = collect();
+        if (!$hasExplicitFilter && $availableArchives->isNotEmpty()) {
+            $undatedEntries = Person::with(['category', 'city'])
+                ->published()
+                ->when($city, fn($q) => $q->where('city_id', $city->id))
+                ->whereNull('year')
+                ->orderBy('name', 'asc')
+                ->take(24)
+                ->get();
+        }
+
+        if ($entries->isEmpty() && $undatedEntries->isEmpty() && !$hasExplicitFilter) {
             $entries = Person::with(['category', 'city'])
                 ->published()
                 ->when($city, fn($q) => $q->where('city_id', $city->id))
@@ -175,6 +182,7 @@ class DirectoryController extends Controller
         return view('pages.the-list', compact(
             'city',
             'entries',
+            'undatedEntries',
             'selectedYear',
             'selectedMonth',
             'availableArchives'
@@ -186,7 +194,7 @@ class DirectoryController extends Controller
      */
     public function showPerson($slug)
     {
-        $person = Person::with(['category', 'city', 'tags'])
+        $person = Person::with(['category', 'categories', 'city', 'tags'])
             ->published()
             ->where(function ($q) use ($slug) {
                 $q->where('slug', $slug);

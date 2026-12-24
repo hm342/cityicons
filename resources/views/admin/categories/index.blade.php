@@ -15,6 +15,20 @@
         <div class="form-text">Add category names cleanly and check the categories you want in your Landing Main Menu.</div>
       </div>
 
+      <form action="{{ route('admin.categories.index') }}" method="GET" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Search categories..." style="width:200px;">
+        <select name="type" class="form-control" style="width:140px;" onchange="this.form.submit()">
+          <option value="">All Types</option>
+          <option value="person" {{ request('type') === 'person' ? 'selected' : '' }}>Icon Directory</option>
+          <option value="article" {{ request('type') === 'article' ? 'selected' : '' }}>Articles / Sections</option>
+          <option value="both" {{ request('type') === 'both' ? 'selected' : '' }}>Both</option>
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+        @if(request()->filled('search') || request()->filled('type'))
+          <a href="{{ route('admin.categories.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+        @endif
+      </form>
+
       @if($canManageCats)
         <button type="button" class="btn btn-primary btn-sm" onclick="openCategoryModal(null)">
           <i class="fa-solid fa-plus"></i> Add Category
@@ -28,7 +42,7 @@
           <tr>
             <th>Category Name</th>
             <th>Main Menu</th>
-            <th>Icons</th>
+            <th>Icons / Usage</th>
             <th style="text-align:right;">Actions</th>
           </tr>
         </thead>
@@ -71,7 +85,7 @@
               </td>
               <td>
                 <span style="font-size:12px; color:var(--text-muted); white-space:nowrap;">
-                  {{ $cat->people_count }} Icons
+                  {{ $cat->people_count }} {{ \Illuminate\Support\Str::plural('Icon', $cat->people_count) }}@if(($cat->articles_count ?? 0) > 0) · {{ $cat->articles_count }} {{ \Illuminate\Support\Str::plural('Story', $cat->articles_count) }}@endif
                 </span>
               </td>
               <td style="text-align:right; white-space:nowrap;">
@@ -83,6 +97,7 @@
                     $catEditPayload = [
                       'url' => route('admin.categories.update', $cat->id),
                       'name' => $cat->name,
+                      'type' => $cat->type ?? 'person',
                       'city_id' => $cat->city_id ? (string) $cat->city_id : '',
                       'show_in_menu' => (bool) $cat->show_in_menu,
                     ];
@@ -130,7 +145,7 @@
         <form id="category-modal-form" action="{{ route('admin.categories.store') }}" method="POST">
           @csrf
           <input type="hidden" name="_method" id="cat-modal-method" value="POST">
-          <input type="hidden" name="type" value="person">
+          <input type="hidden" name="type" id="cat-modal-type" value="person">
           <input type="hidden" name="is_active" value="1">
           <input type="hidden" name="city_id" id="cat-modal-city" value="{{ $activeCityId ? (string) $activeCityId : '' }}">
 
@@ -168,6 +183,7 @@
         const submitEl = document.getElementById('cat-modal-submit');
         const mChk = document.getElementById('cat-modal-menu');
         const cityEl = document.getElementById('cat-modal-city');
+        const typeEl = document.getElementById('cat-modal-type');
 
         if (!data) {
           titleEl.textContent = 'Add Category';
@@ -175,6 +191,7 @@
           form.action = @json(route('admin.categories.store'));
           methodEl.value = 'POST';
           document.getElementById('cat-modal-name').value = '';
+          if (typeEl) typeEl.value = 'person';
           if (cityEl) cityEl.value = @json($activeCityId ? (string) $activeCityId : '');
           if (mChk) mChk.checked = false;
         } else {
@@ -183,6 +200,7 @@
           form.action = data.url;
           methodEl.value = 'PUT';
           document.getElementById('cat-modal-name').value = data.name || '';
+          if (typeEl) typeEl.value = data.type || 'person';
           if (cityEl) cityEl.value = data.city_id ?? '';
           if (mChk) mChk.checked = !!data.show_in_menu;
         }

@@ -255,7 +255,7 @@ class ArticleController extends Controller
         ]);
 
         $validated['type'] = $validated['type'] ?? $article->type ?? 'article';
-        $categoryIds = $request->has('category_ids')
+        $categoryIds = ($request->has('category_ids') || $request->boolean('category_ids_present'))
             ? array_values(array_unique(array_filter(array_map('intval', $request->input('category_ids', [])))))
             : ($request->has('category_id')
                 ? (!empty($validated['category_id']) ? [(int) $validated['category_id']] : [])

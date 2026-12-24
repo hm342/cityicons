@@ -81,6 +81,10 @@
               statusEl.textContent = 'PDF selected (' + file.name + '). Ready to upload and convert on save.';
               return;
             }
+            if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
 
             try {
               const buffer = await file.arrayBuffer();

@@ -97,7 +97,7 @@
   </div>
 
   <script>
-    function syncUserCityAccessBox() {
+    window.syncUserCityAccessBox = function () {
       const roleSel = document.getElementById('role_id');
       const opt = roleSel ? roleSel.options[roleSel.selectedIndex] : null;
       const isSuper = opt && opt.dataset.super === '1';
@@ -105,7 +105,9 @@
       const note = document.getElementById('user-super-city-note');
       if (card) card.style.display = isSuper ? 'none' : 'block';
       if (note) note.style.display = isSuper ? 'block' : 'none';
-    }
-    document.addEventListener('DOMContentLoaded', syncUserCityAccessBox);
+    };
+    window.syncUserCityAccessBox();
+    document.addEventListener('DOMContentLoaded', window.syncUserCityAccessBox);
+    document.addEventListener('admin:page-loaded', window.syncUserCityAccessBox);
   </script>
 @endsection

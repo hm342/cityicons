@@ -64,6 +64,9 @@
     <div class="card">
       <h2 class="card-title" style="margin-bottom:14px;">Categories &amp; Placement</h2>
 
+      <input type="hidden" name="category_ids_present" value="1">
+      <input type="hidden" name="tags_present" value="1">
+
       <div class="form-group">
         <label class="form-label">Categories (Select one or more)</label>
         @if($allCategories->isEmpty())
@@ -99,7 +102,7 @@
         nationalLabel="All Cities (National)"
       />
 
-      <div class="form-group" style="margin-bottom:0;">
+      <div class="form-group" style="{{ (isset($tags) && $tags->isNotEmpty()) ? '' : 'margin-bottom:0;' }}">
         <label class="form-label" for="type">Section Format</label>
         <select id="type" name="type" class="form-control">
           <option value="article" {{ $currentType === 'article' ? 'selected' : '' }}>Article</option>
@@ -108,6 +111,24 @@
           <option value="the-list" {{ $currentType === 'the-list' ? 'selected' : '' }}>The List</option>
         </select>
       </div>
+
+      @if(isset($tags) && $tags->isNotEmpty())
+        @php
+          $selectedArticleTagIds = array_map('intval', old('tags', $isEdit ? $article->tags->pluck('id')->all() : []));
+        @endphp
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Tags</label>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            @foreach($tags as $tag)
+              @php $atChecked = in_array((int) $tag->id, $selectedArticleTagIds, true); @endphp
+              <label style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border:1px solid {{ $atChecked ? 'var(--primary)' : 'var(--border-color)' }}; background:{{ $atChecked ? '#fff5f5' : '#ffffff' }}; border-radius:999px; cursor:pointer; font-size:11px; font-weight:600;">
+                <input type="checkbox" name="tags[]" value="{{ $tag->id }}" {{ $atChecked ? 'checked' : '' }} style="accent-color:var(--primary);">
+                <span>{{ $tag->name }}</span>
+              </label>
+            @endforeach
+          </div>
+        </div>
+      @endif
     </div>
 
     <!-- 3. Publish -->

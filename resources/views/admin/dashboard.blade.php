@@ -245,7 +245,7 @@
       <div class="card-header">
         <div>
           <h2 class="card-title"><i class="fa-solid fa-city" style="color:var(--primary); margin-right:8px;"></i> Select a City Edition to Edit Content</h2>
-          <div class="form-text">Articles, Icons, and Magazines live inside each City Edition. Click <strong>Open Workspace</strong> on any city to view and manage only that city's data.</div>
+          <div class="form-text">Icons, Categories, and Magazines live inside each City Edition. Click <strong>Open Workspace</strong> on any city to view and manage only that city's data.</div>
         </div>
         @if($user->hasPermission('cities.manage'))
           <a href="{{ route('admin.cities.create') }}" class="btn btn-primary btn-sm">

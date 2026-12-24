@@ -38,7 +38,7 @@ class MagazineEditionController extends Controller
 
     public function store(Request $request)
     {
-        $cityId = $this->resolveSubmittedCityId($request->input('city_id'));
+        $cityId = $this->resolveSubmittedCityId($request->input('city_id'), $request->has('city_id'));
         if (!$cityId) {
             $cityId = City::where('is_active', true)->orderByDesc('is_flagship')->orderBy('sort_order')->value('id')
                 ?? City::query()->value('id');
@@ -115,7 +115,7 @@ class MagazineEditionController extends Controller
         $edition = MagazineEdition::findOrFail($id);
         $this->authorizeCityAccess($edition->city_id ? (int) $edition->city_id : null);
 
-        $cityId = $this->resolveSubmittedCityId($request->input('city_id') ?: $edition->city_id);
+        $cityId = $this->resolveSubmittedCityId($request->input('city_id') ?: $edition->city_id, $request->has('city_id'));
 
         $validated = $request->validate([
             'city_id' => ['nullable', 'exists:cities,id'],

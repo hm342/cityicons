@@ -166,7 +166,7 @@
 
 @push('scripts')
 <script>
-  function toggleCustomPageDataFields(type) {
+  window.toggleCustomPageDataFields = function (type) {
     const personWrap = document.getElementById('cp-person-wrap');
     const filtersWrap = document.getElementById('cp-filters-wrap');
     const limitWrap = document.getElementById('cp-limit-wrap');
@@ -177,8 +177,14 @@
     if (limitWrap) limitWrap.style.display = isCustomOnly ? 'none' : 'block';
     if (citiesWrap) citiesWrap.style.display = isCustomOnly ? 'none' : 'block';
     if (personWrap) personWrap.style.display = type === 'people_directory' ? 'block' : 'none';
-  }
-  toggleCustomPageDataFields(document.getElementById('content_type')?.value || 'articles_category');
-  if (typeof initAdminQuill === 'function') initAdminQuill();
+  };
+  (function () {
+    const sel = document.getElementById('content_type');
+    window.toggleCustomPageDataFields(sel?.value || 'articles_category');
+  })();
+  document.addEventListener('admin:page-loaded', () => {
+    const sel = document.getElementById('content_type');
+    if (sel) window.toggleCustomPageDataFields(sel.value || 'articles_category');
+  });
 </script>
 @endpush

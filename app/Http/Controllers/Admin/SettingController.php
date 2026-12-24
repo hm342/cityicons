@@ -254,6 +254,13 @@ class SettingController extends Controller
             'home_cities_submitted' => $request->has('home_cities_submitted'),
         ]);
 
-        return back()->with('success', 'Site settings, landing sections, and homepage city controls updated.');
+        $allowedTabs = ['pages-copy', 'brand', 'nav-theme', 'homepage', 'footer', 'alerts'];
+        $activeTab = in_array($request->input('active_tab'), $allowedTabs, true)
+            ? $request->input('active_tab')
+            : null;
+
+        return redirect()
+            ->route('admin.settings.index', $activeTab ? ['tab' => $activeTab] : [])
+            ->with('success', 'Site settings, landing sections, and homepage city controls updated.');
     }
 }

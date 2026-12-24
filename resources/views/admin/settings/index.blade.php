@@ -9,6 +9,7 @@
       @csrf
       <input type="hidden" name="home_cities_submitted" value="1">
       <input type="hidden" name="header_footer_controls_submitted" value="1">
+      <input type="hidden" name="active_tab" value="{{ request('tab', 'pages-copy') }}">
 
       <div class="admin-tabs">
         <button type="button" class="admin-tab-btn is-active" data-tab-target="pages-copy">About, Contact &amp; Advertise</button>
@@ -40,7 +41,7 @@
           <div class="admin-grid-2">
             <div class="form-group">
               <label class="form-label" for="header_subscribe_label">Header Subscribe Button Text *</label>
-              <input type="text" id="header_subscribe_label" name="header_subscribe_label" value="{{ old('header_subscribe_label', $settings['header_subscribe_label'] ?? 'Subscribe') }}" required class="form-control">
+              <input type="text" id="header_subscribe_label" name="header_subscribe_label" value="{{ old('header_subscribe_label', $settings['header_subscribe_label'] ?? 'Subscribe') }}" class="form-control">
             </div>
             <div class="form-group" style="display:flex; flex-direction:column; gap:10px; padding-top:20px;">
               <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
@@ -264,11 +265,11 @@
           <div class="admin-grid-2">
             <div class="form-group">
               <label class="form-label" for="footer_subscribe_label">Footer Subscribe Button Label *</label>
-              <input type="text" id="footer_subscribe_label" name="footer_subscribe_label" value="{{ old('footer_subscribe_label', $settings['footer_subscribe_label'] ?? 'Subscribe') }}" required class="form-control">
+              <input type="text" id="footer_subscribe_label" name="footer_subscribe_label" value="{{ old('footer_subscribe_label', $settings['footer_subscribe_label'] ?? 'Subscribe') }}" class="form-control">
             </div>
             <div class="form-group">
               <label class="form-label" for="footer_advertise_label">Footer Advertise Button Label *</label>
-              <input type="text" id="footer_advertise_label" name="footer_advertise_label" value="{{ old('footer_advertise_label', $settings['footer_advertise_label'] ?? 'Advertise with Us') }}" required class="form-control">
+              <input type="text" id="footer_advertise_label" name="footer_advertise_label" value="{{ old('footer_advertise_label', $settings['footer_advertise_label'] ?? 'Advertise with Us') }}" class="form-control">
             </div>
           </div>
 

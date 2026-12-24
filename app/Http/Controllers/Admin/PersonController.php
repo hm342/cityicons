@@ -99,6 +99,8 @@ class PersonController extends Controller
             'portrait_image_file' => ['nullable', 'image', 'max:5120'],
             'gallery_images_files' => ['nullable', 'array'],
             'gallery_images_files.*' => ['image', 'max:5120'],
+            'remove_gallery_images' => ['nullable', 'array'],
+            'remove_gallery_images.*' => ['string', 'max:500'],
             'is_featured' => ['boolean'],
             'status' => ['required', 'in:draft,published'],
             'sort_order' => ['nullable', 'integer'],
@@ -217,6 +219,8 @@ class PersonController extends Controller
             'portrait_image_file' => ['nullable', 'image', 'max:5120'],
             'gallery_images_files' => ['nullable', 'array'],
             'gallery_images_files.*' => ['image', 'max:5120'],
+            'remove_gallery_images' => ['nullable', 'array'],
+            'remove_gallery_images.*' => ['string', 'max:500'],
             'is_featured' => ['boolean'],
             'status' => ['required', 'in:draft,published'],
             'sort_order' => ['nullable', 'integer'],
@@ -229,7 +233,7 @@ class PersonController extends Controller
         ]);
 
         $validated['type'] = $validated['type'] ?? $person->type ?? 'icon';
-        $categoryIds = $request->has('category_ids')
+        $categoryIds = ($request->has('category_ids') || $request->boolean('category_ids_present'))
             ? array_values(array_unique(array_filter(array_map('intval', $request->input('category_ids', [])))))
             : ($request->has('category_id')
                 ? (!empty($validated['category_id']) ? [(int) $validated['category_id']] : [])
@@ -270,15 +274,23 @@ class PersonController extends Controller
             $validated['portrait_image'] = null;
             $validated['cover_image'] = null;
         }
+        $gallery = is_array($person->gallery_images) ? $person->gallery_images : [];
+        if ($request->filled('remove_gallery_images')) {
+            $removeList = (array) $request->input('remove_gallery_images', []);
+            $toDelete = array_values(array_intersect($gallery, $removeList));
+            \App\Support\UploadedFileCleaner::deleteStoredPath(...$toDelete);
+            $gallery = array_values(array_filter($gallery, fn ($img) => !in_array($img, $removeList, true)));
+        }
         if ($request->hasFile('gallery_images_files')) {
-            $gallery = is_array($person->gallery_images) ? $person->gallery_images : [];
             foreach ($request->file('gallery_images_files') as $gFile) {
                 $gallery[] = '/storage/' . $gFile->store('people/gallery', 'public');
             }
+        }
+        if ($request->hasFile('gallery_images_files') || $request->filled('remove_gallery_images')) {
             $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
+        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['remove_gallery_images'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
         if ($request->boolean('factsheet_submitted') || $request->has('factsheet_labels')) {
             $validated['factsheet'] = $this->extractFactsheet($request);
         }

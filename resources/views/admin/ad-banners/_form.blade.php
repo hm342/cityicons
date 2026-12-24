@@ -55,9 +55,16 @@
         </div>
       </div>
 
-      <div class="form-group" style="margin-bottom:0;">
-        <label class="form-label" for="cta_label">Button Label (Optional)</label>
-        <input type="text" id="cta_label" name="cta_label" value="{{ old('cta_label', $isEdit ? $banner->cta_label : 'Explore') }}" class="form-control" placeholder="Explore or Read Story">
+      <div class="admin-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="cta_label">Button Label (Optional)</label>
+          <input type="text" id="cta_label" name="cta_label" value="{{ old('cta_label', $isEdit ? $banner->cta_label : 'Explore') }}" class="form-control" placeholder="Explore or Read Story">
+        </div>
+        <div class="form-group" id="ad-target-url-wrap" style="display:{{ $currentAdType === 'article' ? 'none' : 'block' }};">
+          <label class="form-label" for="target_url">Destination URL (Optional)</label>
+          <input type="text" id="target_url" name="target_url" value="{{ old('target_url', $isEdit ? $banner->target_url : '') }}" class="form-control" placeholder="/advertise or https://example.com">
+          <div class="form-text" style="margin-bottom:0;">Defaults to /advertise when blank.</div>
+        </div>
       </div>
     </div>
 
@@ -92,7 +99,15 @@
     <div class="card">
       <h2 class="card-title" style="margin-bottom:16px;">Visibility</h2>
 
-      <input type="hidden" name="placement" value="{{ old('placement', $isEdit ? ($banner->placement ?? 'all') : 'all') }}">
+      @php $currentPlacement = old('placement', $isEdit ? ($banner->placement ?? 'all') : 'all'); @endphp
+      <div class="form-group">
+        <label class="form-label" for="placement">Placement Scope *</label>
+        <select id="placement" name="placement" class="form-control">
+          @foreach(\App\Models\AdBanner::PLACEMENTS as $pKey => $pLabel)
+            <option value="{{ $pKey }}" {{ $currentPlacement === $pKey ? 'selected' : '' }}>{{ $pLabel }}</option>
+          @endforeach
+        </select>
+      </div>
 
       <x-admin.city-field
         :cities="$cities"
@@ -100,10 +115,15 @@
         nationalLabel="All Cities (Landing Page)"
       />
 
-      <div class="form-group" style="border-top:1px solid var(--border-color); padding-top:14px;">
+      <div class="form-group" style="border-top:1px solid var(--border-color); padding-top:14px; display:flex; flex-direction:column; gap:10px;">
         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
           <input type="checkbox" name="is_active" value="1" {{ old('is_active', $isEdit ? $banner->is_active : true) ? 'checked' : '' }} style="accent-color:var(--primary);">
           <span>Active in Rotation</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
+          <input type="hidden" name="open_in_new_tab" value="0">
+          <input type="checkbox" name="open_in_new_tab" value="1" {{ old('open_in_new_tab', $isEdit ? $banner->open_in_new_tab : false) ? 'checked' : '' }} style="accent-color:var(--primary);">
+          <span>Open link in new tab</span>
         </label>
       </div>
 
@@ -120,6 +140,7 @@
 <script>
   function switchAdType(type) {
     const articleWrap = document.getElementById('ad-paid-article-wrap');
+    const urlWrap = document.getElementById('ad-target-url-wrap');
     const reqStar = document.getElementById('brand-req-star');
     const ctaInput = document.getElementById('cta_label');
 
@@ -130,6 +151,7 @@
     });
 
     if (articleWrap) articleWrap.style.display = type === 'article' ? 'block' : 'none';
+    if (urlWrap) urlWrap.style.display = type === 'article' ? 'none' : 'block';
     if (reqStar) reqStar.style.display = type === 'advertise' ? 'inline' : 'none';
     if (ctaInput && (!ctaInput.value || ctaInput.value === 'Explore' || ctaInput.value === 'Read Story')) {
       ctaInput.value = type === 'article' ? 'Read Story' : 'Explore';

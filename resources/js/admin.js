@@ -48,7 +48,8 @@ window.initAdminQuill = function () {
     if (form && targetInput && !form.dataset.quillBound) {
       form.dataset.quillBound = 'true';
       form.addEventListener('submit', () => {
-        targetInput.value = editorEl.innerHTML;
+        const html = editorEl.innerHTML.trim();
+        targetInput.value = html === '<p><br></p>' ? '' : editorEl.innerHTML;
       });
     }
     return;
@@ -80,7 +81,11 @@ window.initAdminQuill = function () {
     if (form && targetInput && !form.dataset.quillBound) {
       form.dataset.quillBound = 'true';
       form.addEventListener('submit', () => {
-        targetInput.value = quill.root.innerHTML;
+        const html = quill.root.innerHTML.trim();
+        const hasMedia = Boolean(quill.root.querySelector('img, iframe, video'));
+        targetInput.value = (!hasMedia && (html === '<p><br></p>' || quill.getText().trim() === ''))
+          ? ''
+          : quill.root.innerHTML;
       });
     }
   } catch (err) {
@@ -93,15 +98,23 @@ function initAdminTabs() {
   document.querySelectorAll('[data-admin-tabs]').forEach((container) => {
     const buttons = container.querySelectorAll('[data-tab-target]');
     const panels = container.querySelectorAll('[data-tab-panel]');
+    const activeTabInput = container.querySelector('input[name="active_tab"]')
+      || container.closest('form')?.querySelector('input[name="active_tab"]');
     const activateTab = (target) => {
       if (!target) return;
       const hasMatch = Array.from(buttons).some((b) => b.getAttribute('data-tab-target') === target);
       if (!hasMatch) return;
       buttons.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-tab-target') === target));
       panels.forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-tab-panel') === target));
+      if (activeTabInput) {
+        activeTabInput.value = target;
+      }
     };
+    const fallbackActive = Array.from(buttons).find((b) => b.classList.contains('is-active'))?.getAttribute('data-tab-target');
     if (urlTab) {
       activateTab(urlTab);
+    } else if (fallbackActive && activeTabInput) {
+      activeTabInput.value = fallbackActive;
     }
     buttons.forEach((btn) => {
       if (btn.dataset.bound) return;
@@ -389,8 +402,18 @@ async function loadAdminPage(url, pushState = true, options = {}) {
       return;
     }
 
+    const requestMethod = (options.method || 'GET').toUpperCase();
     if (!response.ok && response.status !== 422) {
-      window.location.href = url;
+      if (requestMethod === 'GET') {
+        window.location.href = url;
+        return;
+      }
+      if (response.status === 419) {
+        showToast('Session expired (419). Reloading page...', 'error');
+        setTimeout(() => window.location.reload(), 900);
+      } else {
+        showToast('Request failed (HTTP ' + response.status + '). Please review and try again.', 'error');
+      }
       return;
     }
 
@@ -443,8 +466,12 @@ async function loadAdminPage(url, pushState = true, options = {}) {
     initAdminPage();
   } catch (err) {
     if (err.name === 'AbortError') return;
-    console.error('PJAX navigation error, falling back to full page load:', err);
-    window.location.href = url;
+    console.error('PJAX navigation error:', err);
+    if ((options.method || 'GET').toUpperCase() === 'GET') {
+      window.location.href = url;
+    } else {
+      showToast('Network error submitting form. Please try again.', 'error');
+    }
   } finally {
     if (contentEl) contentEl.classList.remove('is-loading');
     finishProgress();
@@ -544,7 +571,16 @@ document.addEventListener('submit', async (e) => {
     if (editorEl) {
       const targetInput = form.querySelector('#body-input') || form.querySelector('#bio-input');
       if (targetInput) {
-        targetInput.value = editorEl.__quill ? editorEl.__quill.root.innerHTML : editorEl.innerHTML;
+        if (editorEl.__quill) {
+          const html = editorEl.__quill.root.innerHTML.trim();
+          const hasMedia = Boolean(editorEl.__quill.root.querySelector('img, iframe, video'));
+          targetInput.value = (!hasMedia && (html === '<p><br></p>' || editorEl.__quill.getText().trim() === ''))
+            ? ''
+            : editorEl.__quill.root.innerHTML;
+        } else {
+          const html = editorEl.innerHTML.trim();
+          targetInput.value = html === '<p><br></p>' ? '' : editorEl.innerHTML;
+        }
       }
     }
 
@@ -572,6 +608,27 @@ document.addEventListener('submit', async (e) => {
       });
     });
   }
+});
+
+document.addEventListener('invalid', (e) => {
+  const hiddenPanel = e.target?.closest?.('.admin-tab-panel:not(.is-active)');
+  if (!hiddenPanel) return;
+  const tabName = hiddenPanel.getAttribute('data-tab-panel');
+  const container = hiddenPanel.closest('[data-admin-tabs]');
+  const btn = tabName && container
+    ? container.querySelector(`[data-tab-target="${tabName}"]`)
+    : null;
+  if (btn) btn.click();
+}, true);
+
+window.addEventListener('pageshow', () => {
+  document.querySelectorAll('form[data-submitting]').forEach((form) => {
+    delete form.dataset.submitting;
+    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((btn) => {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    });
+  });
 });
 
 window.addEventListener('popstate', () => {

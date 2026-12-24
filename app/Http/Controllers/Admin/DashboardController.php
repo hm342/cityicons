@@ -31,8 +31,17 @@ class DashboardController extends Controller
                 'nominations.view' => 'admin.nominations.index',
                 'categories.view' => 'admin.categories.index',
                 'magazine.view' => 'admin.magazine-editions.index',
-                'brands.view' => 'admin.brands.index',
+                'brands.view' => 'admin.ad-banners.index',
                 'subscribers.view' => 'admin.subscribers.index',
+                'tags.view' => 'admin.tags.index',
+                'articles.view' => 'admin.articles.index',
+                'cities.manage' => 'admin.cities.index',
+                'city_sections.manage' => 'admin.city-sections.index',
+                'navigation.manage' => 'admin.navigation.index',
+                'settings.manage' => 'admin.settings.index',
+                'pages.manage' => 'admin.pages.index',
+                'roles.manage' => 'admin.roles.index',
+                'users.manage' => 'admin.users.index',
             ] as $perm => $routeName) {
                 if ($user->hasPermission($perm)) {
                     return redirect()->route($routeName);

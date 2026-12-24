@@ -52,8 +52,8 @@
       </a>
 
       @if($activeAdminCity || !$canAllCities)
-        {{-- ══ CITY EDITION MODE: Strictly City-Scoped Content & Desk ══ --}}
-        @if($currentUser && $currentUser->hasAnyPermission(['people.view', 'magazine.view', 'brands.view']))
+        {{-- ══ CITY EDITION MODE: City-Scoped Content & Desk ══ --}}
+        @if($currentUser && $currentUser->hasAnyPermission(['people.view', 'categories.view', 'magazine.view', 'brands.view']))
           <span class="nav-label">{{ $activeAdminCity ? $activeAdminCity->name . ' Content' : 'City Content' }}</span>
           @if($currentUser->hasPermission('people.view'))
             <a href="{{ route('admin.people.index') }}" class="nav-item {{ request()->routeIs('admin.people.*') ? 'active' : '' }}">
@@ -78,10 +78,18 @@
               <i class="fa-solid fa-rectangle-ad"></i>
               <span>Advertisements</span>
             </a>
+            <a href="{{ route('admin.brands.index') }}" class="nav-item {{ request()->routeIs('admin.brands.*') ? 'active' : '' }}">
+              <i class="fa-solid fa-award"></i>
+              <span>Featured Brands</span>
+            </a>
+            <a href="{{ route('admin.media-kits.index') }}" class="nav-item {{ request()->routeIs('admin.media-kits.*') ? 'active' : '' }}">
+              <i class="fa-solid fa-file-pdf"></i>
+              <span>Media Kits</span>
+            </a>
           @endif
         @endif
 
-        @if($currentUser && $currentUser->hasAnyPermission(['nominations.view', 'brands.view', 'settings.manage', 'subscribers.view', 'cities.manage']))
+        @if($currentUser && $currentUser->hasAnyPermission(['nominations.view', 'brands.view', 'settings.manage', 'subscribers.view', 'cities.manage', 'pages.manage']))
           <span class="nav-label">{{ $activeAdminCity ? $activeAdminCity->name . ' Desk' : 'City Desk' }}</span>
           @if($currentUser->hasPermission('nominations.view'))
             <a href="{{ route('admin.nominations.index') }}" class="nav-item {{ request()->routeIs('admin.nominations.*') ? 'active' : '' }}">
@@ -107,6 +115,12 @@
               <span>Subscribers</span>
             </a>
           @endif
+          @if($currentUser->hasPermission('pages.manage'))
+            <a href="{{ route('admin.pages.index') }}" class="nav-item {{ request()->routeIs('admin.pages.*') ? 'active' : '' }}">
+              <i class="fa-solid fa-file-lines"></i>
+              <span>Custom Pages</span>
+            </a>
+          @endif
           @if($canAllCities && $activeAdminCity && $currentUser->hasPermission('cities.manage'))
             <a href="{{ route('admin.cities.edit', $activeAdminCity->id) }}" class="nav-item {{ request()->routeIs('admin.cities.edit') ? 'active' : '' }}">
               <i class="fa-solid fa-sliders"></i>
@@ -123,7 +137,7 @@
           </a>
         @endif
       @else
-        {{-- ══ MAIN SITE MODE (National): Only Category Pages, Ads, Contact, Nominate, About & City Chooser ══ --}}
+        {{-- ══ MAIN SITE MODE (National) ══ --}}
         <span class="nav-label">Main Portal</span>
         @if($currentUser && $currentUser->hasPermission('navigation.manage'))
           <a href="{{ route('admin.navigation.index') }}" class="nav-item {{ request()->routeIs('admin.navigation.*') ? 'active' : '' }}">
@@ -142,6 +156,10 @@
             <i class="fa-solid fa-rectangle-ad"></i>
             <span>Advertisements</span>
           </a>
+          <a href="{{ route('admin.brands.index') }}" class="nav-item {{ request()->routeIs('admin.brands.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-award"></i>
+            <span>Featured Brands</span>
+          </a>
           <a href="{{ route('admin.media-kits.index') }}" class="nav-item {{ request()->routeIs('admin.media-kits.*') ? 'active' : '' }}">
             <i class="fa-solid fa-file-pdf"></i>
             <span>Media Kits</span>
@@ -155,6 +173,10 @@
               <span class="nav-badge danger">{{ $pendingNominationsCount }}</span>
             @endif
           </a>
+          <a href="{{ route('admin.nomination-fields.index') }}" class="nav-item {{ request()->routeIs('admin.nomination-fields.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Nomination Form Fields</span>
+          </a>
         @endif
         @if($currentUser && $currentUser->hasAnyPermission(['nominations.view', 'brands.view', 'settings.manage']))
           <a href="{{ route('admin.inquiries.index') }}" class="nav-item {{ request()->routeIs('admin.inquiries.*') ? 'active' : '' }}">
@@ -166,7 +188,19 @@
           </a>
         @endif
         @if($currentUser && $currentUser->hasPermission('settings.manage'))
-          <a href="{{ route('admin.settings.index', ['tab' => 'pages-copy']) }}" class="nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+          <a href="{{ route('admin.homepage.index') }}" class="nav-item {{ request()->routeIs('admin.homepage.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-table-columns"></i>
+            <span>Homepage Builder</span>
+          </a>
+        @endif
+        @if($currentUser && $currentUser->hasPermission('pages.manage'))
+          <a href="{{ route('admin.pages.index') }}" class="nav-item {{ request()->routeIs('admin.pages.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-file-lines"></i>
+            <span>Custom Pages</span>
+          </a>
+        @endif
+        @if($currentUser && $currentUser->hasPermission('settings.manage'))
+          <a href="{{ route('admin.settings.index') }}" class="nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
             <i class="fa-solid fa-sliders"></i>
             <span>About &amp; Site Settings</span>
           </a>
@@ -328,6 +362,7 @@
       @endif
 
       @yield('content')
+      @stack('scripts')
     </main>
   </div>
 
@@ -351,6 +386,5 @@
 
   <!-- Quill WYSIWYG -->
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
-  @stack('scripts')
 </body>
 </html>

@@ -157,7 +157,7 @@
   <script>
     function syncSectionFormVisibility(root) {
       if (!root) return;
-      const type = root.querySelector('[data-sec-input="section_type"]')?.value || 'articles_grid';
+      const type = root.querySelector('[data-sec-input="section_type"]')?.value || 'people_directory';
       const show = (group, visible) => {
         const el = root.querySelector('[data-sec-group="' + group + '"]');
         if (el) el.style.display = visible ? '' : 'none';
@@ -217,7 +217,7 @@
         }
       };
 
-      setVal('section_type', sec.section_type || 'articles_grid');
+      setVal('section_type', sec.section_type || 'people_directory');
       setVal('layout', sec.layout || '4col');
       setVal('title', sec.title || '');
       setVal('subtitle', sec.subtitle || '');

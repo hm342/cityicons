@@ -36,6 +36,28 @@
         </div>
       </div>
 
+      <div class="admin-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="organization">Organization / Studio</label>
+          <input type="text" id="organization" name="organization" value="{{ old('organization', $isEdit ? $person->organization : '') }}" class="form-control" placeholder="e.g. Nilambagh Studio">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="website">Official Website URL</label>
+          <input type="text" id="website" name="website" value="{{ old('website', $isEdit ? $person->website : '') }}" class="form-control" placeholder="https://example.com">
+        </div>
+      </div>
+
+      <div class="admin-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="social_instagram">Instagram Profile or Handle</label>
+          <input type="text" id="social_instagram" name="social_instagram" value="{{ old('social_instagram', $isEdit ? $person->social_instagram : '') }}" class="form-control" placeholder="@username or https://instagram.com/...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="social_linkedin">LinkedIn URL</label>
+          <input type="text" id="social_linkedin" name="social_linkedin" value="{{ old('social_linkedin', $isEdit ? $person->social_linkedin : '') }}" class="form-control" placeholder="https://linkedin.com/in/...">
+        </div>
+      </div>
+
       <div class="form-group">
         <label class="form-label" for="tagline">Short Intro</label>
         <input type="text" id="tagline" name="tagline" value="{{ old('tagline', $isEdit ? $person->tagline : '') }}" class="form-control" placeholder="One-line highlight shown on directory cards">
@@ -176,6 +198,9 @@
     <div class="card">
       <h2 class="card-title" style="margin-bottom:14px;">Categories &amp; Directory</h2>
 
+      <input type="hidden" name="category_ids_present" value="1">
+      <input type="hidden" name="tags_present" value="1">
+
       <div class="form-group">
         <label class="form-label">Icon Categories (Select one or more)</label>
         @if($allCategories->isEmpty())
@@ -209,7 +234,59 @@
         nationalLabel="All Cities (National)"
       />
 
-      <input type="hidden" name="type" value="icon">
+      <div class="admin-grid-3" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="year">List Year</label>
+          <input type="number" id="year" name="year" min="2020" max="2050" value="{{ old('year', $isEdit ? $person->year : '') }}" class="form-control" placeholder="{{ date('Y') }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="month">List Month</label>
+          <input type="number" id="month" name="month" min="1" max="12" value="{{ old('month', $isEdit ? $person->month : '') }}" class="form-control" placeholder="1-12">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="edition_number">Edition #</label>
+          <input type="number" id="edition_number" name="edition_number" min="1" value="{{ old('edition_number', $isEdit ? $person->edition_number : '') }}" class="form-control" placeholder="1">
+        </div>
+      </div>
+
+      @if(isset($tags) && $tags->isNotEmpty())
+        @php
+          $selectedTagIds = array_map('intval', old('tags', $isEdit ? $person->tags->pluck('id')->all() : []));
+        @endphp
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Editorial Tags</label>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            @foreach($tags as $tag)
+              @php $tChecked = in_array((int) $tag->id, $selectedTagIds, true); @endphp
+              <label style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border:1px solid {{ $tChecked ? 'var(--primary)' : 'var(--border-color)' }}; background:{{ $tChecked ? '#fff5f5' : '#ffffff' }}; border-radius:999px; cursor:pointer; font-size:11px; font-weight:600;">
+                <input type="checkbox" name="tags[]" value="{{ $tag->id }}" {{ $tChecked ? 'checked' : '' }} style="accent-color:var(--primary);">
+                <span>{{ $tag->name }}</span>
+              </label>
+            @endforeach
+          </div>
+        </div>
+      @endif
+
+      <input type="hidden" name="type" value="{{ old('type', $isEdit ? ($person->type ?: 'icon') : 'icon') }}">
+    </div>
+
+    <!-- Gallery Images -->
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:8px;">Gallery Images (Optional)</h2>
+      <div class="form-text" style="margin-bottom:12px;">Additional showcase portraits or studio frames on the Icon's profile page.</div>
+      @if($isEdit && !empty($person->gallery_images) && is_array($person->gallery_images))
+        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:12px;">
+          @foreach($person->gallery_images as $gImg)
+            <label style="display:flex; flex-direction:column; gap:6px; border:1px solid var(--border-color); border-radius:6px; padding:6px; background:#fafbfd; cursor:pointer;">
+              <img src="{{ $gImg }}" alt="Gallery frame" style="width:100%; height:64px; object-fit:cover; border-radius:4px;">
+              <span style="display:flex; align-items:center; gap:5px; font-size:11px; color:#b91c1c; font-weight:600;">
+                <input type="checkbox" name="remove_gallery_images[]" value="{{ $gImg }}" style="accent-color:#b91c1c;"> Remove
+              </span>
+            </label>
+          @endforeach
+        </div>
+      @endif
+      <input type="file" name="gallery_images_files[]" accept="image/png,image/jpeg,image/webp" multiple class="form-control" style="padding:8px;">
     </div>
 
     <!-- 3. Publish -->

@@ -228,7 +228,7 @@
 
 @push('scripts')
 <script>
-  function setRoleAllCities(isAll) {
+  window.setRoleAllCities = function (isAll) {
     const citiesBox = document.getElementById('role-cities-selector');
     const lockBadge = document.getElementById('national-perms-lock-badge');
     const natBox = document.getElementById('national-perms-box');
@@ -239,18 +239,18 @@
       cb.disabled = !isAll;
       if (!isAll) cb.checked = false;
     });
-  }
+  };
 
-  function toggleMatrixRow(rowKey) {
+  window.toggleMatrixRow = function (rowKey) {
     const boxes = document.querySelectorAll('.role-perm-cb[data-row="' + rowKey + '"]:not(:disabled)');
     const allChecked = Array.from(boxes).every((b) => b.checked);
     boxes.forEach((b) => { b.checked = !allChecked; });
-  }
+  };
 
-  function toggleAllRolePerms(checked) {
+  window.toggleAllRolePerms = function (checked) {
     document.querySelectorAll('.role-perm-cb:not(:disabled)').forEach((cb) => {
       cb.checked = checked;
     });
-  }
+  };
 </script>
 @endpush

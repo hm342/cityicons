@@ -126,7 +126,7 @@
             <textarea id="admin_notes" name="admin_notes" rows="4" class="form-control">{{ old('admin_notes', $nomination->admin_notes) }}</textarea>
           </div>
 
-          <x-admin.image-upload name="nominee_image_file" label="Supporting Photo / Portrait" :existing="$nomination->nominee_image_path" helper="Upload to replace existing photo" />
+          <x-admin.image-upload name="nominee_image_file" label="Supporting Photo / Portrait" :currentImage="$nomination->nominee_image_path ? route('admin.nominations.document', $nomination->id) : null" helper="Upload to replace existing photo" />
 
           <div style="margin-top:20px; display:flex; gap:10px;">
             <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center; padding:12px;">

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\ScopesToAllowedCities;
 use App\Http\Controllers\Controller;
+use App\Models\Article;
 use App\Models\Category;
+use App\Models\Person;
 use App\Support\SlugGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +21,7 @@ class CategoryController extends Controller
         $activeCityId = $this->effectiveAdminCityId();
         $allowed = $this->allowedCityIds();
 
-        $query = Category::withCount(['articles', 'people'])->with('city')->orderBy('sort_order')->orderBy('name');
+        $query = Category::with('city')->orderBy('sort_order')->orderBy('name');
 
         if ($allowed !== null) {
             if ($activeCityId && in_array($activeCityId, $allowed, true)) {
@@ -29,6 +31,13 @@ class CategoryController extends Controller
             }
         } elseif ($activeCityId) {
             $query->where('city_id', $activeCityId);
+        } else {
+            $query->whereNull('city_id');
+        }
+
+        if ($request->filled('search')) {
+            $s = addcslashes(trim((string) $request->input('search')), '\\%_');
+            $query->where('name', 'like', "%{$s}%");
         }
 
         if ($request->filled('type') && in_array($request->type, ['article', 'person'], true)) {
@@ -36,6 +45,21 @@ class CategoryController extends Controller
         }
 
         $categories = $query->get();
+
+        // Compute pivot-inclusive icon/article counts accurately
+        $catIds = $categories->pluck('id')->all();
+        $peopleCounts = [];
+        $articleCounts = [];
+        if (!empty($catIds)) {
+            foreach ($categories as $c) {
+                $peopleCounts[$c->id] = Person::inCategories([$c->id])->count();
+                $articleCounts[$c->id] = Article::inCategories([$c->id])->count();
+            }
+        }
+        foreach ($categories as $c) {
+            $c->people_count = $peopleCounts[$c->id] ?? 0;
+            $c->articles_count = $articleCounts[$c->id] ?? 0;
+        }
         $cities = $this->accessibleCities();
 
         return view('admin.categories.index', compact('categories', 'activeCityId', 'cities'));

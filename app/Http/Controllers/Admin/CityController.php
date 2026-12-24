@@ -64,6 +64,17 @@ class CityController extends Controller
             ? Str::slug($validated['slug'])
             : Str::slug($validated['name']);
 
+        $reservedSlugs = [
+            'admin', 'icons', 'rising', 'stories', 'the-list', 'magazine',
+            'featured-brands', 'nominate', 'advertise', 'advertise-with-us',
+            'about', 'contact', 'search', 'newsletter', 'subscribe', 'unsubscribe',
+            'policies', 'category', 'person', 'icon', 'article', 'storage',
+            'p', 'page', 'media-kit', 'ad', 'sitemap', 'robots', 'up',
+        ];
+        if (in_array($slug, $reservedSlugs, true)) {
+            return back()->withErrors(['slug' => "The slug \"{$slug}\" is reserved for platform navigation. Please choose another slug."])->withInput();
+        }
+
         // Guarantee unique slug if auto-generated
         if (City::where('slug', $slug)->exists()) {
             return back()->withErrors(['slug' => "A city edition with slug \"{$slug}\" already exists."])->withInput();
@@ -136,6 +147,16 @@ class CityController extends Controller
 
         if (!empty($validated['slug'])) {
             $validated['slug'] = Str::slug($validated['slug']);
+            $reservedSlugs = [
+                'admin', 'icons', 'rising', 'stories', 'the-list', 'magazine',
+                'featured-brands', 'nominate', 'advertise', 'advertise-with-us',
+                'about', 'contact', 'search', 'newsletter', 'subscribe', 'unsubscribe',
+                'policies', 'category', 'person', 'icon', 'article', 'storage',
+                'p', 'page', 'media-kit', 'ad', 'sitemap', 'robots', 'up',
+            ];
+            if (in_array($validated['slug'], $reservedSlugs, true)) {
+                return back()->withErrors(['slug' => "The slug \"{$validated['slug']}\" is reserved for platform navigation. Please choose another slug."])->withInput();
+            }
         }
 
         $validated['is_active'] = $request->boolean('is_active');
@@ -180,13 +201,17 @@ class CityController extends Controller
         $city = City::findOrFail($id);
 
         DB::transaction(function () use ($city): void {
-            // Keep each city completely isolated: trash city-owned articles & people so deleted city content does not bleed into National feeds
+            // Keep each city completely isolated: clean city-owned resources so nullOnDelete FKs never leak into National
             Article::where('city_id', $city->id)->delete();
             Person::where('city_id', $city->id)->delete();
             Brand::where('city_id', $city->id)->delete();
             MagazineEdition::where('city_id', $city->id)->delete();
             Category::where('city_id', $city->id)->delete();
             Tag::where('city_id', $city->id)->delete();
+            \App\Models\AdBanner::where('city_id', $city->id)->delete();
+            \App\Models\MediaKit::where('city_id', $city->id)->delete();
+            \App\Models\PageSection::where('city_id', $city->id)->delete();
+            \App\Models\CustomPage::where('city_id', $city->id)->delete();
 
             $city->roles()->detach();
             $city->users()->detach();
@@ -218,9 +243,29 @@ class CityController extends Controller
         $fallback = route('admin.dashboard');
         $previous = url()->previous();
         $prevHost = $previous ? parse_url($previous, PHP_URL_HOST) : null;
+        $prevPath = $previous ? (parse_url($previous, PHP_URL_PATH) ?: '') : '';
         $sameHost = !$prevHost || strcasecmp($prevHost, $request->getHost()) === 0;
-        // Avoid dropping a user back into a city-locked /edit page after switching cities or redirecting off-host
-        $target = ($previous && $sameHost && $previous !== $request->fullUrl() && !str_contains($previous, '/edit'))
+        $unsafeSwitchPaths = [
+            '/edit',
+            '/create',
+            '/admin/settings',
+            '/admin/navigation',
+            '/admin/cities',
+            '/admin/roles',
+            '/admin/users',
+            '/admin/audit-logs',
+            '/admin/homepage',
+            '/admin/city-sections',
+        ];
+        $hasUnsafeSwitchPath = false;
+        foreach ($unsafeSwitchPaths as $fragment) {
+            if (str_contains($prevPath, $fragment)) {
+                $hasUnsafeSwitchPath = true;
+                break;
+            }
+        }
+        // Avoid dropping a user back into a city-locked /edit or mode-exclusive page after switching cities
+        $target = ($previous && $sameHost && $previous !== $request->fullUrl() && !$hasUnsafeSwitchPath)
             ? $previous
             : $fallback;
 

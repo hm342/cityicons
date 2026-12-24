@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdBanner;
 use App\Models\City;
 use App\Models\MagazineEdition;
 use App\Models\Person;
@@ -57,7 +58,23 @@ class CityFrontendController extends Controller
 
         $magazine = $magazineRack->first();
 
-        // 6. Legacy In [City] article stream omitted (Icons-only edition)
+        // 6. City-scoped and city-placement Advertisements
+        $adBanners = AdBanner::with('article')
+            ->active()
+            ->where(function ($q) use ($city): void {
+                $q->where('city_id', $city->id)
+                    ->orWhere(function ($sub): void {
+                        $sub->whereNull('city_id')->whereIn('placement', ['all', 'city']);
+                    });
+            })
+            ->whereIn('placement', ['all', 'city'])
+            ->orderByRaw('CASE WHEN city_id = ? THEN 0 ELSE 1 END', [$city->id])
+            ->inRandomOrder()
+            ->limit(6)
+            ->get()
+            ->filter(fn (AdBanner $ad): bool => !$ad->isPaidArticle() || ($ad->article && $ad->article->status === 'published' && !$ad->article->trashed()))
+            ->values();
+
         $inCityStories = collect();
 
         return view('city', compact(
@@ -75,6 +92,7 @@ class CityFrontendController extends Controller
             'listPeople',
             'magazine',
             'magazineRack',
+            'adBanners',
             'inCityStories'
         ));
     }

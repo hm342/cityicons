@@ -108,7 +108,7 @@ class PageFrontendController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        if ($page->city_id && (int) $page->city_id !== (int) $city->id) {
+        if ($page->scope === 'national' || ($page->city_id && (int) $page->city_id !== (int) $city->id)) {
             abort(404);
         }
 
@@ -121,18 +121,25 @@ class PageFrontendController extends Controller
     public function renderPage(CustomPage $page, ?City $city = null)
     {
         $data = $page->fetchItems($city);
+        $activeCities = $city ? collect([$city]) : City::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
         $sections = $page->sections()
             ->with(['category', 'city', 'article'])
             ->active()
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
-            ->map(function ($sec): array {
+            ->reject(fn ($sec): bool => ($sec->section_type ?? '') === 'articles_grid')
+            ->map(function ($sec) use ($city, $activeCities): array {
+                if ($city && !$sec->city_id) {
+                    $sec->city_id = $city->id;
+                }
+
                 return [
                     'section' => $sec,
-                    'data' => $sec->resolveData(),
+                    'data' => $sec->resolveData(['cities' => $activeCities]),
                 ];
-            });
+            })
+            ->values();
 
         return view('pages.custom-page', [
             'page' => $page,

@@ -7,9 +7,15 @@
   $safeWebsite = \App\Support\HtmlSanitizer::safeUrl($person->website);
   $safeLinkedIn = \App\Support\HtmlSanitizer::safeUrl($person->social_linkedin);
   $rawInsta = trim((string) $person->social_instagram);
-  $safeInstagram = $rawInsta !== ''
-    ? (\App\Support\HtmlSanitizer::safeUrl($rawInsta) ?? 'https://instagram.com/' . ltrim($rawInsta, '@/'))
-    : null;
+  if ($rawInsta === '') {
+      $safeInstagram = null;
+  } else {
+      $normalizedInsta = preg_match('/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//i', $rawInsta)
+          ? ('https://' . preg_replace('/^https?:\/\//i', '', $rawInsta))
+          : null;
+      $safeInstagram = \App\Support\HtmlSanitizer::safeUrl($normalizedInsta ?: $rawInsta)
+          ?? 'https://instagram.com/' . ltrim($rawInsta, '@/');
+  }
   $personTitle = "{$person->name} — " . ($person->category ? $person->category->name : 'Icon') . " · " . ($hasCity ? $cName . ' Icons' : 'CityIcons');
   $personDesc = $person->tagline
     ?: \Illuminate\Support\Str::limit(trim(($person->profession ? $person->profession . ' — ' : '') . strip_tags((string) ($person->bio ?? ''))), 155)
@@ -92,21 +98,38 @@
       </nav>
 
       <!-- Profile Header Block -->
+      @php
+        $displayCategories = $person->categories && $person->categories->isNotEmpty()
+            ? $person->categories
+            : ($person->category ? collect([$person->category]) : collect());
+        $catLinkPrefix = $hasCity ? '/' . $cSlug : '';
+      @endphp
       <header style="border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px; margin-bottom:24px;">
         <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
-          @if($person->category)
-            <span class="cat-italic" style="color:#ff7b82; font-size:1.08rem; margin-bottom:0;">
-              {{ $person->category->name }}
-            </span>
+          @if($displayCategories->isNotEmpty())
+            @foreach($displayCategories as $pCat)
+              <a href="{{ url($catLinkPrefix . '/category/' . $pCat->slug) }}" class="cat-italic" style="color:#ff7b82; font-size:1.08rem; margin-bottom:0; text-decoration:underline;">
+                {{ $pCat->name }}
+              </a>
+              @if(!$loop->last)
+                <span style="color:var(--text-dim);">/</span>
+              @endif
+            @endforeach
             <span style="color:var(--text-dim);">·</span>
           @endif
           <span style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; background:rgba(255,255,255,0.1); color:#fff; padding:3px 10px; border-radius:2px;">
             Icon
           </span>
           <span style="color:var(--text-dim);">·</span>
-          <span style="font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted);">
-            {{ $cName }}
-          </span>
+          @if($hasCity)
+            <a href="{{ url('/' . $cSlug) }}" style="font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); text-decoration:underline;">
+              {{ $cName }}
+            </a>
+          @else
+            <span style="font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted);">
+              {{ $cName }}
+            </span>
+          @endif
         </div>
 
         <h1 style="font-family:var(--font-main); font-size:clamp(1.9rem, 3.6vw, 2.85rem); font-weight:700; line-height:1.12; color:#ffffff; margin-bottom:10px; letter-spacing:-0.025em;">
@@ -193,6 +216,30 @@
               </p>
             @endif
           </div>
+
+          @if(is_array($person->gallery_images) && count($person->gallery_images) > 0)
+            <div style="margin: 24px 0 28px;">
+              <h2 style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-dim); margin:0 0 14px;">
+                Editorial Gallery
+              </h2>
+              <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:12px;">
+                @foreach($person->gallery_images as $gImg)
+                  <div style="aspect-ratio:4/3; overflow:hidden; border-radius:4px; border:1px solid rgba(255,255,255,0.1); background:#18181c;">
+                    <img src="{{ $gImg }}" alt="{{ $person->name }} gallery image" loading="lazy" style="width:100%; height:100%; object-fit:cover; display:block;">
+                  </div>
+                @endforeach
+              </div>
+            </div>
+          @endif
+
+          @if($person->tags && $person->tags->count() > 0)
+            <div style="margin: 20px 0 24px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span style="font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim); margin-right:6px;">Topics:</span>
+              @foreach($person->tags as $tag)
+                <a href="{{ url('/search?q=' . urlencode($tag->name)) }}" class="rm-filter-pill" style="font-size:0.72rem; padding:4px 12px;">{{ $tag->name }}</a>
+              @endforeach
+            </div>
+          @endif
 
           <!-- Official Standards Notice -->
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:20px 24px; border-radius:4px; margin-top:28px;">

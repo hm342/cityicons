@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -68,6 +69,16 @@ class Category extends Model
     public function people(): HasMany
     {
         return $this->hasMany(Person::class);
+    }
+
+    public function linkedPeople(): BelongsToMany
+    {
+        return $this->belongsToMany(Person::class, 'category_person');
+    }
+
+    public function linkedArticles(): BelongsToMany
+    {
+        return $this->belongsToMany(Article::class, 'article_category');
     }
 
     public function nominations(): HasMany

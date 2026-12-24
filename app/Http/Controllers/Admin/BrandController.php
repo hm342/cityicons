@@ -42,7 +42,7 @@ class BrandController extends Controller
             'sort_order' => ['nullable', 'integer'],
         ]);
 
-        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null);
+        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? null, $request->has('city_id'));
         $validated['slug'] = SlugGenerator::unique(Brand::class, $validated['name']);
         $validated['is_active'] = $request->boolean('is_active');
         $validated['is_featured'] = $request->boolean('is_featured');
@@ -90,7 +90,7 @@ class BrandController extends Controller
             'sort_order' => ['nullable', 'integer'],
         ]);
 
-        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $brand->city_id);
+        $validated['city_id'] = $this->resolveSubmittedCityId($validated['city_id'] ?? $brand->city_id, $request->has('city_id'));
         $validated['slug'] = SlugGenerator::unique(Brand::class, $validated['name'], $brand->id);
         $validated['is_active'] = $request->boolean('is_active');
         $validated['is_featured'] = $request->boolean('is_featured');

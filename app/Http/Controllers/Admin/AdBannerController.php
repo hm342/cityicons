@@ -143,7 +143,7 @@ class AdBannerController extends Controller
 
     private function articleOptions()
     {
-        $query = Article::query()->latest();
+        $query = Article::query()->published()->latest();
         $this->applyCityReadScope($query);
 
         return $query->limit(100)->get(['id', 'title', 'excerpt', 'cover_image', 'status']);

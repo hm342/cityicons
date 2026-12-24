@@ -131,14 +131,19 @@ class SitemapController extends Controller
             }
 
             if (Schema::hasTable('custom_pages')) {
-                $pages = CustomPage::with('city:id,slug')
+                $pages = CustomPage::with('city:id,slug,is_active')
                     ->where('is_active', true)
                     ->get(['slug', 'scope', 'city_id', 'updated_at']);
 
                 foreach ($pages as $page) {
-                    $path = ($page->scope === 'city' && $page->city)
-                        ? '/' . $page->city->slug . '/p/' . $page->slug
-                        : '/p/' . $page->slug;
+                    if ($page->scope === 'city') {
+                        if (!$page->city || !$page->city->is_active) {
+                            continue;
+                        }
+                        $path = '/' . $page->city->slug . '/p/' . $page->slug;
+                    } else {
+                        $path = '/p/' . $page->slug;
+                    }
 
                     $urls[] = [
                         'loc' => url($path),

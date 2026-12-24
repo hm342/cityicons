@@ -230,10 +230,16 @@ class NominationController extends Controller
                 return null;
             }
 
-            $escapedCityName = addcslashes((string) $nomination->nominee_city, '\\%_');
-            $city = City::where('name', 'like', '%' . $escapedCityName . '%')
-                ->orWhere('slug', Str::slug((string) $nomination->nominee_city))
-                ->first();
+            $nomineeCityLower = strtolower(trim((string) $nomination->nominee_city));
+            $city = City::where('slug', Str::slug((string) $nomination->nominee_city))->first();
+            if (!$city && $nomineeCityLower !== '') {
+                foreach (City::all() as $candidateCity) {
+                    if ($this->cityNameMatchesToken($nomineeCityLower, $candidateCity->name) || $this->cityNameMatchesToken($nomineeCityLower, $candidateCity->slug)) {
+                        $city = $candidateCity;
+                        break;
+                    }
+                }
+            }
 
             $resolvedCityId = $this->resolveSubmittedCityId($city?->id);
             $slug = SlugGenerator::unique(Person::class, $nomination->nominee_name);
@@ -258,11 +264,19 @@ class NominationController extends Controller
                 'month' => date('n'),
             ]);
 
+            if (!empty($nomination->nominee_category_id)) {
+                $created->categories()->sync([$nomination->nominee_category_id]);
+            }
+
             $nomination->update([
                 'status' => 'converted',
                 'converted_to_person_id' => $created->id,
                 'admin_notes' => ($nomination->admin_notes ? $nomination->admin_notes . "\n" : '') . 'Converted to profile on ' . now()->toFormattedDateString(),
             ]);
+
+            if (!empty($nomination->nominee_category_id)) {
+                $created->categories()->sync([$nomination->nominee_category_id]);
+            }
 
             return $created;
         });

@@ -111,7 +111,14 @@ class AdBanner extends Model
     public function resolvedDestinationUrl(?City $city = null): string
     {
         if ($this->isPaidArticle()) {
-            return url('/article/' . $this->article_id);
+            $article = $this->article;
+            if ($article && $article->status === 'published' && !$article->trashed()) {
+                return !empty($this->target_url)
+                    ? url($this->target_url)
+                    : $article->publicUrl();
+            }
+
+            return $city ? url('/' . $city->slug . '/advertise') : url('/advertise');
         }
 
         $raw = trim((string) ($this->target_url ?? ''));

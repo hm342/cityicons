@@ -100,6 +100,7 @@ class AppServiceProvider extends ServiceProvider
 
             $navGroupFlags = Schema::hasTable('navigation_items')
                 ? NavigationItem::query()
+                    ->where('is_active', true)
                     ->whereIn('group', ['main', 'publication', 'policies', 'footer_explore', 'footer_policies'])
                     ->select('group')
                     ->distinct()

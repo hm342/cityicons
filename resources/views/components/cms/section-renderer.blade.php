@@ -555,9 +555,9 @@
           <div style="border-top:1px solid var(--vogue-border);">
             @foreach($articles as $a)
               <a href="{{ $a->publicUrl() }}" style="display:grid; grid-template-columns:160px minmax(0,1fr); gap:24px; padding:22px 0; border-bottom:1px solid var(--vogue-border); align-items:center;">
-                <div style="aspect-ratio:4/3; overflow:hidden; background:#eee;">
+                <div style="aspect-ratio:16/9; overflow:hidden; background:#eee;">
                   @if($a->cover_image)
-                    <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
+                    <img src="{{ $a->cover_image }}" alt="{{ $a->title }}" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;" loading="lazy">
                   @endif
                 </div>
                 <div>

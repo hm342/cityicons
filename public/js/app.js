@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!drawer || !overlay) return;
     drawer.classList.add('open');
     overlay.classList.add('open');
+    drawer.removeAttribute('inert');
     drawer.setAttribute('aria-hidden', 'false');
     btnOpenDrawer?.setAttribute('aria-expanded', 'true');
     syncBodyScrollLock();
@@ -70,6 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!drawer || !overlay || !drawer.classList.contains('open')) return;
     drawer.classList.remove('open');
     overlay.classList.remove('open');
+    drawer.setAttribute('inert', '');
     drawer.setAttribute('aria-hidden', 'true');
     btnOpenDrawer?.setAttribute('aria-expanded', 'false');
     syncBodyScrollLock();
@@ -191,10 +193,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ── 2. SEARCH MODAL & LIVE INSTANT SEARCH ─────────────────────
+  const searchForm = document.getElementById('vogue-search-form');
+  let searchAbortController = null;
+
   function openSearch() {
     if (!searchModal) return;
     if (drawer?.classList.contains('open')) closeDrawer(false);
+    if (subscribeModal?.classList.contains('open')) closeSubscribeModal(false);
     searchModal.classList.add('open');
+    searchModal.removeAttribute('inert');
     searchModal.setAttribute('aria-hidden', 'false');
     btnOpenSearch?.setAttribute('aria-expanded', 'true');
     syncBodyScrollLock();
@@ -203,7 +210,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function closeSearch(restoreFocus = true) {
     if (!searchModal || !searchModal.classList.contains('open')) return;
+    searchAbortController?.abort();
     searchModal.classList.remove('open');
+    searchModal.setAttribute('inert', '');
     searchModal.setAttribute('aria-hidden', 'true');
     btnOpenSearch?.setAttribute('aria-expanded', 'false');
     syncBodyScrollLock();
@@ -228,50 +237,71 @@ document.addEventListener('DOMContentLoaded', () => {
     clearTimeout(searchDebounce);
     if (!searchResults) return;
 
-    if (query.length < 2) {
+    if (query.length < 1) {
+      searchAbortController?.abort();
       searchResults.innerHTML = '';
       return;
     }
 
     searchDebounce = setTimeout(async () => {
-      try {
-        const res = await fetch(`/search?json=1&q=${encodeURIComponent(query)}`, {
-          headers: { 'Accept': 'application/json' }
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        const people = Array.isArray(data.people) ? data.people.slice(0, 4) : [];
-        const articles = Array.isArray(data.articles) ? data.articles.slice(0, 5) : [];
+      searchAbortController?.abort();
+      searchAbortController = new AbortController();
+      const baseAction = searchForm?.getAttribute('action') || '/search';
+      const separator = baseAction.includes('?') ? '&' : '?';
 
-        if (people.length === 0 && articles.length === 0) {
+      try {
+        const res = await fetch(`${baseAction}${separator}json=1&q=${encodeURIComponent(query)}`, {
+          headers: { 'Accept': 'application/json' },
+          signal: searchAbortController.signal,
+        });
+        if (!res.ok) {
+          searchResults.innerHTML = `<div style="padding:16px 0; opacity:0.8; font-size:0.9rem;">Search is temporarily busy (HTTP ${res.status}). Press Enter to open the search page.</div>`;
+          return;
+        }
+        const data = await res.json();
+        const cities = Array.isArray(data.cities) ? data.cities : [];
+        const categories = Array.isArray(data.categories) ? data.categories : [];
+        const people = Array.isArray(data.people) ? data.people.slice(0, 6) : [];
+        const totalPeople = Number(data.total_people ?? people.length);
+
+        if (people.length === 0 && cities.length === 0 && categories.length === 0) {
           searchResults.innerHTML = `<div style="padding:16px 0; opacity:0.75; font-size:0.9rem;">No instant matches for "${escapeHtml(query)}". Press Enter to view full search.</div>`;
           return;
         }
 
-        const renderItem = (item, isPerson) => {
-          const title = escapeHtml(isPerson ? item.name : item.title);
-          const meta = escapeHtml(isPerson ? `${item.profession || item.category}${item.city ? ' · ' + item.city : ''}` : `${item.category}${item.city ? ' · ' + item.city : ''}`);
-          const thumb = item.image ? `<img src="${escapeHtml(item.image)}" alt="" class="vogue-search-result-thumb">` : '';
+        const pillRows = [
+          ...cities.map((c) => `<a href="${escapeHtml(c.url)}" class="vogue-search-result-item" style="padding:8px 10px;"><div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--vogue-red);">City Edition</div><div style="font-size:0.95rem; font-weight:600;">${escapeHtml(c.name)}${c.state ? ' · ' + escapeHtml(c.state) : ''}</div></a>`),
+          ...categories.map((cat) => `<a href="${escapeHtml(cat.url)}" class="vogue-search-result-item" style="padding:8px 10px;"><div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--vogue-red);">Category</div><div style="font-size:0.95rem; font-weight:600;">${escapeHtml(cat.name)}${cat.city ? ' (' + escapeHtml(cat.city) + ')' : ''}</div></a>`),
+        ];
+
+        const personRows = people.map((item) => {
+          const title = escapeHtml(item.name);
+          const metaParts = [item.category, item.profession, item.city].filter(Boolean);
+          const meta = escapeHtml(metaParts.join(' · '));
+          const thumb = item.image
+            ? `<img src="${escapeHtml(item.image)}" alt="" class="vogue-search-result-thumb">`
+            : `<div class="vogue-search-result-thumb ci-img-fallback" aria-hidden="true"></div>`;
           return `
             <a href="${escapeHtml(item.url)}" class="vogue-search-result-item">
               ${thumb}
               <div>
-                <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--vogue-red);">${isPerson ? 'Icon / Profile' : 'Editorial Story'}</div>
+                <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--vogue-red);">Icon Profile</div>
                 <div style="font-size:1rem; font-weight:600;">${title}</div>
                 <div style="font-size:0.8rem; opacity:0.75;">${meta}</div>
               </div>
             </a>
           `;
-        };
+        });
 
-        searchResults.innerHTML = [
-          ...people.map((p) => renderItem(p, true)),
-          ...articles.map((a) => renderItem(a, false))
-        ].join('');
-      } catch (_) {
-        // Silent network fallback: pressing Enter submits normal GET /search
+        const viewAllUrl = `${baseAction}${separator}q=${encodeURIComponent(query)}`;
+        const viewAllHtml = `<div style="padding:12px 0 4px;"><a href="${escapeHtml(viewAllUrl)}" style="font-size:0.82rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; text-decoration:underline;">View all results${totalPeople > people.length ? ` (${totalPeople} Icons)` : ''} &rarr;</a></div>`;
+
+        searchResults.innerHTML = [...pillRows, ...personRows, viewAllHtml].join('');
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        searchResults.innerHTML = `<div style="padding:16px 0; opacity:0.8; font-size:0.9rem;">Connection interrupted. Press Enter to submit search.</div>`;
       }
-    }, 220);
+    }, 200);
   });
 
   // ── 3. GLOBAL KEYBOARD SHORTCUTS & FOCUS TRAP ─────────────────

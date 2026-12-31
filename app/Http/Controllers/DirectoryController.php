@@ -56,7 +56,7 @@ class DirectoryController extends Controller
             ->unique('slug')
             ->values();
 
-        $query = Person::with(['category', 'city', 'tags'])
+        $query = Person::with(['category', 'city'])
             ->published()
             ->when($city, fn ($q) => $q->where('city_id', $city->id))
             ->orderBy('sort_order')
@@ -73,41 +73,7 @@ class DirectoryController extends Controller
         $people = $query->paginate(12)->withQueryString();
         $lead = $people->first();
 
-        $categoryGroups = collect();
-        $uncategorizedPeople = collect();
-        if (!$request->filled('category') && (int) $request->input('page', 1) === 1) {
-            $catIdsBySlug = Category::where('is_active', true)->get(['id', 'slug'])->groupBy('slug');
-            $categoryGroups = $categories->map(function (Category $cat) use ($city, $catIdsBySlug) {
-                $catIds = ($catIdsBySlug->get($cat->slug) ?? collect())->pluck('id');
-                $items = Person::with(['category', 'categories', 'city'])
-                    ->published()
-                    ->inCategories($catIds)
-                    ->when($city, fn ($q) => $q->where('city_id', $city->id))
-                    ->orderBy('sort_order')
-                    ->latest()
-                    ->take(24)
-                    ->get();
-
-                return (object) [
-                    'category' => $cat,
-                    'items' => $items,
-                ];
-            })->filter(fn ($group) => $group->items->isNotEmpty())->values();
-
-            if ($categoryGroups->count() > 1) {
-                $groupedIds = $categoryGroups->flatMap(fn ($g) => $g->items->pluck('id'))->unique()->values()->all();
-                $uncategorizedPeople = Person::with(['category', 'city', 'tags'])
-                    ->published()
-                    ->when($city, fn ($q) => $q->where('city_id', $city->id))
-                    ->when(!empty($groupedIds), fn ($q) => $q->whereNotIn('id', $groupedIds))
-                    ->orderBy('sort_order')
-                    ->latest()
-                    ->take(24)
-                    ->get();
-            }
-        }
-
-        return view('pages.icons', compact('city', 'people', 'lead', 'categories', 'categoryGroups', 'uncategorizedPeople'));
+        return view('pages.icons', compact('city', 'people', 'lead', 'categories'));
     }
 
     /**

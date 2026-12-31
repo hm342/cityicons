@@ -1531,11 +1531,13 @@ class AppDesignAndAdminControlsTest extends TestCase
         $cityHome->assertSee('/bhavnagar/icons', false);
         $cityHome->assertSee('class="rm-explore-link"', false);
 
-        // Clicking Explore All Icons opens /bhavnagar/icons with category sections & top category tabs
+        // Clicking Explore All Icons opens /bhavnagar/icons with a flat Icons grid & top category filter pills
         $cityIcons = $this->get('/bhavnagar/icons')->assertStatus(200);
         $cityIcons->assertSee('rm-filter-pill', false);
         $cityIcons->assertSee('Fashion');
         $cityIcons->assertSee('Heritage');
+        $cityIcons->assertDontSee('Explore Fashion');
+        $cityIcons->assertDontSee('Explore Heritage');
         $cityIcons->assertSee('Raghav Mehta');
         $cityIcons->assertSee('Kavita Shah');
     }

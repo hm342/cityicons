@@ -6235,6 +6235,23 @@ body.rm-dark-theme .ci-subscribe-consent {
     min-height: 380px;
   }
 
+  .hero-big-banner__img-wrap.hero-big-banner__fallback-canvas {
+    aspect-ratio: auto;
+    min-height: 380px;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .hero-big-banner--fallback .hero-big-banner__fallback-overlay {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    padding: 72px 20px 28px;
+  }
+
   .hero-big-banner__spotlight-stage .hero-big-banner__content-overlay {
     padding: 0 20px 54px;
   }

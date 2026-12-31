@@ -20,18 +20,23 @@ class CityFrontendController extends Controller
         $cityName = $city->name;
         $citySections = PageSections::resolveCitySections($city);
 
-        // 1. Hero Slides: Icons-only city showcase uses city hero settings (no article slides)
-        $heroSlides = collect();
-        $heroArticle = null;
-
-        // 2. Featured Icons (All published Icons for this city — preserves existing DB records cleanly)
+        // 1 & 2. Published Icons for this city — shuffled on every load so every visit refreshes spotlight slots
         $featuredIcons = Person::with(['category', 'city'])
             ->published()
             ->where('city_id', $city->id)
-            ->orderBy('sort_order')
             ->latest()
-            ->take(24)
-            ->get();
+            ->take(60)
+            ->get()
+            ->shuffle()
+            ->values();
+
+        // Populate rotating hero slides from published city Icons that have photography;
+        // empty cities (or zero-photo cities) naturally fall back to the editorial city hero backdrop.
+        $heroSlides = $featuredIcons
+            ->filter(fn (Person $icon): bool => !empty($icon->cover_image ?: $icon->portrait_image))
+            ->take(6)
+            ->values();
+        $heroArticle = null;
 
         // 3. Rising, Article & City-page The List streams removed (Icons-only edition)
         $risingPeople = collect();

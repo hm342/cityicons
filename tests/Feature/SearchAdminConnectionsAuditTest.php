@@ -359,4 +359,57 @@ class SearchAdminConnectionsAuditTest extends TestCase
             ->assertStatus(200)
             ->assertDontSee('/disabled');
     }
+
+    public function test_city_street_views_most_recent_and_live_rotation_pool(): void
+    {
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'tagline' => 'Coast, Heritage & Living Culture',
+            'is_active' => true,
+            'show_on_home' => true,
+        ]);
+
+        foreach (range(1, 9) as $i) {
+            Person::create([
+                'name' => "Bhavnagar Luminary {$i}",
+                'slug' => "bhavnagar-luminary-{$i}",
+                'city_id' => $city->id,
+                'status' => 'published',
+                'portrait_image' => "/uploads/icon-{$i}.jpg",
+            ]);
+        }
+
+        $res = $this->get('/bhavnagar')->assertStatus(200);
+        $res->assertSee('data-city-rotator-root', false);
+        $res->assertSee('data-city-icons-pool', false);
+        $res->assertSee('rm-street-grid', false);
+        $res->assertSee('rm-street-card--primary', false);
+        $res->assertSee('id="sec-most-recent"', false);
+        $res->assertSee('rm-recent-grid', false);
+        $res->assertSee('Most Recent');
+        $res->assertDontSee('id="sec-the-list"', false);
+
+        // Ensure all 9 icons are included in the live rotation JSON pool
+        preg_match('/<script type="application\/json" data-city-icons-pool>(.*?)<\/script>/s', $res->getContent(), $poolMatch);
+        $this->assertNotEmpty($poolMatch[1] ?? '');
+        $poolData = json_decode($poolMatch[1], true);
+        $this->assertIsArray($poolData);
+        $this->assertCount(9, $poolData);
+
+        // Verify page reload shuffles order (probabilistically deterministic over retries across 9! permutations)
+        $firstOrder = array_column($poolData, 'name');
+        $orderChanged = false;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $nextRes = $this->get('/bhavnagar')->assertStatus(200);
+            preg_match('/<script type="application\/json" data-city-icons-pool>(.*?)<\/script>/s', $nextRes->getContent(), $nextMatch);
+            $nextOrder = array_column(json_decode($nextMatch[1], true) ?: [], 'name');
+            if ($nextOrder !== $firstOrder) {
+                $orderChanged = true;
+                break;
+            }
+        }
+        $this->assertTrue($orderChanged, 'Expected city icons showcase order to shuffle across page reloads.');
+    }
 }

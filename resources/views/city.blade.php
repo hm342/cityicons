@@ -102,11 +102,18 @@
 
         @forelse($heroSlides as $idx => $slide)
           <div class="rm-hero-slide {{ $idx === 0 ? 'active is-active' : '' }}">
-            @php $slideBg = $slide->cover_image ?: $heroCover; @endphp
+            @php
+              $slideBg = $slide->cover_image ?: ($slide->portrait_image ?? null) ?: $heroCover;
+              $slideTitle = $slide->name ?? $slide->title;
+              $slideUrl = method_exists($slide, 'publicUrl')
+                ? $slide->publicUrl()
+                : url('/person/' . ($slide->slug ?: $slide->id));
+              $slideCta = ($slide instanceof \App\Models\Person) ? 'View Profile' : 'View Post';
+            @endphp
             @if($slideBg)
               <img
                 src="{{ $slideBg }}"
-                alt="{{ $slide->title }}"
+                alt="{{ $slideTitle }}"
                 class="rm-hero-bg"
                 decoding="async"
                 loading="{{ $idx === 0 ? 'eager' : 'lazy' }}"
@@ -119,12 +126,12 @@
             <div class="rm-hero-content">
               <span class="cat-italic">{{ $slide->category ? $slide->category->name : ($isFlagship ? 'Flagship Edition' : 'City Edition') }}</span>
               @if($idx === 0)
-                <h1 class="rm-hero-title">{{ $slide->title }}</h1>
+                <h1 class="rm-hero-title">{{ $slideTitle }}</h1>
               @else
-                <h2 class="rm-hero-title">{{ $slide->title }}</h2>
+                <h2 class="rm-hero-title">{{ $slideTitle }}</h2>
               @endif
-              <a href="{{ $slide->publicUrl() }}" class="btn-pill rm-btn-effect">
-                <span>View Post</span>
+              <a href="{{ $slideUrl }}" class="btn-pill rm-btn-effect">
+                <span>{{ $slideCta }}</span>
                 <span aria-hidden="true">&rarr;</span>
               </a>
             </div>
@@ -201,45 +208,106 @@
 
     @elseif($secKey === 'featured_icons')
       <!-- ════════════════════════════════════════════════════════════
-           3. FEATURED ICONS
+           3. STREET VIEWS & MOST RECENT ICONS (Real Moments Styling + Live Rotation)
            ════════════════════════════════════════════════════════════ -->
-      <section id="sec-featured-icons" style="padding:48px 0 56px; border-top:1px solid rgba(255,255,255,0.14); border-bottom:1px solid rgba(255,255,255,0.14);">
-        <div class="section-head">
-          <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.45rem); font-weight:700; letter-spacing:-0.025em; color:#fff; margin-top:0;">
-            {{ $secCfg['title'] }}
-          </h2>
-          <p style="font-size:0.95rem; color:var(--text-dim); max-width:640px; margin:8px auto 0;">
-            {{ $secCfg['subtitle'] }}
-          </p>
-        </div>
+      @php
+        $streetIcons = ($featuredIcons ?? collect())->take(5)->values();
+        $recentIcons = ($featuredIcons ?? collect())->slice(5)->values();
+        $cityIconsPool = ($featuredIcons ?? collect())->map(function ($ic) {
+          return [
+            'id' => $ic->id,
+            'name' => $ic->name,
+            'category' => $ic->category ? $ic->category->name : 'Icon',
+            'image' => $ic->portrait_image ?: $ic->cover_image ?: '',
+            'url' => url('/person/' . ($ic->slug ?: $ic->id)),
+          ];
+        })->values();
+      @endphp
+      <section id="sec-featured-icons" data-city-rotator-root style="padding:56px 0 64px; border-top:1px solid #2b2b2b; border-bottom:1px solid #2b2b2b; background:#222222;">
+        @if($cityIconsPool->isNotEmpty())
+          <script type="application/json" data-city-icons-pool>{!! json_encode($cityIconsPool, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        @endif
 
-        <div class="rm-container">
+        <div class="rm-container-wide">
           @if($featuredIcons && $featuredIcons->count() > 0)
-            <div class="rm-grid-cards">
-              @foreach($featuredIcons as $icon)
-                @php $icImg = $icon->portrait_image ?: $icon->cover_image; @endphp
-                <a href="{{ url('/person/' . ($icon->slug ?: $icon->id)) }}" class="rm-grid-card">
-                  @if($icImg)
-                    <img src="{{ $icImg }}" alt="{{ $icon->name }}" class="rm-grid-card-img" loading="lazy">
-                  @else
-                    <div class="rm-grid-card-img ci-img-fallback"></div>
-                  @endif
-                  <div class="rm-grid-card-overlay"></div>
-                  <div class="rm-grid-card-body">
-                    @if($icon->category)
-                      <span class="cat-italic">{{ $icon->category->name }}</span>
+            <!-- Subsection A: Real Moments Street Views 5-Card Asymmetric Spotlight -->
+            <div id="sec-street-views" class="rm-street-views">
+              <div class="rm-section-head">
+                <h2 class="rm-section-kicker">{{ $secCfg['title'] ?: ($cityName . ' Street Views') }}</h2>
+                @if(!empty($secCfg['subtitle']))
+                  <p class="rm-section-sub">{{ $secCfg['subtitle'] }}</p>
+                @endif
+              </div>
+
+              <div class="rm-street-grid {{ $streetIcons->count() < 5 ? 'rm-street-grid--compact' : '' }}">
+                @foreach($streetIcons as $idx => $icon)
+                  @php
+                    $icImg = $icon->portrait_image ?: $icon->cover_image;
+                    $isPrimary = ($idx === 0 && $streetIcons->count() >= 5);
+                  @endphp
+                  <a
+                    href="{{ url('/person/' . ($icon->slug ?: $icon->id)) }}"
+                    class="rm-street-card {{ $isPrimary ? 'rm-street-card--primary' : 'rm-street-card--secondary' }}"
+                    data-rotator-slot="{{ $idx }}"
+                  >
+                    @if($icImg)
+                      <img src="{{ $icImg }}" alt="{{ $icon->name }}" class="rm-street-card__img" decoding="async" loading="{{ $idx < 3 ? 'eager' : 'lazy' }}">
+                    @else
+                      <div class="rm-street-card__img ci-img-fallback" aria-hidden="true"></div>
                     @endif
-                    <h3 class="rm-grid-card-title">{{ $icon->name }}</h3>
-                  </div>
-                </a>
-              @endforeach
+                    <div class="rm-street-card__overlay"></div>
+                    <div class="rm-street-card__body">
+                      <span class="cat-italic" data-rotator-category>{{ $icon->category ? $icon->category->name : 'Icon' }}</span>
+                      <h3 class="rm-street-card__title" data-rotator-title>{{ $icon->name }}</h3>
+                      @if($isPrimary)
+                        <span class="btn-pill rm-btn-effect" aria-hidden="true">
+                          <span>View Profile</span>
+                          <span>&rarr;</span>
+                        </span>
+                      @endif
+                    </div>
+                  </a>
+                @endforeach
+              </div>
             </div>
 
-          <div style="text-align:center; margin-top:36px;">
-            <a href="{{ url('/' . $cityId . '/icons') }}" class="rm-explore-link">
-              Explore All Icons &rarr;
-            </a>
-          </div>
+            <!-- Subsection B: Real Moments Most Recent 3-Column Portrait Grid -->
+            @if($recentIcons->isNotEmpty())
+              <div id="sec-most-recent" class="rm-most-recent-band">
+                <div class="rm-section-head">
+                  <h3 class="rm-section-kicker">Most Recent</h3>
+                </div>
+
+                <div class="rm-grid-cards rm-recent-grid">
+                  @foreach($recentIcons as $rIdx => $icon)
+                    @php $icImg = $icon->portrait_image ?: $icon->cover_image; @endphp
+                    <a
+                      href="{{ url('/person/' . ($icon->slug ?: $icon->id)) }}"
+                      class="rm-grid-card rm-recent-card"
+                      data-rotator-slot="{{ 5 + $rIdx }}"
+                    >
+                      @if($icImg)
+                        <img src="{{ $icImg }}" alt="{{ $icon->name }}" class="rm-grid-card-img" decoding="async" loading="lazy">
+                      @else
+                        <div class="rm-grid-card-img ci-img-fallback" aria-hidden="true"></div>
+                      @endif
+                      <div class="rm-grid-card-overlay"></div>
+                      <div class="rm-grid-card-body">
+                        <span class="cat-italic" data-rotator-category>{{ $icon->category ? $icon->category->name : 'Icon' }}</span>
+                        <h3 class="rm-grid-card-title" data-rotator-title>{{ $icon->name }}</h3>
+                        <span class="rm-recent-card__cta" aria-hidden="true">View Profile &rarr;</span>
+                      </div>
+                    </a>
+                  @endforeach
+                </div>
+              </div>
+            @endif
+
+            <div class="rm-explore-footer">
+              <a href="{{ url('/' . $cityId . '/icons') }}" class="rm-explore-link">
+                Explore All Icons &rarr;
+              </a>
+            </div>
           @else
             <div style="text-align:center; padding:32px 24px; border:1px solid var(--border-dark); border-radius:4px; background:var(--bg-surface);">
               <p style="font-size:0.98rem; color:var(--text-muted); margin:0 0 18px;">

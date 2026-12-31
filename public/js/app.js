@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function startTimer() {
       if (total > 1 && !prefersReducedMotion) {
-        timer = setInterval(() => activateSlide(current + 1), 7000);
+        timer = setInterval(() => activateSlide(current + 1), 5500);
       }
     }
 
@@ -858,5 +858,123 @@ document.addEventListener('DOMContentLoaded', () => {
       cookieBanner.hidden = false;
       cookieRejectBtn?.focus();
     });
+  }
+
+  // ── City Showcase Live Icon Rotator (Street Views + Most Recent, ~5.5s cycle) ──
+  const rotatorRoot = document.querySelector('[data-city-rotator-root]');
+  const poolScript = rotatorRoot?.querySelector('script[data-city-icons-pool]');
+  if (rotatorRoot && poolScript) {
+    let iconPool = [];
+    try {
+      iconPool = JSON.parse(poolScript.textContent || '[]');
+    } catch (_) {
+      iconPool = [];
+    }
+
+    const slots = Array.from(rotatorRoot.querySelectorAll('[data-rotator-slot]'));
+    if (Array.isArray(iconPool) && iconPool.length > 1 && slots.length > 0 && !prefersReducedMotion) {
+      let offset = 0;
+      let rotTimer = null;
+      let isPaused = false;
+      const visibleCount = slots.length;
+      const rotateStep = iconPool.length >= visibleCount * 2
+        ? visibleCount
+        : (iconPool.length > visibleCount ? Math.max(1, iconPool.length - visibleCount) : 1);
+
+      const preloadImage = (src) => {
+        if (!src) return;
+        const preloader = new Image();
+        preloader.decoding = 'async';
+        preloader.src = src;
+      };
+
+      const renderSlot = (slotEl, item) => {
+        if (!slotEl || !item) return;
+        slotEl.setAttribute('href', item.url || '#');
+
+        const isStreetCard = slotEl.classList.contains('rm-street-card');
+        const mediaClass = isStreetCard ? 'rm-street-card__img' : 'rm-grid-card-img';
+        const existingMedia = slotEl.querySelector(`.${mediaClass}`);
+
+        if (item.image) {
+          if (existingMedia && existingMedia.tagName === 'IMG') {
+            if (existingMedia.getAttribute('src') !== item.image) {
+              existingMedia.setAttribute('src', item.image);
+            }
+            existingMedia.setAttribute('alt', item.name || '');
+          } else {
+            const img = document.createElement('img');
+            img.src = item.image;
+            img.alt = item.name || '';
+            img.className = mediaClass;
+            img.decoding = 'async';
+            if (existingMedia) {
+              existingMedia.replaceWith(img);
+            } else {
+              slotEl.prepend(img);
+            }
+          }
+        } else {
+          const fallback = document.createElement('div');
+          fallback.className = `${mediaClass} ci-img-fallback`;
+          fallback.setAttribute('aria-hidden', 'true');
+          if (existingMedia) {
+            existingMedia.replaceWith(fallback);
+          } else {
+            slotEl.prepend(fallback);
+          }
+        }
+
+        const catEl = slotEl.querySelector('[data-rotator-category]');
+        if (catEl) {
+          catEl.textContent = item.category || 'Icon';
+        }
+        const titleEl = slotEl.querySelector('[data-rotator-title]');
+        if (titleEl) {
+          titleEl.textContent = item.name || '';
+        }
+      };
+
+      const rotateOnce = () => {
+        if (isPaused || document.hidden) return;
+        offset = (offset + rotateStep) % iconPool.length;
+
+        const nextItems = slots.map((_, idx) => iconPool[(offset + idx) % iconPool.length]);
+        nextItems.forEach((item) => preloadImage(item?.image));
+
+        slots.forEach((slotEl) => slotEl.classList.add('is-swapping'));
+
+        window.setTimeout(() => {
+          slots.forEach((slotEl, idx) => renderSlot(slotEl, nextItems[idx]));
+          window.requestAnimationFrame(() => {
+            slots.forEach((slotEl) => slotEl.classList.remove('is-swapping'));
+          });
+        }, 220);
+      };
+
+      const startRotator = () => {
+        if (rotTimer) window.clearInterval(rotTimer);
+        rotTimer = window.setInterval(rotateOnce, 5500);
+      };
+
+      const stopRotator = () => {
+        if (rotTimer) {
+          window.clearInterval(rotTimer);
+          rotTimer = null;
+        }
+      };
+
+      rotatorRoot.addEventListener('mouseenter', () => { isPaused = true; });
+      rotatorRoot.addEventListener('mouseleave', () => { isPaused = false; });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopRotator();
+        } else {
+          startRotator();
+        }
+      });
+
+      startRotator();
+    }
   }
 });

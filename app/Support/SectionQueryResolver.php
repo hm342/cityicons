@@ -83,10 +83,9 @@ class SectionQueryResolver
                 ->published()
                 ->when(!empty($cityIds), fn ($q) => $q->whereIn('city_id', $cityIds))
                 ->when(!empty($section->category_id), fn ($q) => $q->inCategories([$section->category_id]))
-                ->where(function ($q): void {
-                    $q->where(fn ($sub) => $sub->whereNotNull('portrait_image')->where('portrait_image', '!=', ''))
-                        ->orWhere(fn ($sub) => $sub->whereNotNull('cover_image')->where('cover_image', '!=', ''));
-                })
+                ->where('show_in_hero', true)
+                ->whereNotNull('hero_image')
+                ->where('hero_image', '!=', '')
                 ->inRandomOrder()
                 ->take(8)
                 ->get()

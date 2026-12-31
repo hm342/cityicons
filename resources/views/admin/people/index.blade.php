@@ -160,9 +160,12 @@
                 @endif
               </td>
               <td>
+                @if($p->show_in_hero)
+                  <span class="badge" style="background:#fef2f2; color:var(--primary); font-weight:700;">Hero</span>
+                @endif
                 @if($p->is_featured)
                   <span class="badge badge-info">Featured</span>
-                @else
+                @elseif(!$p->show_in_hero)
                   <span style="color:#aaa;">—</span>
                 @endif
               </td>

@@ -16,17 +16,18 @@ class Person extends Model
     protected $fillable = [
         'name', 'slug', 'type',
         'tagline', 'bio', 'profession', 'organization', 'factsheet',
-        'cover_image', 'portrait_image', 'gallery_images',
+        'cover_image', 'portrait_image', 'hero_image', 'gallery_images',
         'city_id', 'category_id',
         'year', 'month', 'edition_number',
         'social_instagram', 'social_linkedin', 'website',
-        'is_featured', 'status', 'sort_order',
+        'is_featured', 'show_in_hero', 'status', 'sort_order',
     ];
 
     protected $casts = [
         'factsheet'      => 'array',
         'gallery_images' => 'array',
         'is_featured'    => 'boolean',
+        'show_in_hero'   => 'boolean',
     ];
 
     // ── Relationships ──────────────────────────────────────

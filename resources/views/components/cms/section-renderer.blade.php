@@ -62,7 +62,7 @@
 
             @foreach($heroIcons as $hIdx => $heroIcon)
               @php
-                $heroImg = $heroIcon->portrait_image ?: $heroIcon->cover_image;
+                $heroImg = $heroIcon->hero_image;
                 $heroUrl = url('/person/' . ($heroIcon->slug ?: $heroIcon->id));
                 $heroMeta = collect([$heroIcon->category?->name, $heroIcon->city?->name])->filter()->implode(' · ');
                 $heroSummary = $heroIcon->tagline ?: $heroIcon->profession;

@@ -97,6 +97,8 @@ class PersonController extends Controller
             'social_linkedin' => ['nullable', 'string', 'max:255'],
             'website' => ['nullable', 'string', 'max:255'],
             'portrait_image_file' => ['nullable', 'image', 'max:5120'],
+            'hero_image_file' => ['nullable', 'image', 'max:5120'],
+            'show_in_hero' => ['nullable', 'boolean'],
             'gallery_images_files' => ['nullable', 'array'],
             'gallery_images_files.*' => ['image', 'max:5120'],
             'remove_gallery_images' => ['nullable', 'array'],
@@ -140,11 +142,22 @@ class PersonController extends Controller
         $validated['website'] = HtmlSanitizer::safeUrl($validated['website'] ?? null);
         $validated['social_linkedin'] = HtmlSanitizer::safeUrl($validated['social_linkedin'] ?? null);
         $validated['is_featured'] = $canPublish && $request->boolean('is_featured');
+        $validated['show_in_hero'] = $request->boolean('show_in_hero');
+
+        if ($validated['show_in_hero'] && !$request->hasFile('hero_image_file')) {
+            return back()
+                ->withErrors(['hero_image_file' => 'Please upload a Hero Image (16:9) when "Show in Hero Section" is checked.'])
+                ->withInput();
+        }
 
         if ($request->hasFile('portrait_image_file')) {
             $path = $request->file('portrait_image_file')->store('people', 'public');
             $validated['portrait_image'] = '/storage/' . $path;
             $validated['cover_image'] = '/storage/' . $path;
+        }
+        if ($request->hasFile('hero_image_file')) {
+            $heroPath = $request->file('hero_image_file')->store('people/heroes', 'public');
+            $validated['hero_image'] = '/storage/' . $heroPath;
         }
         if ($request->hasFile('gallery_images_files')) {
             $gallery = [];
@@ -154,7 +167,7 @@ class PersonController extends Controller
             $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
+        unset($validated['portrait_image_file'], $validated['hero_image_file'], $validated['gallery_images_files'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
         $validated['factsheet'] = $this->extractFactsheet($request);
 
         DB::transaction(function () use ($validated, $categoryIds, $request): void {
@@ -217,6 +230,8 @@ class PersonController extends Controller
             'social_linkedin' => ['nullable', 'string', 'max:255'],
             'website' => ['nullable', 'string', 'max:255'],
             'portrait_image_file' => ['nullable', 'image', 'max:5120'],
+            'hero_image_file' => ['nullable', 'image', 'max:5120'],
+            'show_in_hero' => ['nullable', 'boolean'],
             'gallery_images_files' => ['nullable', 'array'],
             'gallery_images_files.*' => ['image', 'max:5120'],
             'remove_gallery_images' => ['nullable', 'array'],
@@ -263,6 +278,14 @@ class PersonController extends Controller
         $validated['website'] = HtmlSanitizer::safeUrl($validated['website'] ?? null);
         $validated['social_linkedin'] = HtmlSanitizer::safeUrl($validated['social_linkedin'] ?? null);
         $validated['is_featured'] = $canPublish ? $request->boolean('is_featured') : (bool) $person->is_featured;
+        $validated['show_in_hero'] = $request->boolean('show_in_hero');
+
+        $keepingExistingHero = !empty($person->hero_image) && !$request->boolean('remove_hero_image_file');
+        if ($validated['show_in_hero'] && !$request->hasFile('hero_image_file') && !$keepingExistingHero) {
+            return back()
+                ->withErrors(['hero_image_file' => 'Please upload a Hero Image (16:9) when "Show in Hero Section" is checked.'])
+                ->withInput();
+        }
 
         if ($request->hasFile('portrait_image_file')) {
             \App\Support\UploadedFileCleaner::deleteStoredPath($person->portrait_image, $person->cover_image);
@@ -273,6 +296,14 @@ class PersonController extends Controller
             \App\Support\UploadedFileCleaner::deleteStoredPath($person->portrait_image, $person->cover_image);
             $validated['portrait_image'] = null;
             $validated['cover_image'] = null;
+        }
+        if ($request->hasFile('hero_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($person->hero_image);
+            $heroPath = $request->file('hero_image_file')->store('people/heroes', 'public');
+            $validated['hero_image'] = '/storage/' . $heroPath;
+        } elseif ($request->boolean('remove_hero_image_file')) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath($person->hero_image);
+            $validated['hero_image'] = null;
         }
         $gallery = is_array($person->gallery_images) ? $person->gallery_images : [];
         if ($request->filled('remove_gallery_images')) {
@@ -290,7 +321,7 @@ class PersonController extends Controller
             $validated['gallery_images'] = $gallery;
         }
 
-        unset($validated['portrait_image_file'], $validated['gallery_images_files'], $validated['remove_gallery_images'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
+        unset($validated['portrait_image_file'], $validated['hero_image_file'], $validated['remove_hero_image_file'], $validated['gallery_images_files'], $validated['remove_gallery_images'], $validated['tags'], $validated['category_ids'], $validated['factsheet_labels'], $validated['factsheet_values']);
         if ($request->boolean('factsheet_submitted') || $request->has('factsheet_labels')) {
             $validated['factsheet'] = $this->extractFactsheet($request);
         }
@@ -368,6 +399,7 @@ class PersonController extends Controller
         \App\Support\UploadedFileCleaner::deleteStoredPath(
             $person->portrait_image,
             $person->cover_image,
+            $person->hero_image,
             ...$gallery
         );
         AdminAuditLogger::record('person.force_deleted', 'person', $person->id, $person->city_id ? (int) $person->city_id : null, [
@@ -416,7 +448,7 @@ class PersonController extends Controller
             }
             foreach ($query->get() as $item) {
                 $gallery = is_array($item->gallery_images) ? $item->gallery_images : [];
-                \App\Support\UploadedFileCleaner::deleteStoredPath($item->portrait_image, $item->cover_image, ...$gallery);
+                \App\Support\UploadedFileCleaner::deleteStoredPath($item->portrait_image, $item->cover_image, $item->hero_image, ...$gallery);
                 $item->tags()->detach();
                 $item->categories()->detach();
                 $item->forceDelete();

@@ -403,6 +403,8 @@ class AuditSecurityAndDynamicTaxonomyTest extends TestCase
                 'city_id' => $city->id,
                 'category_id' => $cat->id,
                 'portrait_image' => '/storage/people/test-' . ($i + 1) . '.jpg',
+                'hero_image' => '/storage/people/heroes/test-' . ($i + 1) . '.jpg',
+                'show_in_hero' => true,
                 'status' => 'published',
                 'type' => 'icon',
             ]);

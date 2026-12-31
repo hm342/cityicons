@@ -2,9 +2,8 @@
   $cityId = is_object($city) ? $city->slug : ($city ?? 'city');
   $cityName = is_object($city) ? $city->name : ucfirst($cityId);
   $isFlagship = is_object($city) ? (bool) ($city->is_flagship ?? false) : false;
-  $heroCover = ($city && is_object($city) && $city->hero_image)
-    ? $city->hero_image
-    : (($featuredIcons ?? collect())->first()?->portrait_image ?: ($featuredIcons ?? collect())->first()?->cover_image);
+  $heroCover = ($city && is_object($city) && $city->hero_image) ? $city->hero_image : null;
+  $cityOgFallback = $heroCover ?: ($featuredIcons ?? collect())->first()?->portrait_image ?: ($featuredIcons ?? collect())->first()?->cover_image;
   $pageTitle = $cityName . ' Icons — ' . ($isFlagship ? 'Flagship Edition' : 'City Edition') . ' · CITYICONS';
   $subscribeLabel = $siteSettings['header_subscribe_label'] ?? 'Subscribe';
   $showSearch = ($siteSettings['header_show_search'] ?? '1') === '1';
@@ -17,8 +16,8 @@
   $cityCanonical = url('/' . $cityId);
   $cityDesc = $cityTagline
     ?: "Independent city-focused documentation of icons and living cultural heritage across {$cityName}.";
-  $cityOgImage = $heroCover
-    ? (str_starts_with($heroCover, 'http') ? $heroCover : asset(ltrim($heroCover, '/')))
+  $cityOgImage = $cityOgFallback
+    ? (str_starts_with($cityOgFallback, 'http') ? $cityOgFallback : asset(ltrim($cityOgFallback, '/')))
     : null;
   $citySchema = [
     '@context' => 'https://schema.org',
@@ -103,7 +102,9 @@
         @forelse($heroSlides as $idx => $slide)
           <div class="rm-hero-slide {{ $idx === 0 ? 'active is-active' : '' }}">
             @php
-              $slideBg = $slide->cover_image ?: ($slide->portrait_image ?? null) ?: $heroCover;
+              $slideBg = ($slide instanceof \App\Models\Person)
+                ? ($slide->hero_image ?: $heroCover)
+                : ($slide->cover_image ?: $heroCover);
               $slideTitle = $slide->name ?? $slide->title;
               $slideUrl = method_exists($slide, 'publicUrl')
                 ? $slide->publicUrl()

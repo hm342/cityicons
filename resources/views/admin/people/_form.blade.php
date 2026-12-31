@@ -190,8 +190,48 @@
         name="portrait_image_file"
         :label="$isEdit ? 'Replace Icon Image' : 'Upload Icon Image'"
         :currentImage="$isEdit ? ($person->portrait_image ?: $person->cover_image) : null"
-        helper="Choose a local portrait image (max 5 MB)."
+        helper="Choose a local portrait image for cards & directory (max 5 MB)."
       />
+    </div>
+
+    <!-- 2. Hero Showcase Section (Opt-in 16:9 Widescreen Cover) -->
+    @php
+      $showInHeroChecked = (bool) old('show_in_hero', $isEdit ? $person->show_in_hero : false);
+    @endphp
+    <div class="card" data-hero-card>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h2 class="card-title" style="margin-bottom:0;">Hero Section Image</h2>
+        <span class="badge badge-info" style="font-size:10px;">Optional</span>
+      </div>
+
+      <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:#fafbfd; cursor:pointer; margin-bottom:12px;">
+        <input
+          type="checkbox"
+          id="show_in_hero"
+          name="show_in_hero"
+          value="1"
+          {{ $showInHeroChecked ? 'checked' : '' }}
+          onchange="toggleHeroImageUpload(this.checked)"
+          style="accent-color:var(--primary); width:16px; height:16px; margin-top:2px; flex-shrink:0;"
+        >
+        <span>
+          <strong style="display:block; font-size:13px; color:var(--text-dark);">Show in Hero Section</strong>
+          <span style="display:block; font-size:11.5px; color:var(--text-muted); margin-top:2px;">Check this to feature this Icon inside the Homepage / City Hero banner. Unchecked Icons appear only in Street Views &amp; Directory.</span>
+        </span>
+      </label>
+
+      <div id="hero-image-upload-wrap" data-hero-upload-panel style="{{ $showInHeroChecked ? '' : 'display:none;' }}">
+        <x-admin.image-upload
+          name="hero_image_file"
+          :label="($isEdit && $person->hero_image) ? 'Replace Hero Image (16:9 Cover)' : 'Upload Hero Image (16:9 Cover) *'"
+          :currentImage="$isEdit ? $person->hero_image : null"
+          helper="Required when Show in Hero Section is checked. Use a 16:9 widescreen photo (e.g. 1920×1080) so it fills the hero cover cleanly."
+        />
+      </div>
+
+      @error('hero_image_file')
+        <div style="margin-top:8px; font-size:12px; color:#b91c1c; font-weight:600;">{{ $message }}</div>
+      @enderror
     </div>
 
     <!-- 2. Multi-Category Selection + City + Tier -->
@@ -312,6 +352,13 @@
 </div>
 
 <script>
+  function toggleHeroImageUpload(checked) {
+    const panel = document.getElementById('hero-image-upload-wrap');
+    if (panel) {
+      panel.style.display = checked ? '' : 'none';
+    }
+  }
+
   function syncPersonSubmitLabel(statusVal) {
     const btn = document.getElementById('person-submit-btn');
     if (!btn) return;

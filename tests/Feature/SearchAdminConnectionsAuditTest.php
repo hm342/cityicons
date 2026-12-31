@@ -412,4 +412,95 @@ class SearchAdminConnectionsAuditTest extends TestCase
         }
         $this->assertTrue($orderChanged, 'Expected city icons showcase order to shuffle across page reloads.');
     }
+
+    public function test_admin_hero_checkbox_requires_hero_image_and_controls_hero_visibility(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'tagline' => 'Coast & Craft Heritage',
+            'is_active' => true,
+            'show_on_home' => true,
+        ]);
+
+        // 1. Checking show_in_hero without uploading hero_image_file must fail validation cleanly
+        $this->actingAs($admin)
+            ->post('/admin/people', [
+                'name' => 'Hero Without Banner',
+                'city_id' => $city->id,
+                'status' => 'published',
+                'show_in_hero' => '1',
+            ])
+            ->assertSessionHasErrors('hero_image_file');
+
+        $this->assertDatabaseMissing('people', ['name' => 'Hero Without Banner']);
+
+        // 2. Uploading portrait + unchecked show_in_hero stores Icon cleanly but keeps it OUT of Hero
+        $portraitFile = \Illuminate\Http\UploadedFile::fake()->image('portrait.jpg', 800, 1000);
+        $this->actingAs($admin)
+            ->post('/admin/people', [
+                'name' => 'Street Views Only Icon',
+                'city_id' => $city->id,
+                'status' => 'published',
+                'portrait_image_file' => $portraitFile,
+            ])
+            ->assertRedirect(route('admin.people.index'));
+
+        $nonHeroIcon = Person::where('name', 'Street Views Only Icon')->firstOrFail();
+        $this->assertFalse((bool) $nonHeroIcon->show_in_hero);
+        $this->assertNull($nonHeroIcon->hero_image);
+
+        // City page renders fallback hero (never portrait headshot) when 0 hero-enabled Icons exist
+        $cityPageWithoutHero = $this->get('/bhavnagar')->assertStatus(200);
+        $cityPageWithoutHero->assertSee('rm-hero-slide--fallback', false);
+        $cityPageWithoutHero->assertSee('Street Views Only Icon');
+
+        // Homepage Hero also excludes non-hero Icon
+        $homeWithoutHero = $this->get('/')->assertStatus(200);
+        $homeWithoutHero->assertDontSee('hero-big-banner--spotlight', false);
+
+        // 3. Checking show_in_hero + uploading 16:9 hero_image_file puts ONLY that Icon in City & Home Hero
+        $heroBannerFile = \Illuminate\Http\UploadedFile::fake()->image('hero-cover.jpg', 1600, 900);
+        $this->actingAs($admin)
+            ->post('/admin/people', [
+                'name' => 'Opted In Hero Luminary',
+                'city_id' => $city->id,
+                'status' => 'published',
+                'show_in_hero' => '1',
+                'portrait_image_file' => \Illuminate\Http\UploadedFile::fake()->image('luminary-portrait.jpg', 800, 1000),
+                'hero_image_file' => $heroBannerFile,
+            ])
+            ->assertRedirect(route('admin.people.index'));
+
+        $heroIcon = Person::where('name', 'Opted In Hero Luminary')->firstOrFail();
+        $this->assertTrue((bool) $heroIcon->show_in_hero);
+        $this->assertStringStartsWith('/storage/people/heroes/', (string) $heroIcon->hero_image);
+
+        $cityPageWithHero = $this->get('/bhavnagar')->assertStatus(200);
+        $cityPageWithHero->assertSee($heroIcon->hero_image, false);
+        $cityPageWithHero->assertSee('Opted In Hero Luminary');
+        $cityPageWithHero->assertDontSee('rm-hero-slide--fallback', false);
+
+        $homeWithHero = $this->get('/')->assertStatus(200);
+        $homeWithHero->assertSee('hero-big-banner--spotlight', false);
+        $homeWithHero->assertSee($heroIcon->hero_image, false);
+        $homeWithHero->assertSee('Opted In Hero Luminary');
+
+        // Unchecking show_in_hero removes it cleanly from Hero on update
+        $this->actingAs($admin)
+            ->put('/admin/people/' . $heroIcon->id, [
+                'name' => 'Opted In Hero Luminary',
+                'city_id' => $city->id,
+                'status' => 'published',
+                'show_in_hero' => '0',
+            ])
+            ->assertRedirect(route('admin.people.index'));
+
+        $this->assertFalse((bool) $heroIcon->fresh()->show_in_hero);
+        $this->get('/bhavnagar')->assertStatus(200)->assertSee('rm-hero-slide--fallback', false);
+    }
 }

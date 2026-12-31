@@ -30,10 +30,10 @@ class CityFrontendController extends Controller
             ->shuffle()
             ->values();
 
-        // Populate rotating hero slides from published city Icons that have photography;
-        // empty cities (or zero-photo cities) naturally fall back to the editorial city hero backdrop.
+        // Populate rotating hero slides strictly from opted-in Icons with a dedicated hero_image;
+        // if none exist yet, render the city hero_image or editorial backdrop cleanly.
         $heroSlides = $featuredIcons
-            ->filter(fn (Person $icon): bool => !empty($icon->cover_image ?: $icon->portrait_image))
+            ->filter(fn (Person $icon): bool => (bool) $icon->show_in_hero && !empty($icon->hero_image))
             ->take(6)
             ->values();
         $heroArticle = null;

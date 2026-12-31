@@ -33,19 +33,12 @@ class CityFrontendController extends Controller
             ->take(24)
             ->get();
 
-        // 3. Rising & Article streams removed (Icons-only edition)
+        // 3. Rising, Article & City-page The List streams removed (Icons-only edition)
         $risingPeople = collect();
         $stories = collect();
         $cityArticlesCount = 0;
         $cityBlogsCount = 0;
-
-        // 4. The List (Strict city alphabetical archive preview)
-        $listPeople = Person::with(['category', 'city'])
-            ->published()
-            ->where('city_id', $city->id)
-            ->orderBy('name', 'asc')
-            ->take(6)
-            ->get();
+        $listPeople = collect();
 
         // 5. Magazine Editions (Strict city-scoped single rack: up to 3 latest editions)
         $magazineRack = MagazineEdition::with('city')

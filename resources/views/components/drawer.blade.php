@@ -227,7 +227,6 @@
 
           <div style="display:flex; flex-wrap:wrap; gap:10px 18px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.12); font-size:0.78rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase;">
             <a href="{{ url('/' . $cSlug . '/icons') }}" style="color:rgba(255,255,255,0.85);">Icons Directory</a>
-            <a href="{{ url('/' . $cSlug . '/the-list') }}" style="color:rgba(255,255,255,0.85);">The List</a>
             <a href="{{ url('/' . $cSlug . '/magazine') }}" style="color:rgba(255,255,255,0.85);">Magazine</a>
             <a href="{{ url('/' . $cSlug . '/featured-brands') }}" style="color:rgba(255,255,255,0.85);">Featured Brands</a>
             <a href="{{ url('/') }}" style="color:rgba(255,255,255,0.65);">All-India Home &rarr;</a>

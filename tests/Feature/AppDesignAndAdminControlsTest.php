@@ -1644,7 +1644,7 @@ class AppDesignAndAdminControlsTest extends TestCase
 
         $cityPage = $this->get('/surat')->assertStatus(200);
         $cityPage->assertSee('id="sec-featured-icons"', false);
-        $cityPage->assertSee('id="sec-the-list"', false);
+        $cityPage->assertDontSee('id="sec-the-list"', false);
         $cityPage->assertSee('Aarav Patel');
         $cityPage->assertDontSee('id="sec-rising"', false);
         $cityPage->assertDontSee('id="sec-stories"', false);

@@ -109,7 +109,7 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 15%;
+  object-position: center 12%;
 }
 
 .editorial-cover-img {
@@ -522,11 +522,10 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 }
 
 .hero-big-banner__img-wrap img {
-  transition: transform 0.5s var(--ease-editorial);
-}
-
-.hero-big-banner:hover .hero-big-banner__img-wrap img {
-  transform: scale(1.015);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
 }
 
 .hero-big-banner__top-shade {
@@ -1902,13 +1901,13 @@ body.rm-dark-theme #main-content {
   color: var(--text-muted);
 }
 
-/* Fullscreen City Hero */
+/* City Hero Frame (Uniform 16:9 Cover Fit) */
 .rm-hero-wrap {
   position: relative;
   width: 100%;
-  height: 100vh;
-  min-height: 620px;
-  max-height: 920px;
+  aspect-ratio: 16 / 9;
+  min-height: clamp(320px, 46vw, 680px);
+  max-height: 760px;
   background-color: #0d0d0d;
   overflow: hidden;
 }
@@ -2215,18 +2214,15 @@ body.rm-dark-theme #main-content {
 
 .rm-hero-bg {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: -10%;
+  inset: 0;
   width: 100%;
-  height: 120%;
+  height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: center 20%;
   background-size: cover;
   background-position: center;
-  will-change: transform;
-  transform: translate3d(0, 0, 0) scale(1.04);
-  transition: transform 6.5s var(--ease-editorial);
+  transform: none;
+  transition: none;
 }
 
 .rm-hero-slide.active,
@@ -2239,7 +2235,7 @@ body.rm-dark-theme #main-content {
 
 .rm-hero-slide.active .rm-hero-bg,
 .rm-hero-slide.is-active .rm-hero-bg {
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
 }
 
 .rm-hero-overlay {
@@ -2385,22 +2381,25 @@ body.rm-dark-theme #main-content {
   cursor: pointer;
   display: block;
   text-decoration: none;
-  border: none;
-  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 3px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tile-card:hover {
+  border-color: rgba(255, 255, 255, 0.54);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
 .tile-card-img {
   position: relative;
   top: 0;
   height: 100%;
-  translate: 0 var(--parallax-y, 0px);
-  will-change: transform, translate;
-  transition: transform 0.55s var(--ease-editorial), filter 0.45s var(--ease-editorial);
+  transition: filter 0.35s var(--ease-editorial);
 }
 
 .tile-card:hover .tile-card-img {
-  transform: scale(1.045);
-  filter: brightness(1.06) contrast(1.03);
+  filter: brightness(1.05) contrast(1.02);
 }
 
 .tile-card-overlay {
@@ -2508,22 +2507,25 @@ body.rm-dark-theme #main-content {
   cursor: pointer;
   display: block;
   text-decoration: none;
-  border: none;
-  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 3px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.rm-grid-card:hover {
+  border-color: rgba(255, 255, 255, 0.56);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
 .rm-grid-card-img {
   position: relative;
   top: 0;
   height: 100%;
-  translate: 0 var(--parallax-y, 0px);
-  will-change: transform, translate;
-  transition: transform 0.55s var(--ease-editorial), filter 0.45s var(--ease-editorial);
+  transition: filter 0.35s var(--ease-editorial);
 }
 
 .rm-grid-card:hover .rm-grid-card-img {
-  transform: scale(1.045);
-  filter: brightness(1.06) contrast(1.03);
+  filter: brightness(1.05) contrast(1.02);
 }
 
 .rm-grid-card-overlay {
@@ -2988,8 +2990,9 @@ nav[role="navigation"] svg {
     gap: 32px;
   }
   .rm-tiles-1,
-  .rm-tiles-2 {
-    grid-template-columns: 1fr 1fr;
+  .rm-tiles-2,
+  .rm-grid-cards {
+    grid-template-columns: repeat(2, 1fr);
     grid-auto-rows: auto;
   }
   .rm-tiles-1 .tile-card,

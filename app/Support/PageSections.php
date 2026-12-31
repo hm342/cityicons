@@ -110,17 +110,6 @@ class PageSections
                 'show_in_nav' => true,
                 'order' => 3,
             ],
-            'the_list' => [
-                'key' => 'the_list',
-                'admin_label' => 'The List Monthly Archive',
-                'anchor' => '#sec-the-list',
-                'nav_label' => 'The List',
-                'title' => 'A month in Icons.',
-                'subtitle' => "The List is a monthly archive of selected Icon profiles published by {$cityName} Icons. Names are presented alphabetically. It is not a ranking, competition or award.",
-                'enabled' => true,
-                'show_in_nav' => true,
-                'order' => 4,
-            ],
             'magazine' => [
                 'key' => 'magazine',
                 'admin_label' => 'Digital Magazine Feature',
@@ -130,7 +119,7 @@ class PageSections
                 'subtitle' => 'Selected Icon profiles, verified journeys and defining works presented through a curated digital edition.',
                 'enabled' => true,
                 'show_in_nav' => true,
-                'order' => 5,
+                'order' => 4,
             ],
             'closing' => [
                 'key' => 'closing',
@@ -141,7 +130,7 @@ class PageSections
                 'subtitle' => 'Some deserve permanence.',
                 'enabled' => true,
                 'show_in_nav' => false,
-                'order' => 6,
+                'order' => 5,
             ],
         ];
     }
@@ -194,7 +183,7 @@ class PageSections
                 'hero' => true,
                 'manifesto' => true,
                 'featured_icons' => $hasIcons,
-                'the_list' => $hasIcons,
+                'the_list' => false,
                 'magazine' => $hasMagazine,
                 'closing' => true,
             ];

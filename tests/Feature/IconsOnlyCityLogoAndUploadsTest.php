@@ -104,14 +104,17 @@ class IconsOnlyCityLogoAndUploadsTest extends TestCase
 
         $res = $this->get('/ahmedabad')->assertStatus(200);
 
-        // Every Icon's actual name (including slot #2 centerTall and #6/#7 extra icons) appears in Featured Icons
+        // Every Icon's actual name appears uniformly inside Featured Icons (.rm-grid-cards) without the legacy A month in Icons section
         $content = $res->getContent();
         $featuredStart = strpos($content, 'id="sec-featured-icons"');
-        $theListStart = strpos($content, 'id="sec-the-list"');
+        $featuredEnd = strpos($content, '</section>', (int) $featuredStart);
         $this->assertNotFalse($featuredStart);
-        $this->assertNotFalse($theListStart);
+        $this->assertNotFalse($featuredEnd);
+        $res->assertDontSee('id="sec-the-list"', false);
 
-        $featuredHtml = substr($content, $featuredStart, $theListStart - $featuredStart);
+        $featuredHtml = substr($content, $featuredStart, $featuredEnd - $featuredStart);
+        $this->assertStringContainsString('rm-grid-cards', $featuredHtml);
+        $this->assertStringNotContainsString('rm-tiles-2', $featuredHtml);
         foreach (range(1, 7) as $idx) {
             $this->assertStringContainsString("Icon Person Name {$idx}", $featuredHtml);
         }

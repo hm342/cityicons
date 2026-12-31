@@ -759,7 +759,7 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 }
 
 .city-news-mini-card {
-  flex: 0 0 280px;
+  flex: 0 0 220px;
   display: flex;
   flex-direction: column;
   background-color: var(--vogue-white);
@@ -780,7 +780,7 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 
 .city-news-mini-card__img {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   margin-bottom: 12px;
   background-color: var(--vogue-bg-light);
@@ -838,7 +838,9 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
   position: sticky;
   top: 108px;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  max-width: 380px;
+  margin: 0 auto;
+  aspect-ratio: 9 / 16;
   z-index: 10;
 }
 
@@ -938,7 +940,7 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 
 .vogue-sub-card__media {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   background-color: var(--vogue-bg-light);
   margin-bottom: 12px;
@@ -1085,7 +1087,7 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 }
 
 .city-cinema-card {
-  flex: 0 0 296px;
+  flex: 0 0 220px;
   display: flex;
   flex-direction: column;
   cursor: pointer;
@@ -1093,7 +1095,7 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 
 .city-cinema-card__media {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   background-color: var(--vogue-bg-light);
   margin-bottom: 12px;
@@ -1149,7 +1151,7 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
 .vogue-card__img-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   background-color: var(--vogue-bg-light);
   margin-bottom: 12px;
@@ -1789,12 +1791,12 @@ body.rm-dark-theme .vogue-btn-outline:hover {
 }
 
 .vogue-search-result-thumb {
-  width: 88px;
-  height: 50px;
-  aspect-ratio: 16 / 9;
+  width: 54px;
+  height: 96px;
+  aspect-ratio: 9 / 16;
   flex-shrink: 0;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 15%;
   background: var(--vogue-bg-light);
 }
 
@@ -2375,7 +2377,7 @@ body.rm-dark-theme #main-content {
 
 .tile-card {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   background-color: #141414;
   cursor: pointer;
@@ -2479,7 +2481,7 @@ body.rm-dark-theme #main-content {
 }
 
 .rm-tiles-3-top .tile-card {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
 }
 
 .rm-tiles-3-bottom {
@@ -2489,7 +2491,7 @@ body.rm-dark-theme #main-content {
 }
 
 .rm-tiles-3-bottom .tile-card {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
 }
 
 /* City 3-Column Card Grid */
@@ -2501,7 +2503,7 @@ body.rm-dark-theme #main-content {
 
 .rm-grid-card {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   background-color: #141414;
   cursor: pointer;
@@ -2645,10 +2647,10 @@ body.rm-dark-theme > section {
 }
 
 .rm-blog-media {
-  flex: 0 0 280px;
+  flex: 0 0 200px;
   align-self: flex-start;
-  width: 280px;
-  aspect-ratio: 16 / 9;
+  width: 200px;
+  aspect-ratio: 9 / 16;
   position: relative;
   overflow: hidden;
   border-radius: 0;
@@ -2979,7 +2981,8 @@ nav[role="navigation"] svg {
   .vogue-sticky-lead {
     position: relative;
     top: 0;
-    aspect-ratio: 16 / 9;
+    max-width: 440px;
+    aspect-ratio: 9 / 16;
   }
   .vogue-4col-grid,
   .city-4col-grid {
@@ -2997,12 +3000,12 @@ nav[role="navigation"] svg {
   }
   .rm-tiles-1 .tile-card,
   .rm-tiles-2 .tile-card {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 9 / 16;
   }
   .rm-tiles-1 .tile-tall,
   .rm-tiles-2 .tile-tall {
     grid-column: span 2;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 9 / 16;
   }
   .rm-subnav-list {
     gap: 16px;
@@ -3035,7 +3038,8 @@ nav[role="navigation"] svg {
     padding-top: 16px;
   }
   .vogue-sticky-lead {
-    aspect-ratio: 16 / 9;
+    max-width: 100%;
+    aspect-ratio: 9 / 16;
     height: auto;
   }
   .city-cinema-banner {
@@ -3106,7 +3110,7 @@ nav[role="navigation"] svg {
   .rm-tiles-1 .tile-tall,
   .rm-tiles-2 .tile-tall {
     grid-column: span 1;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 9 / 16;
   }
   .rm-blog-card {
     flex-direction: column;
@@ -3115,8 +3119,8 @@ nav[role="navigation"] svg {
   .rm-blog-media {
     flex: 0 0 auto;
     width: 100%;
-    max-width: 100%;
-    aspect-ratio: 16 / 9;
+    max-width: 320px;
+    aspect-ratio: 9 / 16;
   }
   .rm-blog-title {
     font-size: 1.25rem;

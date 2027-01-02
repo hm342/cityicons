@@ -355,9 +355,6 @@
                 @endif
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
-                  @if($other->category)
-                    <span class="cat-italic">{{ $other->category->name }}</span>
-                  @endif
                   <h3 class="rm-grid-card-title">{{ $other->name }}</h3>
                   <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">{{ $other->profession }}</p>
                 </div>

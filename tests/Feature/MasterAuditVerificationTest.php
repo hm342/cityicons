@@ -405,6 +405,16 @@ class MasterAuditVerificationTest extends TestCase
         $person = Person::where('name', 'Mehul Vadodaria')->firstOrFail();
         $this->assertFalse((bool) $person->is_sponsored);
 
+        // Create a second published icon in the same city so "More Documented Icons" renders
+        Person::create([
+            'name' => 'Sheldon Jackson',
+            'slug' => 'sheldon-jackson',
+            'city_id' => $city->id,
+            'category_id' => $cat->id,
+            'profession' => 'Cricketer',
+            'status' => 'published',
+        ]);
+
         // City page must NOT render manifesto section or category inside portrait cards,
         // and footer Contact actions must NOT contain Advertise / Nominate CTA buttons
         $cityRes = $this->get('/bhavnagar')->assertStatus(200);
@@ -414,8 +424,12 @@ class MasterAuditVerificationTest extends TestCase
         $cityRes->assertDontSee('ci-footer-btn--outline', false);
         $cityRes->assertSee('data-open-subscribe', false);
 
-        // Person details page omits signature quote blockquote, independence notice, nomination box, and Sponsored tag when off
+        // Person details page omits signature quote blockquote, independence notice, nomination box, Sponsored tag when off,
+        // and omits category labels on "More Documented Icons" image cards
         $personRes = $this->get('/person/' . $person->slug)->assertStatus(200);
+        $personRes->assertSee('More Documented Icons');
+        $personRes->assertSee('Sheldon Jackson');
+        $personRes->assertDontSee('<span class="cat-italic">', false);
         $personRes->assertDontSee('<blockquote', false);
         $personRes->assertDontSee('Documented Record ·', false);
         $personRes->assertDontSee('Editorial Independence Notice');

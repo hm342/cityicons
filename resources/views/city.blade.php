@@ -66,17 +66,20 @@
 
     @if($secKey === 'hero')
       <!-- ════════════════════════════════════════════════════════════
-           1. HERO SECTION (Real Moments Full-Bleed Hero & Minimal Header)
+           1. LUXURY EDITORIAL CITY HERO SECTION
            ════════════════════════════════════════════════════════════ -->
       <div id="sec-hero"></div>
-      <div class="rm-hero-wrap" id="rm-hero-wrap" style="--city-accent: {{ $cityAccent }};">
+      @php
+        $heroWrapImgPos = trim((string) ($city->image_position ?? '')) ?: 'center 20%';
+      @endphp
+      <div class="rm-hero-wrap ci-city-hero" id="rm-hero-wrap" style="--city-accent: {{ $cityAccent }};">
 
-        <!-- Top Floating Header Overlay (No Horizontal Subnav) -->
-        <header class="rm-header-overlay" id="rm-header-overlay">
+        <!-- Top Transparent Floating Header Overlay -->
+        <header class="rm-header-overlay ci-hero-header" id="rm-header-overlay">
           <div class="rm-header-row">
             <div class="rm-header-left">
               <button class="rm-menu-btn" id="btn-open-drawer" aria-label="Open Navigation Menu" aria-controls="vogue-drawer" aria-expanded="false">
-                <i class="fas fa-bars"></i>
+                <i class="fas fa-bars" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -90,7 +93,7 @@
               @endif
               @if($showSearch)
                 <button class="rm-menu-btn" id="btn-open-search" aria-label="Search" aria-controls="vogue-search-modal" aria-expanded="false">
-                  <i class="fas fa-search"></i>
+                  <i class="fas fa-search" aria-hidden="true"></i>
                 </button>
               @endif
             </div>
@@ -100,41 +103,57 @@
         @php $slideCount = isset($heroSlides) ? $heroSlides->count() : 0; @endphp
 
         @forelse($heroSlides as $idx => $slide)
-          <div class="rm-hero-slide {{ $idx === 0 ? 'active is-active' : '' }}">
-            @php
-              $slideBg = ($slide instanceof \App\Models\Person)
-                ? ($slide->hero_image ?: $heroCover)
-                : ($slide->cover_image ?: $heroCover);
-              $slideTitle = $slide->name ?? $slide->title;
-              $slideUrl = method_exists($slide, 'publicUrl')
-                ? $slide->publicUrl()
-                : url('/person/' . ($slide->slug ?: $slide->id));
-              $slideCta = ($slide instanceof \App\Models\Person) ? 'View Profile' : 'View Post';
-            @endphp
+          @php
+            $slideBg = ($slide instanceof \App\Models\Person)
+              ? ($slide->hero_image ?: $heroCover)
+              : ($slide->cover_image ?: $heroCover);
+            $slideImgPos = trim((string) ($slide->image_position ?? '')) ?: 'center 20%';
+            $slideTitle = $slide->name ?? $slide->title;
+            $slideCategory = $slide->category ? $slide->category->name : ($isFlagship ? 'Flagship Edition' : 'City Edition');
+            $rawSlideDesc = trim(strip_tags((string) ($slide->tagline ?? $slide->excerpt ?? $slide->profession ?? '')));
+            $slideDesc = $rawSlideDesc !== '' ? \Illuminate\Support\Str::limit($rawSlideDesc, 150) : '';
+            $slideIsFeatured = (bool) ($slide->is_featured ?? false);
+            $slideUrl = method_exists($slide, 'publicUrl')
+              ? $slide->publicUrl()
+              : url('/person/' . ($slide->slug ?: $slide->id));
+          @endphp
+          <div class="rm-hero-slide {{ $idx === 0 ? 'active is-active' : '' }}" @if($idx !== 0) aria-hidden="true" @endif>
             @if($slideBg)
               <img
                 src="{{ $slideBg }}"
                 alt="{{ $slideTitle }}"
-                class="rm-hero-bg"
+                class="rm-hero-bg ci-hero-media"
+                style="object-position: {{ e($slideImgPos) }};"
                 decoding="async"
-                loading="{{ $idx === 0 ? 'eager' : 'lazy' }}"
+                loading="{{ $idx <= 1 ? 'eager' : 'lazy' }}"
                 @if($idx === 0) fetchpriority="high" @endif
               >
             @else
-              <div class="rm-hero-bg" data-rm-parallax="hero" style="background:#141417;"></div>
+              <div class="rm-hero-bg ci-hero-media ci-hero-media--empty" aria-hidden="true"></div>
             @endif
-            <div class="rm-hero-overlay"></div>
-            <div class="rm-hero-content">
-              <span class="cat-italic">{{ $slide->category ? $slide->category->name : ($isFlagship ? 'Flagship Edition' : 'City Edition') }}</span>
-              @if($idx === 0)
-                <h1 class="rm-hero-title">{{ $slideTitle }}</h1>
-              @else
-                <h2 class="rm-hero-title">{{ $slideTitle }}</h2>
+            <div class="rm-hero-overlay ci-hero-scrim" aria-hidden="true"></div>
+
+            <div class="rm-hero-content ci-hero-editorial">
+              @if($slideIsFeatured)
+                <div class="ci-hero-featured-tag">Featured Personality</div>
               @endif
-              <a href="{{ $slideUrl }}" class="btn-pill rm-btn-effect">
-                <span>{{ $slideCta }}</span>
-                <span aria-hidden="true">&rarr;</span>
-              </a>
+              <div class="ci-hero-kicker">
+                <span class="cat-italic ci-hero-cat">{{ $slideCategory }}</span>
+              </div>
+              @if($idx === 0)
+                <h1 class="rm-hero-title ci-hero-title">{{ $slideTitle }}</h1>
+              @else
+                <h2 class="rm-hero-title ci-hero-title">{{ $slideTitle }}</h2>
+              @endif
+              @if($slideDesc !== '')
+                <p class="ci-hero-desc">{{ $slideDesc }}</p>
+              @endif
+              <div class="ci-hero-cta-wrap">
+                <a href="{{ $slideUrl }}" class="ci-hero-btn">
+                  <span>Explore Profile</span>
+                  <i class="fas fa-arrow-right ci-hero-btn__arrow" aria-hidden="true"></i>
+                </a>
+              </div>
             </div>
           </div>
         @empty
@@ -143,24 +162,28 @@
               <img
                 src="{{ $heroCover }}"
                 alt="{{ $secCfg['title'] ?? $cityName }}"
-                class="rm-hero-bg"
+                class="rm-hero-bg ci-hero-media"
+                style="object-position: {{ e($heroWrapImgPos) }};"
                 decoding="async"
                 loading="eager"
                 fetchpriority="high"
               >
             @endif
-            <div class="rm-hero-overlay"></div>
-            <div class="rm-hero-content">
-              <span class="cat-italic">
-                {{ $cityState ? $cityState . ' · ' : '' }}{{ $secCfg['subtitle'] ?: ($isFlagship ? 'Flagship Edition' : 'City Edition') }}
-              </span>
-              <h1 class="rm-hero-title">{{ $secCfg['title'] ?? "{$cityName}, Documented." }}</h1>
-              <p class="rm-hero-tagline">
+            <div class="rm-hero-overlay ci-hero-scrim" aria-hidden="true"></div>
+            <div class="rm-hero-content ci-hero-editorial">
+              <div class="ci-hero-kicker">
+                <span class="cat-italic ci-hero-cat">
+                  {{ $cityState ? $cityState . ' · ' : '' }}{{ $secCfg['subtitle'] ?: ($isFlagship ? 'Flagship Edition' : 'City Edition') }}
+                </span>
+              </div>
+              <h1 class="rm-hero-title ci-hero-title">{{ $secCfg['title'] ?? "{$cityName}, Documented." }}</h1>
+              <p class="rm-hero-tagline ci-hero-desc">
                 {{ $cityTagline ?: "Documenting verified icons across leadership, design, craftsmanship, and living culture in {$cityName}." }}
               </p>
-              <div class="rm-hero-actions">
-                <a href="#sec-featured-icons" class="ci-city-hero-ghost-btn">
-                  Explore Icons &darr;
+              <div class="rm-hero-actions ci-hero-cta-wrap">
+                <a href="#sec-featured-icons" class="ci-city-hero-ghost-btn ci-hero-btn">
+                  <span>Explore Icons</span>
+                  <i class="fas fa-arrow-down ci-hero-btn__arrow" aria-hidden="true"></i>
                 </a>
               </div>
             </div>
@@ -168,17 +191,23 @@
         @endforelse
 
         @if($slideCount > 1)
-          <button type="button" class="rm-hero-arrow prev" id="rm-edge-prev" aria-label="Previous Slide">
-            <i class="fas fa-chevron-left" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="rm-hero-arrow next" id="rm-edge-next" aria-label="Next Slide">
-            <i class="fas fa-chevron-right" aria-hidden="true"></i>
-          </button>
+          <div class="ci-hero-hud" aria-label="Hero Slide Navigation">
+            <div class="ci-hero-counter">
+              <span class="ci-hero-counter__cur" data-hero-current>01</span>
+              <span class="ci-hero-progress" aria-hidden="true">
+                <span class="ci-hero-progress__fill" data-hero-progress style="width: {{ round(100 / $slideCount, 2) }}%;"></span>
+              </span>
+              <span class="ci-hero-counter__total">{{ str_pad((string) $slideCount, 2, '0', STR_PAD_LEFT) }}</span>
+            </div>
 
-          <div class="rm-hero-dots">
-            @foreach($heroSlides as $idx => $s)
-              <button type="button" class="rm-hero-dot {{ $idx === 0 ? 'active is-active' : '' }}" aria-label="Slide {{ $idx + 1 }}" @if($idx === 0) aria-current="true" @endif></button>
-            @endforeach
+            <div class="ci-hero-arrows">
+              <button type="button" class="rm-hero-arrow prev ci-hero-arrow" id="rm-edge-prev" aria-label="Previous Slide">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="rm-hero-arrow next ci-hero-arrow" id="rm-edge-next" aria-label="Next Slide">
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
         @endif
 

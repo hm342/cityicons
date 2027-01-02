@@ -582,4 +582,44 @@ class SearchAdminConnectionsAuditTest extends TestCase
             ->assertSee('Timed Bhavnagar Partner')
             ->assertSee('data-ad-autohide="4000"', false);
     }
+
+    public function test_luxury_editorial_city_hero_slider_and_dynamic_fields(): void
+    {
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+        $cat = Category::create(['name' => 'Architecture', 'slug' => 'architecture', 'type' => 'person', 'is_active' => true]);
+
+        foreach (range(1, 3) as $idx) {
+            Person::create([
+                'name' => "Editorial Icon {$idx}",
+                'slug' => "editorial-icon-{$idx}",
+                'tagline' => "Pioneering architectural heritage across Gohilwad {$idx}.",
+                'city_id' => $city->id,
+                'category_id' => $cat->id,
+                'show_in_hero' => true,
+                'is_featured' => $idx === 1,
+                'hero_image' => "/storage/people/heroes/bhavnagar-{$idx}.jpg",
+                'status' => 'published',
+            ]);
+        }
+
+        $res = $this->get('/bhavnagar')->assertStatus(200);
+        $res->assertSee('ci-city-hero', false);
+        $res->assertSee('ci-hero-editorial', false);
+        $res->assertSee('Architecture');
+        $res->assertSee('Pioneering architectural heritage across Gohilwad', false);
+        $res->assertSee('Explore Profile');
+        $res->assertSee('Featured Personality');
+        $res->assertSee('object-position: center 20%;', false);
+        $res->assertSee('data-hero-current', false);
+        $res->assertSee('03');
+        $res->assertSee('ci-hero-progress__fill', false);
+        $res->assertSee('rm-edge-prev', false);
+        $res->assertSee('rm-edge-next', false);
+        $res->assertDontSee('class="rm-hero-dots"', false);
+    }
 }

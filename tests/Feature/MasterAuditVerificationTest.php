@@ -562,4 +562,59 @@ class MasterAuditVerificationTest extends TestCase
         $restoredRes->assertSee('Editorial Policy');
         $restoredRes->assertDontSee('Updated Editorial Standards');
     }
+
+    public function test_all_twelve_policies_update_and_reset_work_end_to_end(): void
+    {
+        $admin = $this->createSuperAdmin();
+        City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+
+        $policies = \App\Support\EditorialLinks::policies();
+        $this->assertCount(12, $policies);
+
+        foreach ($policies as $slug => $defaultTitle) {
+            // Edit form loads cleanly
+            $this->actingAs($admin)->get("/admin/policies/{$slug}/edit")
+                ->assertStatus(200)
+                ->assertSee("Edit Policy: {$defaultTitle}");
+
+            $newTitle = "Custom {$defaultTitle} Verified";
+            $newParagraph = "Verified policy paragraph for {$slug} on Bhavnagar Icons.";
+
+            // Update policy via Admin PUT
+            $this->actingAs($admin)->put("/admin/policies/{$slug}", [
+                'title' => $newTitle,
+                'content' => "<p>{$newParagraph}</p>",
+            ])->assertRedirect(route('admin.policies.edit', $slug));
+
+            // Index shows "Custom Edited"
+            $this->actingAs($admin)->get('/admin/policies')
+                ->assertStatus(200)
+                ->assertSee($newTitle);
+
+            // Live National + City pages both reflect updated title & body immediately
+            $this->get("/policies/{$slug}")
+                ->assertStatus(200)
+                ->assertSee($newTitle)
+                ->assertSee("Verified policy paragraph for {$slug} on CityIcons.");
+
+            $this->get("/bhavnagar/policies/{$slug}")
+                ->assertStatus(200)
+                ->assertSee($newTitle)
+                ->assertSee($newParagraph);
+
+            // Reset restores default copy cleanly
+            $this->actingAs($admin)->post("/admin/policies/{$slug}/reset")
+                ->assertRedirect(route('admin.policies.edit', $slug));
+
+            $this->get("/policies/{$slug}")
+                ->assertStatus(200)
+                ->assertSee($defaultTitle)
+                ->assertDontSee($newTitle);
+        }
+    }
 }

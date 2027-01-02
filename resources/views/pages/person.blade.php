@@ -198,7 +198,7 @@
           <div class="ci-editorial-prose ci-editorial-prose--dark" style="margin-bottom:28px;">
             @if($person->bio)
               @if(strip_tags($person->bio) !== $person->bio)
-                {!! \App\Support\HtmlSanitizer::clean($person->bio) !!}
+                {!! \App\Support\HtmlSanitizer::clean($person->bio, true) !!}
               @else
                 @foreach(explode("\n", $person->bio) as $para)
                   @if(trim($para))
@@ -234,9 +234,9 @@
 
           <!-- Official Standards Notice -->
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:20px 24px; border-radius:4px; margin-top:28px;">
-            <h3 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 6px;">
+            <h2 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 6px;">
               Editorial Independence Notice
-            </h3>
+            </h2>
             <p style="font-size:0.94rem; line-height:1.54; color:var(--text-muted); margin:0;">
               Icons documents individuals with a credible connection to {{ $cName }} and an established body of work in their field. Selection is based on verifiable achievement, contribution, influence and long-term editorial relevance. <strong>Recognition cannot be purchased.</strong>
             </p>
@@ -342,9 +342,9 @@
 
           <!-- Nomination Box -->
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px; margin-bottom:32px;">
-            <h3 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 8px;">
+            <h2 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 8px;">
               Know an Icon Worth Documenting?
-            </h3>
+            </h2>
             <p style="font-size:0.95rem; line-height:1.55; color:var(--text-muted); margin-bottom:18px;">
               Nominate yourself or someone whose work, journey or contribution deserves editorial consideration.
             </p>

@@ -126,7 +126,18 @@
             <textarea id="admin_notes" name="admin_notes" rows="4" class="form-control">{{ old('admin_notes', $nomination->admin_notes) }}</textarea>
           </div>
 
-          <x-admin.image-upload name="nominee_image_file" label="Supporting Photo / Portrait" :currentImage="$nomination->nominee_image_path ? route('admin.nominations.document', $nomination->id) : null" helper="Upload to replace existing photo" />
+          @php
+            $nomDocPath = (string) ($nomination->nominee_image_path ?? '');
+            $nomIsPdf = $nomDocPath !== '' && str_ends_with(strtolower($nomDocPath), '.pdf');
+            $nomDocUrl = $nomDocPath !== '' ? route('admin.nominations.document', $nomination->id) : null;
+          @endphp
+          @if($nomIsPdf && $nomDocUrl)
+            <div style="margin-bottom:12px; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:#f8fafc; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <span style="font-size:12px; font-weight:600; color:var(--text-dark);"><i class="fa-solid fa-file-pdf" style="color:var(--primary); margin-right:6px;"></i>Supporting PDF attached</span>
+              <a href="{{ $nomDocUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Download PDF</a>
+            </div>
+          @endif
+          <x-admin.image-upload name="nominee_image_file" label="Supporting Photo / Portrait" :currentImage="(!$nomIsPdf && $nomDocUrl) ? $nomDocUrl : null" helper="Upload to replace existing photo (max 5 MB)" />
 
           <div style="margin-top:20px; display:flex; gap:10px;">
             <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center; padding:12px;">

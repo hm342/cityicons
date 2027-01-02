@@ -26,14 +26,19 @@ class SearchFrontendController extends Controller
         $matchedCategories = collect();
         $people = collect();
 
-        $activeCities = City::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
-        $activeCategories = Category::forCity($selectedCity?->id)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->unique('slug')
-            ->values();
+        $activeCities = $isJson
+            ? collect()
+            : City::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $activeCategories = $isJson
+            ? collect()
+            : Category::with('city')
+                ->forCity($selectedCity?->id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get()
+                ->unique('slug')
+                ->values();
 
         if ($term !== '') {
             $escapedTerm = addcslashes($term, '\\%_');

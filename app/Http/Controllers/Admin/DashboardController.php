@@ -73,7 +73,7 @@ class DashboardController extends Controller
             $cityNames = City::whereIn('id', $allowedCityIds)->pluck('name');
             $nominationsQuery->where(function ($q) use ($cityNames): void {
                 foreach ($cityNames as $cName) {
-                    $escaped = addcslashes($cName, '%_');
+                    $escaped = addcslashes($cName, '\\%_');
                     $q->orWhere('nominee_city', 'like', "%{$escaped}%");
                 }
             });

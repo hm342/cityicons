@@ -121,22 +121,24 @@ class NominationFieldController extends Controller
     {
         $this->ensureAllCitiesAccess();
         $direction = $request->input('direction', 'up');
-        $ordered = NominationFormField::orderBy('sort_order')->orderBy('id')->get()->values();
-        $idx = $ordered->search(fn (NominationFormField $f): bool => $f->id === $id);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($id, $direction): void {
+            $ordered = NominationFormField::orderBy('sort_order')->orderBy('id')->get()->values();
+            $idx = $ordered->search(fn (NominationFormField $f): bool => $f->id === $id);
 
-        if ($idx !== false) {
-            $swapIdx = $direction === 'down' ? $idx + 1 : $idx - 1;
-            if (isset($ordered[$swapIdx])) {
-                $current = $ordered[$idx];
-                $neighbor = $ordered[$swapIdx];
-                $ordered[$idx] = $neighbor;
-                $ordered[$swapIdx] = $current;
+            if ($idx !== false) {
+                $swapIdx = $direction === 'down' ? $idx + 1 : $idx - 1;
+                if (isset($ordered[$swapIdx])) {
+                    $current = $ordered[$idx];
+                    $neighbor = $ordered[$swapIdx];
+                    $ordered[$idx] = $neighbor;
+                    $ordered[$swapIdx] = $current;
 
-                foreach ($ordered as $position => $item) {
-                    $item->update(['sort_order' => ($position + 1) * 10]);
+                    foreach ($ordered as $position => $item) {
+                        $item->update(['sort_order' => ($position + 1) * 10]);
+                    }
                 }
             }
-        }
+        });
 
         return redirect()->route('admin.nomination-fields.index')
             ->with('success', 'Nomination field order updated.');

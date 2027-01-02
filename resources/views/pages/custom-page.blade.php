@@ -74,7 +74,7 @@
                 <div class="rm-grid-card-overlay"></div>
                 <div class="rm-grid-card-body">
                   <span class="cat-italic">{{ $art->category ? $art->category->name : 'Story' }}</span>
-                  <h3 class="rm-grid-card-title">{{ $art->title }}</h3>
+                  <h2 class="rm-grid-card-title">{{ $art->title }}</h2>
                   <div class="post-share-inline" style="margin-top:8px;">
                     <span class="share-txt">Read Story &rarr;</span>
                   </div>
@@ -96,7 +96,7 @@
                 <span class="vogue-4col-card__rubric">
                   {{ $art->category ? $art->category->name : 'Editorial' }}{{ $art->city ? ' · ' . $art->city->name : '' }}
                 </span>
-                <h3 class="vogue-4col-card__hed">{{ $art->title }}</h3>
+                <h2 class="vogue-4col-card__hed">{{ $art->title }}</h2>
                 <div class="vogue-4col-card__byline">
                   <span class="vogue-4col-card__author">BY {{ strtoupper($art->author_name ?? 'Editorial Staff') }}</span>
                   @if($art->published_at)
@@ -147,7 +147,7 @@
                     {{ collect([$person->category?->name, $person->city?->name])->filter()->implode(' · ') }}
                   </span>
                 @endif
-                <h3 class="vogue-4col-card__hed">{{ $person->name }}</h3>
+                <h2 class="vogue-4col-card__hed">{{ $person->name }}</h2>
                 <div class="vogue-4col-card__byline"><span>{{ $person->profession }}</span></div>
               </a>
             @endforeach

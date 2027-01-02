@@ -123,25 +123,24 @@
       </div>
 
       <!-- Legal & Consent Verification (Page 16 of Handover PDF) -->
+      @php
+        $consentChecks = [
+          ['ok' => (bool) $nomination->consent_accuracy, 'label' => 'Confirmed accuracy of submitted materials'],
+          ['ok' => (bool) $nomination->consent_sharing, 'label' => 'Confirmed permission to share media and documentation'],
+          ['ok' => (bool) $nomination->consent_editorial, 'label' => 'Consented to editorial review and verification contact'],
+          ['ok' => (bool) $nomination->consent_no_payment, 'label' => 'Acknowledged that editorial recognition cannot be purchased'],
+          ['ok' => (bool) $nomination->consent_terms, 'label' => 'Agreed to Privacy Policy and editorial terms'],
+        ];
+      @endphp
       <div class="card">
         <h2 class="card-title" style="margin-bottom:16px;">Verified Consent &amp; Commitments</h2>
         <div style="display:flex; flex-direction:column; gap:10px; font-size:13px;">
-          <div style="display:flex; align-items:center; gap:10px; color:#15803d;">
-            <i class="fa-solid fa-circle-check"></i>
-            <span>Confirmed accuracy of submitted materials</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px; color:#15803d;">
-            <i class="fa-solid fa-circle-check"></i>
-            <span>Confirmed permission to share media and documentation</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px; color:#15803d;">
-            <i class="fa-solid fa-circle-check"></i>
-            <span>Consented to editorial review and verification contact</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px; color:#15803d;">
-            <i class="fa-solid fa-circle-check"></i>
-            <span>Acknowledged that editorial recognition cannot be purchased</span>
-          </div>
+          @foreach($consentChecks as $chk)
+            <div style="display:flex; align-items:center; gap:10px; color:{{ $chk['ok'] ? '#15803d' : '#b45309' }};">
+              <i class="fa-solid {{ $chk['ok'] ? 'fa-circle-check' : 'fa-circle-xmark' }}"></i>
+              <span>{{ $chk['label'] }}@if(!$chk['ok']) <em style="color:var(--text-muted);">(Not recorded)</em>@endif</span>
+            </div>
+          @endforeach
         </div>
       </div>
     </div>
@@ -165,9 +164,15 @@
             <i class="fa-solid fa-circle-info"></i>
             <div>
               Already converted!
-              <a href="{{ route('admin.people.edit', $nomination->converted_to_person_id) }}" style="font-weight:700; text-decoration:underline;">
-                View Created Profile →
-              </a>
+              @if(Auth::user()?->hasPermission('people.edit'))
+                <a href="{{ route('admin.people.edit', $nomination->converted_to_person_id) }}" style="font-weight:700; text-decoration:underline;">
+                  View Created Profile →
+                </a>
+              @else
+                <a href="{{ url('/person/' . ($nomination->convertedPerson?->slug ?: $nomination->converted_to_person_id)) }}" target="_blank" rel="noopener noreferrer" style="font-weight:700; text-decoration:underline;">
+                  View Profile →
+                </a>
+              @endif
             </div>
           </div>
         @else

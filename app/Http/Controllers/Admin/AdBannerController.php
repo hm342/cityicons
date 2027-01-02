@@ -112,9 +112,12 @@ class AdBannerController extends Controller
             $validated['cta_label'] = !empty($validated['cta_label']) ? $validated['cta_label'] : 'Explore';
         }
 
-        $validated = array_merge($validated, $this->handleUploads($request, $banner));
+        $filesToDelete = [];
+        $validated = array_merge($validated, $this->handleUploads($request, $banner, $filesToDelete));
 
         $banner->update($validated);
+
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
 
         return redirect()->route('admin.ad-banners.index')
             ->with('success', 'Advertisement banner updated.');
@@ -134,7 +137,7 @@ class AdBannerController extends Controller
     {
         $banner = AdBanner::findOrFail($id);
         $this->authorizeCityAccess($banner->city_id ? (int) $banner->city_id : null);
-        \App\Support\UploadedFileCleaner::deleteStoredPath($banner->image_one, $banner->image_two, $banner->logo_image);
+        // AdBanner uses SoftDeletes: preserve uploaded media until permanent purge
         $banner->delete();
 
         return redirect()->route('admin.ad-banners.index')
@@ -170,21 +173,22 @@ class AdBannerController extends Controller
     }
 
     /**
+     * @param  array<int, string|null>  $filesToDelete
      * @return array<string, string|null>
      */
-    private function handleUploads(Request $request, ?AdBanner $existing = null): array
+    private function handleUploads(Request $request, ?AdBanner $existing = null, array &$filesToDelete = []): array
     {
         $paths = [];
 
         foreach (['image_one' => 'image_one_file', 'image_two' => 'image_two_file', 'logo_image' => 'logo_image_file'] as $col => $input) {
             if ($request->hasFile($input)) {
                 if ($existing) {
-                    \App\Support\UploadedFileCleaner::deleteStoredPath($existing->{$col});
+                    $filesToDelete[] = $existing->{$col};
                 }
                 $paths[$col] = '/storage/' . $request->file($input)->store('ads', 'public');
             } elseif ($request->boolean('remove_' . $input)) {
                 if ($existing) {
-                    \App\Support\UploadedFileCleaner::deleteStoredPath($existing->{$col});
+                    $filesToDelete[] = $existing->{$col};
                 }
                 $paths[$col] = null;
             } elseif ($existing) {

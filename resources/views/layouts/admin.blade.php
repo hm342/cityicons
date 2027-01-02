@@ -245,7 +245,7 @@
       @endif
 
       <span class="nav-label">Public Site</span>
-      <a href="{{ $livePortalUrl }}" target="_blank" class="nav-item">
+      <a href="{{ $livePortalUrl }}" target="_blank" rel="noopener noreferrer" class="nav-item">
         <i class="fa-solid fa-arrow-up-right-from-square"></i>
         <span>{{ $livePortalLabel }}</span>
       </a>

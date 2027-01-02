@@ -76,7 +76,7 @@ class MagazineEditionController extends Controller
         \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request, $cityId): void {
             $validated['issue_number'] = !empty($validated['issue_number'])
                 ? (int) $validated['issue_number']
-                : ((int) (MagazineEdition::when($cityId, fn ($q) => $q->where('city_id', $cityId))->max('issue_number') ?? 0) + 1);
+                : ((int) (MagazineEdition::when($cityId, fn ($q) => $q->where('city_id', $cityId))->lockForUpdate()->max('issue_number') ?? 0) + 1);
 
             if (empty($validated['title'])) {
                 $pdfTitle = $request->hasFile('pdf_file')
@@ -115,7 +115,8 @@ class MagazineEditionController extends Controller
         $edition = MagazineEdition::findOrFail($id);
         $this->authorizeCityAccess($edition->city_id ? (int) $edition->city_id : null);
 
-        $cityId = $this->resolveSubmittedCityId($request->input('city_id') ?: $edition->city_id, $request->has('city_id'));
+        $submittedCityId = $request->has('city_id') ? $request->input('city_id') : $edition->city_id;
+        $cityId = $this->resolveSubmittedCityId($submittedCityId, $request->has('city_id'));
 
         $validated = $request->validate([
             'city_id' => ['nullable', 'exists:cities,id'],
@@ -135,9 +136,7 @@ class MagazineEditionController extends Controller
             'is_active' => ['boolean'],
         ]);
 
-        if ($cityId) {
-            $validated['city_id'] = $cityId;
-        }
+        $validated['city_id'] = $cityId;
         if (!empty($validated['category_id'])) {
             $allowedCatIds = $this->filterAllowedCategoryIds([(int) $validated['category_id']]);
             if (empty($allowedCatIds)) {
@@ -148,9 +147,11 @@ class MagazineEditionController extends Controller
         $validated['title'] = !empty($validated['title']) ? $validated['title'] : $edition->title;
         $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : $edition->is_active;
 
-        $this->processMedia($request, $validated, $edition);
+        $filesToDelete = [];
+        $this->processMedia($request, $validated, $edition, $filesToDelete);
 
         $edition->update($validated);
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
 
         return redirect()->route('admin.magazine-editions.index')->with('success', 'Magazine edition updated.');
     }
@@ -159,7 +160,7 @@ class MagazineEditionController extends Controller
     {
         $edition = MagazineEdition::findOrFail($id);
         $this->authorizeCityAccess($edition->city_id ? (int) $edition->city_id : null);
-        \App\Support\UploadedFileCleaner::deleteStoredPath($edition->cover_image, $edition->pdf_path);
+        // MagazineEdition uses SoftDeletes: preserve uploaded media until permanent purge
         $edition->delete();
 
         return redirect()->route('admin.magazine-editions.index')->with('success', 'Magazine edition deleted.');
@@ -169,19 +170,20 @@ class MagazineEditionController extends Controller
      * Handle cover artwork, PDF upload, automatic cover extraction, and page-count detection.
      *
      * @param  array<string, mixed>  $validated
+     * @param  array<int, string|null>  $filesToDelete
      */
-    private function processMedia(Request $request, array &$validated, ?MagazineEdition $existing = null): void
+    private function processMedia(Request $request, array &$validated, ?MagazineEdition $existing = null, array &$filesToDelete = []): void
     {
         // 1. Cover artwork upload or removal
         if ($request->hasFile('cover_image_file')) {
             if ($existing) {
-                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->cover_image);
+                $filesToDelete[] = $existing->cover_image;
             }
             $path = $request->file('cover_image_file')->store('magazine', 'public');
             $validated['cover_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_cover_image_file')) {
             if ($existing) {
-                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->cover_image);
+                $filesToDelete[] = $existing->cover_image;
             }
             $validated['cover_image'] = null;
         }
@@ -189,7 +191,7 @@ class MagazineEditionController extends Controller
         // 2. Magazine PDF upload -> direct flipbook source
         if ($request->hasFile('pdf_file')) {
             if ($existing) {
-                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->pdf_path);
+                $filesToDelete[] = $existing->pdf_path;
             }
             $pdfPath = $request->file('pdf_file')->store('magazine/pdfs', 'public');
             $validated['pdf_path'] = '/storage/' . $pdfPath;
@@ -210,7 +212,7 @@ class MagazineEditionController extends Controller
             }
         } elseif ($request->boolean('remove_pdf_file')) {
             if ($existing) {
-                \App\Support\UploadedFileCleaner::deleteStoredPath($existing->pdf_path);
+                $filesToDelete[] = $existing->pdf_path;
             }
             $validated['pdf_path'] = null;
             $validated['page_count'] = null;
@@ -255,17 +257,39 @@ class MagazineEditionController extends Controller
             return 0;
         }
 
-        $content = @file_get_contents($absolutePath);
-        if ($content === false) {
+        $handle = @fopen($absolutePath, 'rb');
+        if ($handle === false) {
             return 0;
         }
 
-        if (preg_match_all('/\/Count\s+(\d+)/', $content, $counts) && !empty($counts[1])) {
-            return max(array_map('intval', $counts[1]));
+        $maxCount = 0;
+        $pageMatches = 0;
+        $tail = '';
+
+        try {
+            while (!feof($handle)) {
+                $chunk = fread($handle, 65536);
+                if ($chunk === false || $chunk === '') {
+                    break;
+                }
+
+                $buffer = $tail . $chunk;
+                if (preg_match_all('/\/Count\s+(\d+)/', $buffer, $counts) && !empty($counts[1])) {
+                    $maxCount = max($maxCount, max(array_map('intval', $counts[1])));
+                }
+
+                $matches = preg_match_all('/\/Type\s*\/Page\b/', $buffer);
+                if (is_int($matches)) {
+                    $pageMatches += $matches;
+                }
+
+                // Keep a short overlap minus double-counting risk by trimming past matched tokens
+                $tail = strlen($buffer) > 64 ? substr($buffer, -64) : $buffer;
+            }
+        } finally {
+            fclose($handle);
         }
 
-        $matches = preg_match_all('/\/Type\s*\/Page\b/', $content);
-
-        return is_int($matches) ? $matches : 0;
+        return $maxCount > 0 ? $maxCount : $pageMatches;
     }
 }

@@ -31,7 +31,7 @@ class TagController extends Controller
         }
 
         if ($request->filled('search')) {
-            $s = addcslashes((string) $request->search, '%_');
+            $s = addcslashes((string) $request->search, '\\%_');
             $query->where('name', 'like', "%{$s}%");
         }
 
@@ -94,8 +94,6 @@ class TagController extends Controller
         if (!Auth::user()->hasAllCitiesAccess()) {
             $this->authorizeCityAccess($tag->city_id ? (int) $tag->city_id : null);
         }
-        $tag->articles()->detach();
-        $tag->people()->detach();
         $tag->delete();
 
         return back()->with('success', 'Tag deleted.');

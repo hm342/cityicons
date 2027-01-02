@@ -326,7 +326,12 @@
     openToken++;
     modal.hidden = true;
     modal.classList.remove('is-open');
-    document.body.style.overflow = '';
+    const anyOtherModalOpen = Boolean(
+      document.querySelector('#vogue-drawer.open, #vogue-search-modal.open, #ci-subscribe-modal.open, #ci-dialog-modal.is-open')
+    );
+    if (!anyOtherModalOpen) {
+      document.body.style.overflow = '';
+    }
     cleanupActiveBook(modal);
     if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
       lastModalTrigger.focus();
@@ -428,6 +433,9 @@
         pages.push(createBackCoverPage(meta));
       } catch (e) {
         pdfDoc = null;
+        if (statusEl && myToken === openToken) {
+          statusEl.textContent = 'Full PDF unavailable — showing preview';
+        }
       }
     }
 
@@ -494,7 +502,10 @@
         renderedPdfPages.add(pdfPageNum);
         if (loadingBadge) loadingBadge.style.display = 'none';
       } catch (err) {
-        // Ignore transient cancellation
+        const loadingBadge = slot.querySelector('.ci-book-pdf-loading');
+        if (loadingBadge) {
+          loadingBadge.textContent = 'Page unavailable';
+        }
       } finally {
         renderingPdfPages.delete(pdfPageNum);
       }
@@ -624,7 +635,13 @@
 
       const customTrigger = e.target.closest('[data-open-book-trigger]');
       if (customTrigger) {
-        const target = document.querySelector(customTrigger.getAttribute('data-open-book-trigger'));
+        const selector = customTrigger.getAttribute('data-open-book-trigger') || '';
+        let target = null;
+        try {
+          if (selector) target = document.querySelector(selector);
+        } catch (_) {
+          target = null;
+        }
         if (target) {
           e.preventDefault();
           openBookInModal(target);

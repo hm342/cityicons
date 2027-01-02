@@ -22,6 +22,10 @@
     'publisher' => [
       '@type' => 'NewsMediaOrganization',
       'name' => $siteSettings['site_name'] ?? 'CITYICONS',
+      'logo' => [
+        '@type' => 'ImageObject',
+        'url' => !empty($siteSettings['site_logo_light']) ? asset(ltrim($siteSettings['site_logo_light'], '/')) : asset('images/logo-cityicons.png'),
+      ],
     ],
   ];
   if ($articleImage) {
@@ -154,9 +158,9 @@
         <aside style="display:flex; flex-direction:column; gap:20px;">
           @if($article->pdf_path)
             <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:22px; border-radius:4px;">
-              <h3 style="font-family:var(--font-sans); font-size:1.15rem; font-weight:700; color:#fff; margin-bottom:8px;">
+              <h2 style="font-family:var(--font-sans); font-size:1.15rem; font-weight:700; color:#fff; margin-bottom:8px;">
                 Attached PDF Feature
-              </h3>
+              </h2>
               <p style="font-size:0.88rem; line-height:1.5; color:var(--text-muted); margin-bottom:14px;">
                 Read or download the full archival PDF document for this {{ $article->category ? strtolower($article->category->name) . ' ' : '' }}feature.
               </p>
@@ -171,9 +175,9 @@
             </div>
           @endif
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:22px; border-radius:4px;">
-            <h3 style="font-family:var(--font-sans); font-size:1.2rem; font-weight:700; color:#fff; margin-bottom:8px;">
+            <h2 style="font-family:var(--font-sans); font-size:1.2rem; font-weight:700; color:#fff; margin-bottom:8px;">
               {{ $hasCity ? $cName . ' Icons Edition' : 'CityIcons Network' }}
-            </h3>
+            </h2>
             <p style="font-size:0.9rem; line-height:1.52; color:var(--text-muted); margin-bottom:14px;">
               Documenting credible people, meaningful journeys and lasting contributions{{ $hasCity ? ' connected to ' . $cName : ' across India' }}.
             </p>
@@ -183,9 +187,9 @@
           </div>
 
           <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:22px; border-radius:4px;">
-            <h3 style="font-family:var(--font-sans); font-size:1.08rem; font-weight:700; color:#fff; margin:0 0 8px;">
+            <h2 style="font-family:var(--font-sans); font-size:1.08rem; font-weight:700; color:#fff; margin:0 0 8px;">
               Know a Story Worth Documenting?
-            </h3>
+            </h2>
             <p style="font-size:0.9rem; line-height:1.52; color:var(--text-muted); margin-bottom:14px;">
               Nominate yourself or someone whose work, journey or contribution deserves editorial consideration.
             </p>

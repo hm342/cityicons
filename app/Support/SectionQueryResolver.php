@@ -221,6 +221,10 @@ class SectionQueryResolver
             $query->whereIn('city_id', $cityIds);
         }
 
+        if (in_array($section->person_type, ['icon', 'rising', 'voice'], true)) {
+            $query->where('type', $section->person_type);
+        }
+
         if (!empty($section->category_id)) {
             $query->inCategories([$section->category_id]);
         }

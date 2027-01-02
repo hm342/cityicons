@@ -80,7 +80,7 @@
     </form>
 
     @if($canBulk && $articles->isNotEmpty())
-      <form id="articles-bulk-form" action="{{ route('admin.articles.bulk') }}" method="POST">
+      <form id="articles-bulk-form" action="{{ route('admin.articles.bulk') }}" method="POST" data-confirm="Apply this bulk action to the selected items?" data-confirm-title="Confirm Bulk Action" data-confirm-btn="Apply Action">
         @csrf
         <div class="admin-bulk-bar">
           <div style="display:flex; align-items:center; gap:10px;">

@@ -56,20 +56,30 @@ class AppServiceProvider extends ServiceProvider
             }
 
             /** @var array<string, mixed> $siteSettings */
-            $siteSettings = Schema::hasTable('settings')
-                ? Setting::all()->pluck('value', 'key')->all()
-                : [];
+            $siteSettings = Cache::remember('site_settings', 3600, function (): array {
+                return Schema::hasTable('settings')
+                    ? Setting::all()->pluck('value', 'key')->all()
+                    : [];
+            });
 
-            $navBoxCities = Schema::hasTable('cities')
-                ? City::where('is_active', true)
-                    ->where('show_in_nav', true)
-                    ->orderBy('sort_order')
-                    ->orderBy('name')
-                    ->get()
-                : collect();
+            $navBoxCityRows = Cache::remember('nav_box_cities', 3600, function (): array {
+                return Schema::hasTable('cities')
+                    ? City::where('is_active', true)
+                        ->where('show_in_nav', true)
+                        ->orderBy('sort_order')
+                        ->orderBy('name')
+                        ->get()
+                        ->toArray()
+                    : [];
+            });
+            $navBoxCities = City::hydrate($navBoxCityRows);
 
-            $navItemRows = Schema::hasTable('navigation_items')
-                ? NavigationItem::with(['category', 'page'])
+            $navItemRows = Cache::remember('site_navigation', 3600, function (): array {
+                if (!Schema::hasTable('navigation_items')) {
+                    return [];
+                }
+
+                return NavigationItem::with(['category', 'page'])
                     ->active()
                     ->orderBy('sort_order')
                     ->orderBy('id')
@@ -85,30 +95,36 @@ class AppServiceProvider extends ServiceProvider
 
                         return $row;
                     })
-                    ->all()
-                : [];
+                    ->all();
+            });
             $siteNavigation = NavigationItem::hydrate($navItemRows)->groupBy('group');
 
-            $menuCategories = Schema::hasTable('categories') && Schema::hasColumn('categories', 'show_in_menu')
-                ? Category::whereNull('city_id')
-                    ->where('is_active', true)
-                    ->where('show_in_menu', true)
-                    ->orderBy('sort_order')
-                    ->orderBy('name')
-                    ->get()
-                : collect();
+            $menuCategoryRows = Cache::remember('menu_categories', 3600, function (): array {
+                return Schema::hasTable('categories') && Schema::hasColumn('categories', 'show_in_menu')
+                    ? Category::whereNull('city_id')
+                        ->where('is_active', true)
+                        ->where('show_in_menu', true)
+                        ->orderBy('sort_order')
+                        ->orderBy('name')
+                        ->get()
+                        ->toArray()
+                    : [];
+            });
+            $menuCategories = Category::hydrate($menuCategoryRows);
 
-            $navGroupFlags = Schema::hasTable('navigation_items')
-                ? NavigationItem::query()
-                    ->where('is_active', true)
-                    ->whereIn('group', ['main', 'publication', 'policies', 'footer_explore', 'footer_policies'])
-                    ->select('group')
-                    ->distinct()
-                    ->pluck('group')
-                    ->flip()
-                    ->map(fn (): bool => true)
-                    ->all()
-                : [];
+            $navGroupFlags = Cache::remember('nav_group_flags', 3600, function (): array {
+                return Schema::hasTable('navigation_items')
+                    ? NavigationItem::query()
+                        ->where('is_active', true)
+                        ->whereIn('group', ['main', 'publication', 'policies', 'footer_explore', 'footer_policies'])
+                        ->select('group')
+                        ->distinct()
+                        ->pluck('group')
+                        ->flip()
+                        ->map(fn (): bool => true)
+                        ->all()
+                    : [];
+            });
 
             $payload = [
                 'siteSettings' => $siteSettings,
@@ -132,6 +148,15 @@ class AppServiceProvider extends ServiceProvider
                     Cache::forget("city_section_avail_{$cId}");
                 }
             }
+            if (is_object($model) && !$model instanceof City && method_exists($model, 'wasChanged') && $model->wasChanged('city_id')) {
+                $oldCityId = $model->getOriginal('city_id');
+                if ($oldCityId) {
+                    Cache::forget("city_section_avail_{$oldCityId}");
+                }
+            }
+            if ($model instanceof Category) {
+                Cache::forget('menu_categories');
+            }
             if ($model instanceof City) {
                 Cache::forget('active_cities_nav');
                 Cache::forget('nav_box_cities');
@@ -141,6 +166,12 @@ class AppServiceProvider extends ServiceProvider
             $modelClass::saved($flushContentCaches);
             $modelClass::deleted($flushContentCaches);
         }
+        Setting::saved(static function (): void {
+            Cache::forget('site_settings');
+        });
+        Setting::deleted(static function (): void {
+            Cache::forget('site_settings');
+        });
         NavigationItem::saved(static function (): void {
             Cache::forget('nav_group_flags');
             Cache::forget('site_navigation');

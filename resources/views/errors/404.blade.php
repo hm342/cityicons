@@ -1,4 +1,4 @@
-<x-layouts.app title="404 — Page Not Found · CITYICONS">
+<x-layouts.app title="404 — Page Not Found · CITYICONS" robots="noindex, nofollow">
 
   <section style="padding:80px 0; text-align:center;">
     <div class="vogue-container">

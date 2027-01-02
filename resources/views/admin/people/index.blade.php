@@ -70,7 +70,7 @@
     </form>
 
     @if($canBulk && $people->isNotEmpty())
-      <form id="people-bulk-form" action="{{ route('admin.people.bulk') }}" method="POST">
+      <form id="people-bulk-form" action="{{ route('admin.people.bulk') }}" method="POST" data-confirm="Apply this bulk action to the selected profiles?" data-confirm-title="Confirm Bulk Action" data-confirm-btn="Apply Action">
         @csrf
         <div class="admin-bulk-bar">
           <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer;">

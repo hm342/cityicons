@@ -164,7 +164,7 @@ class DirectoryController extends Controller
             ->published()
             ->where(function ($q) use ($slug) {
                 $q->where('slug', $slug);
-                if (is_numeric($slug)) {
+                if (ctype_digit((string) $slug)) {
                     $q->orWhere('id', (int) $slug);
                 }
             })

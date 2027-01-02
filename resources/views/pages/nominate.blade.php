@@ -224,7 +224,7 @@
                       >
                       <span>
                         @if($cb->field_key === 'confirm_privacy')
-                          I agree to the <a href="{{ $privacyUrl }}" target="_blank" style="text-decoration:underline; font-weight:600;">Privacy Policy</a> and editorial verification process.{{ $cb->is_required ? ' *' : '' }}
+                          I agree to the <a href="{{ $privacyUrl }}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline; font-weight:600;">Privacy Policy</a> and editorial verification process.{{ $cb->is_required ? ' *' : '' }}
                         @else
                           {{ $cb->label }}{{ $cb->is_required ? ' *' : '' }}
                         @endif

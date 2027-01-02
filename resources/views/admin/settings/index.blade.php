@@ -4,20 +4,28 @@
 
 @section('content')
 
+  @php
+    $activeTab = old('active_tab', request('tab', 'pages-copy'));
+    $validTabs = ['pages-copy', 'brand', 'nav-theme', 'homepage', 'footer', 'alerts'];
+    if (!in_array($activeTab, $validTabs, true)) {
+      $activeTab = 'pages-copy';
+    }
+  @endphp
+
   <div style="max-width:1000px;" data-admin-tabs>
     <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data">
       @csrf
       <input type="hidden" name="home_cities_submitted" value="1">
       <input type="hidden" name="header_footer_controls_submitted" value="1">
-      <input type="hidden" name="active_tab" value="{{ request('tab', 'pages-copy') }}">
+      <input type="hidden" name="active_tab" value="{{ $activeTab }}">
 
-      <div class="admin-tabs">
-        <button type="button" class="admin-tab-btn is-active" data-tab-target="pages-copy">About, Contact &amp; Advertise</button>
-        <button type="button" class="admin-tab-btn" data-tab-target="brand">Brand &amp; Header</button>
-        <button type="button" class="admin-tab-btn" data-tab-target="nav-theme">Fullscreen Nav Theme</button>
-        <button type="button" class="admin-tab-btn" data-tab-target="homepage">Homepage &amp; Cities</button>
-        <button type="button" class="admin-tab-btn" data-tab-target="footer">Footer &amp; Buttons</button>
-        <button type="button" class="admin-tab-btn" data-tab-target="alerts">Notifications &amp; Analytics</button>
+      <div class="admin-tabs" role="tablist" aria-label="Settings Sections">
+        <button type="button" role="tab" aria-selected="{{ $activeTab === 'pages-copy' ? 'true' : 'false' }}" class="admin-tab-btn {{ $activeTab === 'pages-copy' ? 'is-active' : '' }}" data-tab-target="pages-copy">About, Contact &amp; Advertise</button>
+        <button type="button" role="tab" aria-selected="{{ $activeTab === 'brand' ? 'true' : 'false' }}" class="admin-tab-btn {{ $activeTab === 'brand' ? 'is-active' : '' }}" data-tab-target="brand">Brand &amp; Header</button>
+        <button type="button" role="tab" aria-selected="{{ $activeTab === 'nav-theme' ? 'true' : 'false' }}" class="admin-tab-btn {{ $activeTab === 'nav-theme' ? 'is-active' : '' }}" data-tab-target="nav-theme">Fullscreen Nav Theme</button>
+        <button type="button" role="tab" aria-selected="{{ $activeTab === 'homepage' ? 'true' : 'false' }}" class="admin-tab-btn {{ $activeTab === 'homepage' ? 'is-active' : '' }}" data-tab-target="homepage">Homepage &amp; Cities</button>
+        <button type="button" role="tab" aria-selected="{{ $activeTab === 'footer' ? 'true' : 'false' }}" class="admin-tab-btn {{ $activeTab === 'footer' ? 'is-active' : '' }}" data-tab-target="footer">Footer &amp; Buttons</button>
+        <button type="button" role="tab" aria-selected="{{ $activeTab === 'alerts' ? 'true' : 'false' }}" class="admin-tab-btn {{ $activeTab === 'alerts' ? 'is-active' : '' }}" data-tab-target="alerts">Notifications &amp; Analytics</button>
       </div>
 
       <!-- Tab 1 (Primary): Brand & Header (also toggled) -->
@@ -59,20 +67,22 @@
             <div>
               <x-admin.image-upload
                 name="site_logo_light_file"
+                removeName="remove_site_logo_light"
                 label="Header Light-Canvas Logo (Optional Override)"
                 :currentImage="!empty($settings['site_logo_light']) ? $settings['site_logo_light'] : null"
                 previewFit="contain"
-                helper="Replaces default dark ink masthead logo on white National pages (empty margins are trimmed automatically)."
+                helper="Replaces default dark ink masthead logo on white National pages (max 2 MB; empty margins are trimmed automatically)."
               />
             </div>
             <div>
               <x-admin.image-upload
                 name="site_logo_dark_file"
+                removeName="remove_site_logo_dark"
                 label="Dark Canvas / Footer Logo (Optional Override)"
                 :currentImage="!empty($settings['site_logo_dark']) ? $settings['site_logo_dark'] : null"
                 previewFit="contain"
                 previewBg="dark"
-                helper="Automatically cropped to full size and converted to crisp white for Footer and Dark Drawer."
+                helper="Automatically cropped to full size and converted to crisp white for Footer and Dark Drawer (max 2 MB)."
               />
             </div>
           </div>
@@ -435,7 +445,7 @@
             </div>
           </div>
 
-          <div class="form-row">
+          <div class="admin-grid-2">
             <div class="form-group">
               <label class="form-label" for="grievance_officer_name">DPDPA Grievance Officer Name</label>
               <input type="text" id="grievance_officer_name" name="grievance_officer_name" value="{{ old('grievance_officer_name', $settings['grievance_officer_name'] ?? 'Editorial & Privacy Desk') }}" class="form-control">
@@ -509,7 +519,7 @@
 
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label" for="google_analytics_id">Google Analytics 4 Measurement ID (GA4)</label>
-            <input type="text" id="google_analytics_id" name="google_analytics_id" value="{{ old('google_analytics_id', $settings['google_analytics_id'] ?? env('GOOGLE_ANALYTICS_ID', '')) }}" class="form-control" placeholder="G-XXXXXXXXXX" style="font-family:monospace; max-width:320px;">
+            <input type="text" id="google_analytics_id" name="google_analytics_id" value="{{ old('google_analytics_id', $settings['google_analytics_id'] ?? config('services.google.analytics_id', '')) }}" class="form-control" placeholder="G-XXXXXXXXXX" style="font-family:monospace; max-width:320px;">
           </div>
         </div>
       </div>

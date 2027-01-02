@@ -33,7 +33,7 @@
             value="{{ $term ?? '' }}"
             placeholder="Search icons, categories, or cities"
             autofocus
-            style="flex:1 1 260px; border:none; outline:none; font-family:var(--font-didot); font-size:clamp(1.35rem, 2.4vw, 1.85rem); background:transparent; color:var(--vogue-black);"
+            style="flex:1 1 260px; border:none; border-radius:2px; font-family:var(--font-didot); font-size:clamp(1.35rem, 2.4vw, 1.85rem); background:transparent; color:var(--vogue-black);"
           >
 
           @if(isset($activeCities) && $activeCities->isNotEmpty())
@@ -230,7 +230,9 @@
               </h2>
               <div style="display:flex; flex-wrap:wrap; gap:10px;">
                 @foreach($activeCategories as $catOption)
-                  <a href="{{ url('/category/' . $catOption->slug) }}" class="editorial-filter-pill">{{ $catOption->name }}</a>
+                  <a href="{{ url(($catOption->city ? '/' . $catOption->city->slug : '') . '/category/' . $catOption->slug) }}" class="editorial-filter-pill">
+                    {{ $catOption->name }}{{ $catOption->city ? ' (' . $catOption->city->name . ')' : '' }}
+                  </a>
                 @endforeach
               </div>
             </div>

@@ -15,7 +15,7 @@
   :title="$pageTitle"
   :description="$pageDesc"
   :canonical="\App\Support\EditorialLinks::listingCanonical($baseRoute)"
-  :robots="\App\Support\EditorialLinks::listingRobots()"
+  :robots="\App\Support\EditorialLinks::listingRobots(['year', 'month', 'letter', 'q', 'category', 'page'])"
   :city="$city ?? null"
   :darkTheme="$isCity"
   :transparentHeader="$isCity"

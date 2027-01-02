@@ -1,7 +1,6 @@
 @php
   $rawGaId = $siteSettings['google_analytics_id']
-      ?? config('services.google.analytics_id')
-      ?? env('GOOGLE_ANALYTICS_ID');
+      ?? config('services.google.analytics_id');
 
   $gaId = is_string($rawGaId) && preg_match('/^(G|UA|AW|DC)-[A-Za-z0-9-]+$/', trim($rawGaId))
       ? trim($rawGaId)

@@ -107,32 +107,37 @@ trait ManagesPageSections
      */
     protected function reorderSection(PageSection $section, string $direction): void
     {
-        $siblings = PageSection::where('page_id', $section->page_id)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
-            ->values();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($section, $direction): void {
+            $siblings = PageSection::where('page_id', $section->page_id)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->values();
 
-        foreach ($siblings as $idx => $row) {
-            if ((int) $row->sort_order !== ($idx + 1)) {
-                $row->update(['sort_order' => $idx + 1]);
+            foreach ($siblings as $idx => $row) {
+                $normalized = $idx + 1;
+                if ((int) $row->sort_order !== $normalized) {
+                    $row->sort_order = $normalized;
+                    $row->save();
+                }
             }
-        }
 
-        $idx = $siblings->search(fn (PageSection $row): bool => $row->id === $section->id);
-        if ($idx === false) {
-            return;
-        }
+            $idx = $siblings->search(fn (PageSection $row): bool => $row->id === $section->id);
+            if ($idx === false) {
+                return;
+            }
 
-        $swapIdx = $direction === 'up' ? $idx - 1 : $idx + 1;
-        if ($swapIdx < 0 || $swapIdx >= $siblings->count()) {
-            return;
-        }
+            $swapIdx = $direction === 'up' ? $idx - 1 : $idx + 1;
+            if ($swapIdx < 0 || $swapIdx >= $siblings->count()) {
+                return;
+            }
 
-        $other = $siblings[$swapIdx];
-        $currentOrder = $section->sort_order;
-        $section->update(['sort_order' => $other->sort_order]);
-        $other->update(['sort_order' => $currentOrder]);
+            $current = $siblings[$idx];
+            $other = $siblings[$swapIdx];
+            $currentOrder = (int) $current->sort_order;
+            $current->update(['sort_order' => (int) $other->sort_order]);
+            $other->update(['sort_order' => $currentOrder]);
+        });
 
         Cache::forget('national_sections');
     }

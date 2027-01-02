@@ -1185,6 +1185,23 @@ body.rm-dark-theme .ci-ad-band--dark .ci-ad-cta {
   margin: 4px 0 8px;
 }
 
+.rm-dark-theme .vogue-card {
+  background: #1a1a1d;
+  color: #f4f4f5;
+}
+
+.rm-dark-theme .vogue-card__img-wrap {
+  background-color: #242429;
+}
+
+.rm-dark-theme .vogue-card__body {
+  padding: 6px 10px 12px;
+}
+
+.rm-dark-theme .vogue-card__title {
+  color: #ffffff;
+}
+
 .vogue-card-badge-gallery {
   position: absolute;
   bottom: 12px;
@@ -1763,7 +1780,11 @@ body.rm-dark-theme .vogue-btn-outline:hover {
   font-size: clamp(1.4rem, 3vw, 2.1rem);
   color: var(--vogue-black);
   padding: 12px 0;
-  outline: none;
+}
+
+.vogue-search-input:focus-visible {
+  outline: 2px solid var(--vogue-red, #b51622);
+  outline-offset: 4px;
 }
 
 .vogue-search-submit {
@@ -3401,8 +3422,12 @@ section[id^="sec-"] {
   color: var(--ci-nav-text);
   font-family: var(--font-sans);
   font-size: 0.875rem;
-  outline: none;
   padding: 6px 0;
+}
+
+.ci-fs-nav__search-input:focus-visible {
+  outline: 2px solid var(--ci-nav-accent, #b51622);
+  outline-offset: 4px;
 }
 
 .ci-fs-nav__search-input::placeholder {
@@ -3810,7 +3835,12 @@ section[id^="sec-"] {
   color: #ffffff;
   font-family: var(--font-sans);
   font-size: 0.875rem;
-  outline: none;
+}
+
+.ci-subscribe-input:focus-visible {
+  border-color: var(--vogue-red, #b51622);
+  outline: 2px solid rgba(181, 22, 34, 0.65);
+  outline-offset: 2px;
 }
 
 .ci-subscribe-input:focus {
@@ -4137,7 +4167,11 @@ section[id^="sec-"] {
   cursor: pointer;
   perspective: 1600px;
   text-align: left;
-  outline: none;
+}
+
+.ci-book-3d:focus-visible {
+  outline: 2px solid var(--vogue-red, #b51622);
+  outline-offset: 6px;
 }
 
 .ci-book-3d--featured {

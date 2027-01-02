@@ -17,19 +17,29 @@ class UploadedFileCleaner
             }
 
             $clean = trim($raw);
-            if ($clean === '' || str_contains($clean, '..')) {
+            if ($clean === '' || str_contains($clean, '..') || str_contains($clean, '\\') || str_contains($clean, "\0")) {
                 continue;
             }
 
             if (str_starts_with($clean, 'private/')) {
-                Storage::disk('local')->delete($clean);
+                $disk = Storage::disk('local');
+                $base = realpath($disk->path('private'));
+                $full = $base ? realpath($disk->path($clean)) : false;
+                if ($base !== false && $full !== false && str_starts_with($full, $base . DIRECTORY_SEPARATOR) && is_file($full)) {
+                    $disk->delete($clean);
+                }
                 continue;
             }
 
             if (str_starts_with($clean, '/storage/')) {
                 $rel = ltrim(substr($clean, strlen('/storage/')), '/');
                 if ($rel !== '') {
-                    Storage::disk('public')->delete($rel);
+                    $disk = Storage::disk('public');
+                    $base = realpath($disk->path(''));
+                    $full = $base ? realpath($disk->path($rel)) : false;
+                    if ($base !== false && $full !== false && str_starts_with($full, $base . DIRECTORY_SEPARATOR) && is_file($full)) {
+                        $disk->delete($rel);
+                    }
                 }
             }
         }

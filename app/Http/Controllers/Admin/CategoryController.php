@@ -46,19 +46,38 @@ class CategoryController extends Controller
 
         $categories = $query->get();
 
-        // Compute pivot-inclusive icon/article counts accurately
+        // Compute pivot-inclusive icon/article counts in 4 batched queries instead of 2*N queries
         $catIds = $categories->pluck('id')->all();
-        $peopleCounts = [];
-        $articleCounts = [];
+        $peopleSets = [];
+        $articleSets = [];
         if (!empty($catIds)) {
-            foreach ($categories as $c) {
-                $peopleCounts[$c->id] = Person::inCategories([$c->id])->count();
-                $articleCounts[$c->id] = Article::inCategories([$c->id])->count();
+            foreach (Person::whereIn('category_id', $catIds)->get(['id', 'category_id']) as $row) {
+                $peopleSets[(int) $row->category_id][(int) $row->id] = true;
+            }
+            $pivotPeople = \Illuminate\Support\Facades\DB::table('category_person')
+                ->join('people', 'people.id', '=', 'category_person.person_id')
+                ->whereNull('people.deleted_at')
+                ->whereIn('category_person.category_id', $catIds)
+                ->get(['category_person.category_id', 'category_person.person_id']);
+            foreach ($pivotPeople as $row) {
+                $peopleSets[(int) $row->category_id][(int) $row->person_id] = true;
+            }
+
+            foreach (Article::whereIn('category_id', $catIds)->get(['id', 'category_id']) as $row) {
+                $articleSets[(int) $row->category_id][(int) $row->id] = true;
+            }
+            $pivotArticles = \Illuminate\Support\Facades\DB::table('article_category')
+                ->join('articles', 'articles.id', '=', 'article_category.article_id')
+                ->whereNull('articles.deleted_at')
+                ->whereIn('article_category.category_id', $catIds)
+                ->get(['article_category.category_id', 'article_category.article_id']);
+            foreach ($pivotArticles as $row) {
+                $articleSets[(int) $row->category_id][(int) $row->article_id] = true;
             }
         }
         foreach ($categories as $c) {
-            $c->people_count = $peopleCounts[$c->id] ?? 0;
-            $c->articles_count = $articleCounts[$c->id] ?? 0;
+            $c->people_count = isset($peopleSets[$c->id]) ? count($peopleSets[$c->id]) : 0;
+            $c->articles_count = isset($articleSets[$c->id]) ? count($articleSets[$c->id]) : 0;
         }
         $cities = $this->accessibleCities();
 

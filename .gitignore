@@ -17,8 +17,11 @@ yarn-error.log
 /public/storage
 /public/fonts-manifest.dev.json
 
-# Storage & Framework Cache
+# Storage, Database Dumps & Framework Cache
 *.log
+*.sql
+*.sqlite
+*.sqlite3
 /storage/logs/*
 !/storage/logs/.gitignore
 

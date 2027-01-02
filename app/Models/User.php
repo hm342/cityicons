@@ -97,13 +97,12 @@ class User extends Authenticatable
 
     public function isSuperAdmin(): bool
     {
-        if ($this->role === 'super_admin') {
-            return true;
+        $resolved = $this->resolvedRole();
+        if ($resolved) {
+            return (bool) $resolved->is_super_admin;
         }
 
-        $resolved = $this->resolvedRole();
-
-        return (bool) ($resolved?->is_super_admin);
+        return empty($this->role_id) && $this->role === 'super_admin';
     }
 
     public function hasPermission(string $permission): bool
@@ -163,8 +162,12 @@ class User extends Authenticatable
         }
 
         $resolved = $this->resolvedRole();
+        if ($resolved) {
+            return (bool) $resolved->all_cities;
+        }
 
-        return $resolved ? (bool) $resolved->all_cities : true;
+        // Legacy fallback when roles table is unpopulated and role_id is null; fail closed otherwise
+        return empty($this->role_id) && in_array($this->role, ['super_admin', 'editor', 'contributor'], true);
     }
 
     /**

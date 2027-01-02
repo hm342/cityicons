@@ -139,13 +139,15 @@ class RoleController extends Controller
             if (!Auth::user()?->isSuperAdmin()) {
                 abort(403, 'Only a Super Admin can modify the Super Admin role.');
             }
-            $role->update([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? $role->description,
-                'permissions' => $validPermissions,
-                'all_cities' => true,
-            ]);
-            $role->cities()->detach();
+            DB::transaction(function () use ($role, $validated, $validPermissions): void {
+                $role->update([
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? $role->description,
+                    'permissions' => $validPermissions,
+                    'all_cities' => true,
+                ]);
+                $role->cities()->detach();
+            });
 
             return redirect()->route('admin.roles.index')
                 ->with('success', 'Super Admin profile updated (full permissions & all cities preserved).');
@@ -210,8 +212,10 @@ class RoleController extends Controller
         }
 
         $name = $role->name;
-        $role->cities()->detach();
-        $role->delete();
+        DB::transaction(function () use ($role): void {
+            $role->cities()->detach();
+            $role->delete();
+        });
 
         return redirect()->route('admin.roles.index')
             ->with('success', "Role \"{$name}\" deleted.");

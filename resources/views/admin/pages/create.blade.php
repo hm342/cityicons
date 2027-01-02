@@ -182,9 +182,12 @@
     const sel = document.getElementById('content_type');
     window.toggleCustomPageDataFields(sel?.value || 'articles_category');
   })();
-  document.addEventListener('admin:page-loaded', () => {
-    const sel = document.getElementById('content_type');
-    if (sel) window.toggleCustomPageDataFields(sel.value || 'articles_category');
-  });
+  if (!window.__ciCustomPageFieldsBound) {
+    window.__ciCustomPageFieldsBound = true;
+    document.addEventListener('admin:page-loaded', () => {
+      const sel = document.getElementById('content_type');
+      if (sel) window.toggleCustomPageDataFields(sel.value || 'articles_category');
+    });
+  }
 </script>
 @endpush

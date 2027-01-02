@@ -224,25 +224,27 @@ class NavigationController extends Controller
         ]);
 
         $item = NavigationItem::findOrFail($id);
-        $siblings = NavigationItem::where('group', $item->group)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
-            ->values();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($item, $validated): void {
+            $siblings = NavigationItem::where('group', $item->group)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->values();
 
-        $index = $siblings->search(fn (NavigationItem $s): bool => $s->id === $item->id);
-        if ($index !== false) {
-            $swapIndex = $validated['direction'] === 'up' ? $index - 1 : $index + 1;
-            if ($swapIndex >= 0 && $swapIndex < $siblings->count()) {
-                $other = $siblings[$swapIndex];
-                $siblings[$index] = $other;
-                $siblings[$swapIndex] = $item;
+            $index = $siblings->search(fn (NavigationItem $s): bool => $s->id === $item->id);
+            if ($index !== false) {
+                $swapIndex = $validated['direction'] === 'up' ? $index - 1 : $index + 1;
+                if ($swapIndex >= 0 && $swapIndex < $siblings->count()) {
+                    $other = $siblings[$swapIndex];
+                    $siblings[$index] = $other;
+                    $siblings[$swapIndex] = $item;
 
-                foreach ($siblings as $pos => $nav) {
-                    $nav->update(['sort_order' => $pos + 1]);
+                    foreach ($siblings as $pos => $nav) {
+                        $nav->update(['sort_order' => $pos + 1]);
+                    }
                 }
             }
-        }
+        });
 
         $this->clearCache();
 
@@ -282,14 +284,17 @@ class NavigationController extends Controller
 
         $checkedIds = array_map('intval', $validated['menu_category_ids'] ?? []);
 
-        Category::whereNull('city_id')->update(['show_in_menu' => false]);
-        if (!empty($checkedIds)) {
-            Category::whereNull('city_id')->whereIn('id', $checkedIds)->update(['show_in_menu' => true]);
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($checkedIds): void {
+            Category::whereNull('city_id')->update(['show_in_menu' => false]);
+            if (!empty($checkedIds)) {
+                Category::whereNull('city_id')->whereIn('id', $checkedIds)->update(['show_in_menu' => true]);
+            }
 
-        // Remove legacy non-custom-page manual main nav items while preserving custom pages
-        NavigationItem::where('group', 'main')->where('type', '!=', 'custom_page')->delete();
+            // Remove legacy non-custom-page manual main nav items while preserving custom pages
+            NavigationItem::where('group', 'main')->where('type', '!=', 'custom_page')->delete();
+        });
 
+        Cache::forget('menu_categories');
         $this->clearCache();
         AdminAuditLogger::record('navigation.menu_updated', 'navigation', null, null, [
             'category_ids' => $checkedIds,

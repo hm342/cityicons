@@ -104,17 +104,24 @@ function initAdminTabs() {
       if (!target) return;
       const hasMatch = Array.from(buttons).some((b) => b.getAttribute('data-tab-target') === target);
       if (!hasMatch) return;
-      buttons.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-tab-target') === target));
-      panels.forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-tab-panel') === target));
+      buttons.forEach((b) => {
+        const isActive = b.getAttribute('data-tab-target') === target;
+        b.classList.toggle('is-active', isActive);
+        b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+      panels.forEach((p) => {
+        const isActive = p.getAttribute('data-tab-panel') === target;
+        p.classList.toggle('is-active', isActive);
+        p.hidden = !isActive;
+      });
       if (activeTabInput) {
         activeTabInput.value = target;
       }
     };
     const fallbackActive = Array.from(buttons).find((b) => b.classList.contains('is-active'))?.getAttribute('data-tab-target');
-    if (urlTab) {
-      activateTab(urlTab);
-    } else if (fallbackActive && activeTabInput) {
-      activeTabInput.value = fallbackActive;
+    const initialTab = urlTab || activeTabInput?.value || fallbackActive;
+    if (initialTab) {
+      activateTab(initialTab);
     }
     buttons.forEach((btn) => {
       if (btn.dataset.bound) return;
@@ -523,7 +530,7 @@ document.addEventListener('submit', async (e) => {
       if (typeof form.requestSubmit === 'function') {
         form.requestSubmit();
       } else {
-        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        form.submit();
       }
     }
     return;
@@ -531,11 +538,13 @@ document.addEventListener('submit', async (e) => {
   delete form.dataset.ciConfirmed;
 
   if (form.hasAttribute('data-no-pjax') || form.closest('[data-no-pjax]')) return;
-  if (form.action.includes('logout')) return;
+  // Use getAttribute('action') because inputs named "action" (e.g. bulk forms) shadow form.action
+  const formAction = form.getAttribute('action') || '';
+  if (formAction.includes('logout')) return;
 
   let targetUrl;
   try {
-    targetUrl = new URL(form.action, window.location.href);
+    targetUrl = new URL(formAction, window.location.href);
   } catch (_) {
     return;
   }
@@ -597,7 +606,7 @@ document.addEventListener('submit', async (e) => {
     if (csrfToken && !formData.has('_token')) {
       formData.append('_token', csrfToken);
     }
-    loadAdminPage(form.action, true, {
+    loadAdminPage(targetUrl.href, true, {
       method: 'POST',
       body: formData,
     }).finally(() => {

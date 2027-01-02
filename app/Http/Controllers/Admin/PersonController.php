@@ -28,7 +28,7 @@ class PersonController extends Controller
         $this->applyCityReadScope($query);
 
         if ($request->filled('search')) {
-            $s = addcslashes((string) $request->search, '%_');
+            $s = addcslashes((string) $request->search, '\\%_');
             $query->where(function ($q) use ($s): void {
                 $q->where('name', 'like', "%{$s}%")
                     ->orWhere('profession', 'like', "%{$s}%")
@@ -287,29 +287,32 @@ class PersonController extends Controller
                 ->withInput();
         }
 
+        $filesToDelete = [];
+
         if ($request->hasFile('portrait_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($person->portrait_image, $person->cover_image);
+            array_push($filesToDelete, $person->portrait_image, $person->cover_image);
             $path = $request->file('portrait_image_file')->store('people', 'public');
             $validated['portrait_image'] = '/storage/' . $path;
             $validated['cover_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_portrait_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($person->portrait_image, $person->cover_image);
+            array_push($filesToDelete, $person->portrait_image, $person->cover_image);
             $validated['portrait_image'] = null;
             $validated['cover_image'] = null;
         }
         if ($request->hasFile('hero_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($person->hero_image);
+            $filesToDelete[] = $person->hero_image;
             $heroPath = $request->file('hero_image_file')->store('people/heroes', 'public');
             $validated['hero_image'] = '/storage/' . $heroPath;
         } elseif ($request->boolean('remove_hero_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($person->hero_image);
+            $filesToDelete[] = $person->hero_image;
             $validated['hero_image'] = null;
         }
         $gallery = is_array($person->gallery_images) ? $person->gallery_images : [];
         if ($request->filled('remove_gallery_images')) {
             $removeList = (array) $request->input('remove_gallery_images', []);
-            $toDelete = array_values(array_intersect($gallery, $removeList));
-            \App\Support\UploadedFileCleaner::deleteStoredPath(...$toDelete);
+            foreach (array_intersect($gallery, $removeList) as $removedImg) {
+                $filesToDelete[] = $removedImg;
+            }
             $gallery = array_values(array_filter($gallery, fn ($img) => !in_array($img, $removeList, true)));
         }
         if ($request->hasFile('gallery_images_files')) {
@@ -334,6 +337,8 @@ class PersonController extends Controller
                 $person->tags()->sync($request->input('tags', []));
             }
         });
+
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
 
         return redirect()->route('admin.people.index')->with('success', 'Profile updated successfully.');
     }
@@ -396,18 +401,23 @@ class PersonController extends Controller
         $person = Person::onlyTrashed()->findOrFail($id);
         $this->authorizeCityAccess($person->city_id ? (int) $person->city_id : null);
         $gallery = is_array($person->gallery_images) ? $person->gallery_images : [];
-        \App\Support\UploadedFileCleaner::deleteStoredPath(
+        $filesToDelete = array_filter([
             $person->portrait_image,
             $person->cover_image,
             $person->hero_image,
-            ...$gallery
-        );
-        AdminAuditLogger::record('person.force_deleted', 'person', $person->id, $person->city_id ? (int) $person->city_id : null, [
-            'name' => $person->name,
+            ...$gallery,
         ]);
-        $person->tags()->detach();
-        $person->categories()->detach();
-        $person->forceDelete();
+
+        DB::transaction(function () use ($person): void {
+            AdminAuditLogger::record('person.force_deleted', 'person', $person->id, $person->city_id ? (int) $person->city_id : null, [
+                'name' => $person->name,
+            ]);
+            $person->tags()->detach();
+            $person->categories()->detach();
+            $person->forceDelete();
+        });
+
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...$filesToDelete);
 
         return redirect()->route('admin.people.index', ['trashed' => 1])->with('success', 'Profile permanently deleted.');
     }
@@ -416,7 +426,7 @@ class PersonController extends Controller
     {
         $validated = $request->validate([
             'action' => ['required', 'in:publish,draft,delete,restore,force_delete'],
-            'ids' => ['required', 'array', 'min:1'],
+            'ids' => ['required', 'array', 'min:1', 'max:200'],
             'ids.*' => ['integer'],
         ]);
 
@@ -434,40 +444,52 @@ class PersonController extends Controller
         $ids = $validated['ids'];
         $allowed = $this->allowedCityIds();
         $count = 0;
+        $filesToDelete = [];
 
-        if ($action === 'restore') {
-            $query = Person::onlyTrashed()->whereIn('id', $ids);
-            if ($allowed !== null) {
-                $query->whereIn('city_id', $allowed);
+        DB::transaction(function () use ($action, $ids, $allowed, &$count, &$filesToDelete): void {
+            if ($action === 'restore') {
+                $query = Person::onlyTrashed()->whereIn('id', $ids);
+                if ($allowed !== null) {
+                    $query->whereIn('city_id', $allowed);
+                }
+                $count = $query->restore();
+            } elseif ($action === 'force_delete') {
+                $query = Person::onlyTrashed()->whereIn('id', $ids);
+                if ($allowed !== null) {
+                    $query->whereIn('city_id', $allowed);
+                }
+                foreach ($query->get() as $item) {
+                    $gallery = is_array($item->gallery_images) ? $item->gallery_images : [];
+                    array_push($filesToDelete, $item->portrait_image, $item->cover_image, $item->hero_image, ...$gallery);
+                    $item->tags()->detach();
+                    $item->categories()->detach();
+                    $item->forceDelete();
+                    $count++;
+                }
+            } elseif ($action === 'delete') {
+                $query = Person::whereIn('id', $ids);
+                if ($allowed !== null) {
+                    $query->whereIn('city_id', $allowed);
+                }
+                $count = $query->delete();
+            } else {
+                $newStatus = $action === 'publish' ? 'published' : 'draft';
+                $query = Person::whereIn('id', $ids);
+                if ($allowed !== null) {
+                    $query->whereIn('city_id', $allowed);
+                }
+                $count = $query->update(['status' => $newStatus]);
             }
-            $count = $query->restore();
-        } elseif ($action === 'force_delete') {
-            $query = Person::onlyTrashed()->whereIn('id', $ids);
-            if ($allowed !== null) {
-                $query->whereIn('city_id', $allowed);
-            }
-            foreach ($query->get() as $item) {
-                $gallery = is_array($item->gallery_images) ? $item->gallery_images : [];
-                \App\Support\UploadedFileCleaner::deleteStoredPath($item->portrait_image, $item->cover_image, $item->hero_image, ...$gallery);
-                $item->tags()->detach();
-                $item->categories()->detach();
-                $item->forceDelete();
-                $count++;
-            }
-        } elseif ($action === 'delete') {
-            $query = Person::whereIn('id', $ids);
-            if ($allowed !== null) {
-                $query->whereIn('city_id', $allowed);
-            }
-            $count = $query->delete();
-        } else {
-            $newStatus = $action === 'publish' ? 'published' : 'draft';
-            $query = Person::whereIn('id', $ids);
-            if ($allowed !== null) {
-                $query->whereIn('city_id', $allowed);
-            }
-            $count = $query->update(['status' => $newStatus]);
+        });
+
+        if (!empty($filesToDelete)) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
         }
+
+        AdminAuditLogger::record('person.bulk_' . $action, 'person', null, $this->effectiveAdminCityId(), [
+            'count' => $count,
+            'ids' => array_slice($ids, 0, 50),
+        ]);
 
         return back()->with('success', "Bulk action applied to {$count} profile(s).");
     }

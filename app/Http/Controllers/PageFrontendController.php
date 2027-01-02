@@ -87,7 +87,7 @@ class PageFrontendController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        if ($page->scope === 'city' && $page->city_id) {
+        if ($page->scope === 'city') {
             abort(404);
         }
 
@@ -120,14 +120,11 @@ class PageFrontendController extends Controller
      */
     public function renderPage(CustomPage $page, ?City $city = null)
     {
+        $page->loadMissing(['sections.category', 'sections.city', 'sections.article']);
         $data = $page->fetchItems($city);
         $activeCities = $city ? collect([$city]) : City::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
-        $sections = $page->sections()
-            ->with(['category', 'city', 'article'])
-            ->active()
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
+        $sections = $page->sections
+            ->where('is_active', true)
             ->reject(fn ($sec): bool => ($sec->section_type ?? '') === 'articles_grid')
             ->map(function ($sec) use ($city, $activeCities): array {
                 if ($city && !$sec->city_id) {

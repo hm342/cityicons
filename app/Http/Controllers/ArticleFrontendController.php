@@ -56,7 +56,7 @@ class ArticleFrontendController extends Controller
 
         $article = Article::with(['category', 'city', 'tags'])
             ->published()
-            ->where(is_numeric($identifier) ? 'id' : 'slug', $identifier)
+            ->where(ctype_digit((string) $identifier) ? 'id' : 'slug', $identifier)
             ->firstOrFail();
 
         // Related stories scoped cleanly to same city first, or category

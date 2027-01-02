@@ -21,7 +21,7 @@
   :title="$pageTitle"
   :description="$pageDesc"
   :canonical="\App\Support\EditorialLinks::listingCanonical($magazineBase)"
-  :robots="\App\Support\EditorialLinks::listingRobots(['edition', 'page'])"
+  :robots="\App\Support\EditorialLinks::listingRobots(['edition', 'page', 'category'])"
   :city="$city ?? null"
   :darkTheme="$isCity"
   :transparentHeader="$isCity"

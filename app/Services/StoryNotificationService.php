@@ -15,9 +15,9 @@ class StoryNotificationService
     /**
      * Notify active subscribers when an article is published for the first time.
      */
-    public function notifyForArticle(Article $article, bool $respectSetting = true): int
+    public function notifyForArticle(Article $article, bool $respectSetting = true, bool $explicitlyEnabled = true): int
     {
-        if ($article->status !== 'published' || $article->notified_at !== null) {
+        if (!$explicitlyEnabled || $article->status !== 'published' || $article->notified_at !== null) {
             return 0;
         }
 
@@ -38,6 +38,7 @@ class StoryNotificationService
         $article->refresh()->loadMissing(['city', 'category']);
 
         $sentCount = 0;
+        $attemptedCount = 0;
 
         Subscriber::query()
             ->where('is_active', true)
@@ -48,8 +49,9 @@ class StoryNotificationService
                 }
             })
             ->orderBy('id')
-            ->chunkById(100, function ($subscribers) use ($article, &$sentCount): void {
+            ->chunkById(100, function ($subscribers) use ($article, &$sentCount, &$attemptedCount): void {
                 foreach ($subscribers as $subscriber) {
+                    $attemptedCount++;
                     if (empty($subscriber->unsubscribe_token)) {
                         $subscriber->forceFill(['unsubscribe_token' => Str::random(48)])->saveQuietly();
                     }
@@ -66,6 +68,10 @@ class StoryNotificationService
                     }
                 }
             });
+
+        if ($attemptedCount > 0 && $sentCount === 0) {
+            Article::whereKey($article->id)->update(['notified_at' => null]);
+        }
 
         return $sentCount;
     }

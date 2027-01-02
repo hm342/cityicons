@@ -48,7 +48,7 @@ class MediaKit extends Model
         }
 
         if (str_starts_with($this->pdf_path, 'http://') || str_starts_with($this->pdf_path, 'https://')) {
-            return $this->pdf_path;
+            return \App\Support\HtmlSanitizer::safeUrl($this->pdf_path);
         }
 
         return asset(ltrim($this->pdf_path, '/'));
@@ -61,7 +61,7 @@ class MediaKit extends Model
         }
 
         if (str_starts_with($this->cover_image, 'http://') || str_starts_with($this->cover_image, 'https://')) {
-            return $this->cover_image;
+            return \App\Support\HtmlSanitizer::safeUrl($this->cover_image);
         }
 
         return asset(ltrim($this->cover_image, '/'));

@@ -51,14 +51,18 @@
   $policiesHeading = !empty($siteSettings['footer_policies_title']) ? $siteSettings['footer_policies_title'] : 'Policies';
   $contactHeading = !empty($siteSettings['footer_contact_title']) ? $siteSettings['footer_contact_title'] : 'Contact';
 
-  $socials = array_filter([
+  $socials = array_values(array_filter(array_map(function (array $item): ?array {
+      $safe = \App\Support\HtmlSanitizer::safeUrl($item['url'] ?? null);
+
+      return $safe ? ['url' => $safe, 'icon' => $item['icon'], 'label' => $item['label']] : null;
+  }, [
       ['url' => $siteSettings['instagram_url'] ?? '', 'icon' => 'fa-brands fa-instagram', 'label' => 'Instagram'],
       ['url' => $siteSettings['facebook_url'] ?? '', 'icon' => 'fa-brands fa-facebook-f', 'label' => 'Facebook'],
       ['url' => $siteSettings['linkedin_url'] ?? '', 'icon' => 'fa-brands fa-linkedin-in', 'label' => 'LinkedIn'],
       ['url' => $siteSettings['twitter_url'] ?? '', 'icon' => 'fa-brands fa-x-twitter', 'label' => 'X (Twitter)'],
       ['url' => $siteSettings['threads_url'] ?? '', 'icon' => 'fa-brands fa-threads', 'label' => 'Threads'],
       ['url' => $siteSettings['pinterest_url'] ?? '', 'icon' => 'fa-brands fa-pinterest-p', 'label' => 'Pinterest'],
-  ], fn ($s) => !empty($s['url']));
+  ])));
 @endphp
 
 <!-- ══ SINGLE-PART SITE FOOTER ════════════════════════════════════ -->
@@ -92,7 +96,7 @@
         @if($showSocialCol && !empty($socials))
           <div class="ci-footer-social">
             @foreach($socials as $social)
-              <a href="{{ $social['url'] }}" target="_blank" rel="noopener" aria-label="{{ $social['label'] }}">
+              <a href="{{ $social['url'] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $social['label'] }}">
                 <i class="{{ $social['icon'] }}"></i>
               </a>
             @endforeach

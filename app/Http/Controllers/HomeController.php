@@ -126,6 +126,8 @@ class HomeController extends Controller
                 ->inRandomOrder()
                 ->limit(10)
                 ->get()
+                ->filter(fn (AdBanner $ad): bool => !$ad->isPaidArticle() || ($ad->article && $ad->article->status === 'published' && !$ad->article->trashed() && (!$ad->article->published_at || $ad->article->published_at->lte(now()))))
+                ->values()
             : collect();
 
         return view('home', compact('cities', 'homepageSections', 'homeCitySections', 'adBanners'));

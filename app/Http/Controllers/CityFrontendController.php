@@ -75,7 +75,7 @@ class CityFrontendController extends Controller
             ->inRandomOrder()
             ->limit(6)
             ->get()
-            ->filter(fn (AdBanner $ad): bool => !$ad->isPaidArticle() || ($ad->article && $ad->article->status === 'published' && !$ad->article->trashed()))
+            ->filter(fn (AdBanner $ad): bool => !$ad->isPaidArticle() || ($ad->article && $ad->article->status === 'published' && !$ad->article->trashed() && (!$ad->article->published_at || $ad->article->published_at->lte(now()))))
             ->values();
 
         $inCityStories = collect();

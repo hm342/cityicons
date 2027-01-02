@@ -78,7 +78,7 @@ class CustomPage extends Model
 
     public function getSafeBodyAttribute(): string
     {
-        return HtmlSanitizer::clean($this->body);
+        return HtmlSanitizer::clean($this->body, true);
     }
 
     public function resolveUrl(?City $city = null): string

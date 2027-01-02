@@ -92,12 +92,12 @@ class SettingController extends Controller
             'advertise_hero_title' => ['nullable', 'string', 'max:180'],
             'advertise_hero_dek' => ['nullable', 'string', 'max:600'],
             'advertise_kit_intro' => ['nullable', 'string', 'max:1000'],
-            'instagram_url' => ['nullable', 'url', 'max:255'],
-            'facebook_url' => ['nullable', 'url', 'max:255'],
-            'linkedin_url' => ['nullable', 'url', 'max:255'],
-            'twitter_url' => ['nullable', 'url', 'max:255'],
-            'threads_url' => ['nullable', 'url', 'max:255'],
-            'pinterest_url' => ['nullable', 'url', 'max:255'],
+            'instagram_url' => ['nullable', 'url:http,https', 'max:255'],
+            'facebook_url' => ['nullable', 'url:http,https', 'max:255'],
+            'linkedin_url' => ['nullable', 'url:http,https', 'max:255'],
+            'twitter_url' => ['nullable', 'url:http,https', 'max:255'],
+            'threads_url' => ['nullable', 'url:http,https', 'max:255'],
+            'pinterest_url' => ['nullable', 'url:http,https', 'max:255'],
             'google_analytics_id' => ['nullable', 'regex:/^(G|UA|AW|DC)-[A-Za-z0-9-]+$/', 'max:40'],
             'home_city_ids' => ['nullable', 'array'],
             'home_city_ids.*' => ['integer', 'exists:cities,id'],
@@ -148,28 +148,26 @@ class SettingController extends Controller
             'google_analytics_id', 'home_cities_limit',
         ];
 
+        $filesToDelete = [];
+        $lightLogoPath = null;
+        $darkLogoPath = null;
+        $removeLight = false;
+        $removeDark = false;
+
         if ($request->hasFile('site_logo_light_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_light'));
-            Setting::set(
-                'site_logo_light',
-                \App\Support\LogoImageProcessor::processAndStore($request->file('site_logo_light_file'), 'branding', false),
-                'general'
-            );
-        } elseif ($request->boolean('remove_site_logo_light')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_light'));
-            Setting::set('site_logo_light', '', 'general');
+            $filesToDelete[] = Setting::get('site_logo_light');
+            $lightLogoPath = \App\Support\LogoImageProcessor::processAndStore($request->file('site_logo_light_file'), 'branding', false);
+        } elseif ($request->boolean('remove_site_logo_light') || $request->boolean('remove_site_logo_light_file')) {
+            $filesToDelete[] = Setting::get('site_logo_light');
+            $removeLight = true;
         }
 
         if ($request->hasFile('site_logo_dark_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_dark'));
-            Setting::set(
-                'site_logo_dark',
-                \App\Support\LogoImageProcessor::processAndStore($request->file('site_logo_dark_file'), 'branding', true),
-                'general'
-            );
-        } elseif ($request->boolean('remove_site_logo_dark')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath(Setting::get('site_logo_dark'));
-            Setting::set('site_logo_dark', '', 'general');
+            $filesToDelete[] = Setting::get('site_logo_dark');
+            $darkLogoPath = \App\Support\LogoImageProcessor::processAndStore($request->file('site_logo_dark_file'), 'branding', true);
+        } elseif ($request->boolean('remove_site_logo_dark') || $request->boolean('remove_site_logo_dark_file')) {
+            $filesToDelete[] = Setting::get('site_logo_dark');
+            $removeDark = true;
         }
 
         if (array_key_exists('hero_tagline', $validated) && !array_key_exists('hero_subline', $validated)) {
@@ -182,71 +180,97 @@ class SettingController extends Controller
             $validated['footer_advertise_url'] = HtmlSanitizer::safeUrl($validated['footer_advertise_url']) ?? '/advertise';
         }
 
-        foreach ($textKeys as $key) {
-            if (array_key_exists($key, $validated)) {
-                Setting::set($key, (string) ($validated[$key] ?? ''), 'general');
-            }
-        }
-
-        foreach ($booleanSettings as $boolKey) {
-            Setting::set($boolKey, $request->boolean($boolKey) ? '1' : '0', 'general');
-        }
-
-        // Persist ordered & toggleable Landing Page Sections configuration
-        if ($request->has('landing_sections')) {
-            $defaults = PageSections::landingDefaults();
-            $submittedSections = $request->input('landing_sections', []);
-            $landingPayload = [];
-
-            foreach ($defaults as $key => $def) {
-                $row = $submittedSections[$key] ?? [];
-                $landingPayload[$key] = [
-                    'title' => !empty($row['title']) ? (string) $row['title'] : $def['title'],
-                    'order' => (int) ($row['order'] ?? $def['order']),
-                    'enabled' => !empty($row['enabled']),
-                    'category_slug' => $row['category_slug'] ?? ($def['category_slug'] ?? null),
-                ];
+        \Illuminate\Support\Facades\DB::transaction(function () use (
+            $lightLogoPath,
+            $darkLogoPath,
+            $removeLight,
+            $removeDark,
+            $textKeys,
+            $validated,
+            $booleanSettings,
+            $request
+        ): void {
+            if ($lightLogoPath !== null) {
+                Setting::set('site_logo_light', $lightLogoPath, 'general');
+            } elseif ($removeLight) {
+                Setting::set('site_logo_light', '', 'general');
             }
 
-            Setting::set('landing_sections', json_encode($landingPayload), 'general');
+            if ($darkLogoPath !== null) {
+                Setting::set('site_logo_dark', $darkLogoPath, 'general');
+            } elseif ($removeDark) {
+                Setting::set('site_logo_dark', '', 'general');
+            }
 
-            // Keep existing PageSection homepage rows aligned if already initialized
-            if (PageSection::whereNull('page_id')->exists()) {
-                foreach ($landingPayload as $lKey => $lRow) {
-                    $dbSec = PageSection::whereNull('page_id')->where('section_key', $lKey)->first();
-                    if ($dbSec) {
-                        $dbSec->update([
-                            'title' => $lRow['title'],
-                            'sort_order' => $lRow['order'],
-                            'is_active' => $lRow['enabled'],
-                        ]);
+            foreach ($textKeys as $key) {
+                if (array_key_exists($key, $validated)) {
+                    Setting::set($key, (string) ($validated[$key] ?? ''), 'general');
+                }
+            }
+
+            foreach ($booleanSettings as $boolKey) {
+                Setting::set($boolKey, $request->boolean($boolKey) ? '1' : '0', 'general');
+            }
+
+            // Persist ordered & toggleable Landing Page Sections configuration
+            if ($request->has('landing_sections')) {
+                $defaults = PageSections::landingDefaults();
+                $submittedSections = $request->input('landing_sections', []);
+                $landingPayload = [];
+
+                foreach ($defaults as $key => $def) {
+                    $row = $submittedSections[$key] ?? [];
+                    $landingPayload[$key] = [
+                        'title' => !empty($row['title']) ? (string) $row['title'] : $def['title'],
+                        'order' => (int) ($row['order'] ?? $def['order']),
+                        'enabled' => !empty($row['enabled']),
+                        'category_slug' => $row['category_slug'] ?? ($def['category_slug'] ?? null),
+                    ];
+                }
+
+                Setting::set('landing_sections', json_encode($landingPayload), 'general');
+
+                // Keep existing PageSection homepage rows aligned if already initialized
+                if (PageSection::whereNull('page_id')->exists()) {
+                    foreach ($landingPayload as $lKey => $lRow) {
+                        $dbSec = PageSection::whereNull('page_id')->where('section_key', $lKey)->first();
+                        if ($dbSec) {
+                            $dbSec->update([
+                                'title' => $lRow['title'],
+                                'sort_order' => $lRow['order'],
+                                'is_active' => $lRow['enabled'],
+                            ]);
+                        }
                     }
                 }
             }
-        }
 
-        // Update homepage featured cities (1, 2, or multiple), layout & order if submitted
-        if ($request->has('home_cities_submitted')) {
-            $homeCityIds = array_map('intval', $validated['home_city_ids'] ?? []);
-            $layouts = $validated['city_home_layouts'] ?? [];
-            $orders = $validated['city_home_orders'] ?? [];
+            // Update homepage featured cities (1, 2, or multiple), layout & order if submitted
+            if ($request->has('home_cities_submitted')) {
+                $homeCityIds = array_map('intval', $validated['home_city_ids'] ?? []);
+                $layouts = $validated['city_home_layouts'] ?? [];
+                $orders = $validated['city_home_orders'] ?? [];
 
-            foreach (City::all() as $city) {
-                $city->fill([
-                    'show_on_home' => in_array($city->id, $homeCityIds, true),
-                    'home_layout' => $layouts[$city->id] ?? $city->home_layout ?? 'grid',
-                    'home_sort_order' => isset($orders[$city->id]) ? (int) $orders[$city->id] : ($city->home_sort_order ?? 0),
-                ]);
-                if ($city->isDirty()) {
-                    $city->save();
+                foreach (City::all() as $city) {
+                    $city->fill([
+                        'show_on_home' => in_array($city->id, $homeCityIds, true),
+                        'home_layout' => $layouts[$city->id] ?? $city->home_layout ?? 'grid',
+                        'home_sort_order' => isset($orders[$city->id]) ? (int) $orders[$city->id] : ($city->home_sort_order ?? 0),
+                    ]);
+                    if ($city->isDirty()) {
+                        $city->save();
+                    }
                 }
             }
-        }
+        });
+
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
 
         Cache::forget('site_settings');
         Cache::forget('nav_box_cities');
         Cache::forget('active_cities_nav');
         Cache::forget('national_sections');
+        Cache::forget('menu_categories');
         Cache::forget('sitemap_xml');
 
         AdminAuditLogger::record('settings.updated', 'setting', 'global', null, [

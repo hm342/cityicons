@@ -34,7 +34,7 @@ class BrandController extends Controller
             'city_id' => ['nullable', 'exists:cities,id'],
             'name' => ['required', 'string', 'max:255'],
             'logo_image_file' => ['nullable', 'image', 'max:2048'],
-            'website_url' => ['nullable', 'url'],
+            'website_url' => ['nullable', 'url:http,https', 'max:500'],
             'description' => ['nullable', 'string'],
             'disclosure_text' => ['nullable', 'string'],
             'is_active' => ['boolean'],
@@ -82,7 +82,7 @@ class BrandController extends Controller
             'city_id' => ['nullable', 'exists:cities,id'],
             'name' => ['required', 'string', 'max:255'],
             'logo_image_file' => ['nullable', 'image', 'max:2048'],
-            'website_url' => ['nullable', 'url'],
+            'website_url' => ['nullable', 'url:http,https', 'max:500'],
             'description' => ['nullable', 'string'],
             'disclosure_text' => ['nullable', 'string'],
             'is_active' => ['boolean'],
@@ -95,18 +95,20 @@ class BrandController extends Controller
         $validated['is_active'] = $request->boolean('is_active');
         $validated['is_featured'] = $request->boolean('is_featured');
 
+        $oldLogo = null;
         if ($request->hasFile('logo_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($brand->logo_image);
+            $oldLogo = $brand->logo_image;
             $path = $request->file('logo_image_file')->store('brands', 'public');
             $validated['logo_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_logo_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($brand->logo_image);
+            $oldLogo = $brand->logo_image;
             $validated['logo_image'] = null;
         }
 
         unset($validated['logo_image_file']);
 
         $brand->update($validated);
+        \App\Support\UploadedFileCleaner::deleteStoredPath($oldLogo);
 
         return redirect()->route('admin.brands.index')->with('success', 'Brand partner updated.');
     }
@@ -115,7 +117,7 @@ class BrandController extends Controller
     {
         $brand = Brand::findOrFail($id);
         $this->authorizeCityAccess($brand->city_id ? (int) $brand->city_id : null);
-        \App\Support\UploadedFileCleaner::deleteStoredPath($brand->logo_image);
+        // Brand uses SoftDeletes: preserve logo until permanent purge
         $brand->delete();
 
         return redirect()->route('admin.brands.index')->with('success', 'Brand partner removed.');

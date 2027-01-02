@@ -12,7 +12,7 @@
 
       <div class="admin-grid-2" style="margin-bottom:18px;">
         <label data-ad-card="article" style="display:flex; align-items:flex-start; gap:10px; padding:14px; border:2px solid {{ $currentAdType === 'article' ? 'var(--primary)' : 'var(--border-color)' }}; border-radius:8px; cursor:pointer; background:{{ $currentAdType === 'article' ? '#fff5f5' : '#ffffff' }};" onclick="switchAdType('article')">
-          <input type="radio" name="ad_type" value="article" {{ $currentAdType === 'article' ? 'checked' : '' }} style="accent-color:var(--primary); margin-top:3px;">
+          <input type="radio" name="ad_type" value="article" onchange="switchAdType('article')" {{ $currentAdType === 'article' ? 'checked' : '' }} style="accent-color:var(--primary); margin-top:3px;">
           <div>
             <strong style="display:block; font-size:14px; color:var(--text-dark);">Paid Article Promotion</strong>
             <span style="font-size:12px; color:var(--text-muted);">Choose a published article to promote. Clicking opens that story.</span>
@@ -20,7 +20,7 @@
         </label>
 
         <label data-ad-card="advertise" style="display:flex; align-items:flex-start; gap:10px; padding:14px; border:2px solid {{ $currentAdType === 'advertise' ? 'var(--primary)' : 'var(--border-color)' }}; border-radius:8px; cursor:pointer; background:{{ $currentAdType === 'advertise' ? '#fff5f5' : '#ffffff' }};" onclick="switchAdType('advertise')">
-          <input type="radio" name="ad_type" value="advertise" {{ $currentAdType === 'advertise' ? 'checked' : '' }} style="accent-color:var(--primary); margin-top:3px;">
+          <input type="radio" name="ad_type" value="advertise" onchange="switchAdType('advertise')" {{ $currentAdType === 'advertise' ? 'checked' : '' }} style="accent-color:var(--primary); margin-top:3px;">
           <div>
             <strong style="display:block; font-size:14px; color:var(--text-dark);">Advertise With Us Banner</strong>
             <span style="font-size:12px; color:var(--text-muted);">Display a brand campaign banner that opens the Advertise With Us page.</span>

@@ -111,7 +111,10 @@
       if (note) note.style.display = isSuper ? 'block' : 'none';
     };
     window.syncUserCityAccessBox();
-    document.addEventListener('DOMContentLoaded', window.syncUserCityAccessBox);
-    document.addEventListener('admin:page-loaded', window.syncUserCityAccessBox);
+    if (!window.__ciUserCityAccessBound) {
+      window.__ciUserCityAccessBound = true;
+      document.addEventListener('DOMContentLoaded', window.syncUserCityAccessBox);
+      document.addEventListener('admin:page-loaded', window.syncUserCityAccessBox);
+    }
   </script>
 @endsection

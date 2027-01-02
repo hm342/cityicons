@@ -65,6 +65,8 @@ class UserController extends Controller
         $this->ensureAllCitiesAccess();
         Role::ensureDefaults();
 
+        $request->merge(['email' => strtolower(trim((string) $request->input('email', '')))]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -153,6 +155,8 @@ class UserController extends Controller
             abort(403, 'Only a Super Admin can update Super Admin accounts.');
         }
 
+        $request->merge(['email' => strtolower(trim((string) $request->input('email', '')))]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
@@ -189,14 +193,18 @@ class UserController extends Controller
         }
 
         $cityScope = $validated['city_scope'] ?? 'inherit';
-        $cityIds = $cityScope === 'selected' ? array_map('intval', $validated['city_ids'] ?? []) : [];
+        $cityIds = $cityScope === 'selected' ? array_values(array_unique(array_map('intval', $validated['city_ids'] ?? []))) : [];
         if ($cityScope === 'selected' && empty($cityIds)) {
             return back()->withErrors(['city_ids' => 'Choose at least one city for custom city scope.'])->withInput();
         }
 
+        $oldCityIds = $user->cities()->pluck('cities.id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
+        $newCityIds = collect($role->is_super_admin ? [] : $cityIds)->sort()->values()->all();
+
         $privilegeOrPasswordChanged = !empty($validated['password'])
             || (int) $user->role_id !== (int) $role->id
-            || ($user->city_scope ?? 'inherit') !== ($role->is_super_admin ? 'inherit' : $cityScope);
+            || ($user->city_scope ?? 'inherit') !== ($role->is_super_admin ? 'inherit' : $cityScope)
+            || $oldCityIds !== $newCityIds;
 
         $payload = [
             'name' => $validated['name'],

@@ -206,6 +206,7 @@
       $renderedContent = str_replace('connected to Bhavnagar', 'connected to ' . $safeCName, $renderedContent);
       $renderedContent = str_replace('Bhavnagar, Gujarat', $safeCName . ', India', $renderedContent);
   } elseif (!$isCity) {
+      $renderedContent = str_replace('"CityIcons", "Bhavnagar Icons"', '"' . $safeSiteName . '"', $renderedContent);
       $renderedContent = str_replace('Bhavnagar Icons', $safeSiteName, $renderedContent);
       $renderedContent = str_replace('to Bhavnagar', "to India's cities", $renderedContent);
       $renderedContent = str_replace('connected to Bhavnagar', "connected to India's cities", $renderedContent);

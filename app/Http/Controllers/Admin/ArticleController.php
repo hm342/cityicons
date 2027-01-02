@@ -33,7 +33,7 @@ class ArticleController extends Controller
         $this->applyCityReadScope($query);
 
         if ($request->filled('search')) {
-            $s = addcslashes((string) $request->search, '%_');
+            $s = addcslashes((string) $request->search, '\\%_');
             $query->where(function ($q) use ($s): void {
                 $q->where('title', 'like', "%{$s}%")
                     ->orWhere('author_name', 'like', "%{$s}%")
@@ -179,8 +179,8 @@ class ArticleController extends Controller
             return $created;
         });
 
-        $skipNotify = !$canPublish || !$request->boolean('notify_subscribers');
-        $notified = $this->notificationService->notifyForArticle($article, $skipNotify);
+        $shouldNotify = $canPublish && $request->boolean('notify_subscribers');
+        $notified = $this->notificationService->notifyForArticle($article, true, $shouldNotify);
 
         AdminAuditLogger::record('article.created', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
             'title' => $article->title,
@@ -250,6 +250,7 @@ class ArticleController extends Controller
             'gallery_images_files' => ['nullable', 'array'],
             'gallery_images_files.*' => ['image', 'max:5120'],
             'remove_gallery_images' => ['nullable', 'array'],
+            'remove_gallery_images.*' => ['string', 'max:500'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['exists:tags,id'],
         ]);
@@ -286,36 +287,39 @@ class ArticleController extends Controller
         $validated['is_cover'] = $canPublish ? $request->boolean('is_cover') : (bool) $article->is_cover;
         $validated['is_featured'] = $canPublish ? $request->boolean('is_featured') : (bool) $article->is_featured;
 
+        $filesToDelete = [];
+
         if ($request->hasFile('cover_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($article->cover_image);
+            $filesToDelete[] = $article->cover_image;
             $path = $request->file('cover_image_file')->store('articles', 'public');
             $validated['cover_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_cover_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($article->cover_image);
+            $filesToDelete[] = $article->cover_image;
             $validated['cover_image'] = null;
         }
         if ($request->hasFile('pdf_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($article->pdf_path);
+            $filesToDelete[] = $article->pdf_path;
             $pdfPath = $request->file('pdf_file')->store('articles/pdfs', 'public');
             $validated['pdf_path'] = '/storage/' . $pdfPath;
         } elseif ($request->boolean('remove_pdf_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($article->pdf_path);
+            $filesToDelete[] = $article->pdf_path;
             $validated['pdf_path'] = null;
         }
         if ($request->hasFile('author_avatar_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($article->author_avatar);
+            $filesToDelete[] = $article->author_avatar;
             $path = $request->file('author_avatar_file')->store('articles/avatars', 'public');
             $validated['author_avatar'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_author_avatar_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($article->author_avatar);
+            $filesToDelete[] = $article->author_avatar;
             $validated['author_avatar'] = null;
         }
 
         $gallery = is_array($article->gallery_images) ? $article->gallery_images : [];
         if ($request->filled('remove_gallery_images')) {
             $removeList = (array) $request->input('remove_gallery_images', []);
-            $toDelete = array_values(array_intersect($gallery, $removeList));
-            \App\Support\UploadedFileCleaner::deleteStoredPath(...$toDelete);
+            foreach (array_intersect($gallery, $removeList) as $removedImg) {
+                $filesToDelete[] = $removedImg;
+            }
             $gallery = array_values(array_filter($gallery, fn ($img) => !in_array($img, $removeList, true)));
         }
         if ($request->hasFile('gallery_images_files')) {
@@ -342,8 +346,10 @@ class ArticleController extends Controller
             }
         });
 
-        $skipNotify = !$canPublish || !$request->boolean('notify_subscribers');
-        $notified = $this->notificationService->notifyForArticle($article->fresh(), $skipNotify);
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
+
+        $shouldNotify = $canPublish && $request->boolean('notify_subscribers');
+        $notified = $this->notificationService->notifyForArticle($article->fresh(), true, $shouldNotify);
 
         AdminAuditLogger::record('article.updated', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
             'title' => $article->title,
@@ -387,18 +393,23 @@ class ArticleController extends Controller
         $article = Article::onlyTrashed()->findOrFail($id);
         $this->authorizeCityAccess($article->city_id ? (int) $article->city_id : null);
         $gallery = is_array($article->gallery_images) ? $article->gallery_images : [];
-        \App\Support\UploadedFileCleaner::deleteStoredPath(
+        $filesToDelete = array_filter([
             $article->cover_image,
             $article->pdf_path,
             $article->author_avatar,
-            ...$gallery
-        );
-        AdminAuditLogger::record('article.force_deleted', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
-            'title' => $article->title,
+            ...$gallery,
         ]);
-        $article->tags()->detach();
-        $article->categories()->detach();
-        $article->forceDelete();
+
+        DB::transaction(function () use ($article): void {
+            AdminAuditLogger::record('article.force_deleted', 'article', $article->id, $article->city_id ? (int) $article->city_id : null, [
+                'title' => $article->title,
+            ]);
+            $article->tags()->detach();
+            $article->categories()->detach();
+            $article->forceDelete();
+        });
+
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...$filesToDelete);
 
         return redirect()->route('admin.articles.index', ['trashed' => 1])->with('success', 'Article permanently deleted.');
     }
@@ -407,7 +418,7 @@ class ArticleController extends Controller
     {
         $validated = $request->validate([
             'action' => ['required', 'in:publish,draft,archive,delete,restore,force_delete'],
-            'ids' => ['required', 'array', 'min:1'],
+            'ids' => ['required', 'array', 'min:1', 'max:200'],
             'ids.*' => ['integer'],
         ]);
 
@@ -425,52 +436,71 @@ class ArticleController extends Controller
         $ids = $validated['ids'];
         $allowed = $this->allowedCityIds();
         $count = 0;
+        $filesToDelete = [];
+        $publishedIds = [];
 
-        if ($action === 'restore') {
-            $query = Article::onlyTrashed()->whereIn('id', $ids);
-            if ($allowed !== null) {
-                $query->whereIn('city_id', $allowed);
-            }
-            $count = $query->restore();
-        } elseif ($action === 'force_delete') {
-            $query = Article::onlyTrashed()->whereIn('id', $ids);
-            if ($allowed !== null) {
-                $query->whereIn('city_id', $allowed);
-            }
-            foreach ($query->get() as $item) {
-                $gallery = is_array($item->gallery_images) ? $item->gallery_images : [];
-                \App\Support\UploadedFileCleaner::deleteStoredPath($item->cover_image, $item->pdf_path, $item->author_avatar, ...$gallery);
-                $item->tags()->detach();
-                $item->categories()->detach();
-                $item->forceDelete();
-                $count++;
-            }
-        } elseif ($action === 'delete') {
-            $query = Article::whereIn('id', $ids);
-            if ($allowed !== null) {
-                $query->whereIn('city_id', $allowed);
-            }
-            $count = $query->delete();
-        } else {
-            $statusMap = ['publish' => 'published', 'draft' => 'draft', 'archive' => 'archived'];
-            $newStatus = $statusMap[$action];
-            $query = Article::whereIn('id', $ids);
-            if ($allowed !== null) {
-                $query->whereIn('city_id', $allowed);
-            }
+        DB::transaction(function () use ($action, $ids, $allowed, &$count, &$filesToDelete, &$publishedIds): void {
+            if ($action === 'restore') {
+                $query = Article::onlyTrashed()->whereIn('id', $ids);
+                if ($allowed !== null) {
+                    $query->whereIn('city_id', $allowed);
+                }
+                $count = $query->restore();
+            } elseif ($action === 'force_delete') {
+                $query = Article::onlyTrashed()->whereIn('id', $ids);
+                if ($allowed !== null) {
+                    $query->whereIn('city_id', $allowed);
+                }
+                foreach ($query->get() as $item) {
+                    $gallery = is_array($item->gallery_images) ? $item->gallery_images : [];
+                    array_push($filesToDelete, $item->cover_image, $item->pdf_path, $item->author_avatar, ...$gallery);
+                    $item->tags()->detach();
+                    $item->categories()->detach();
+                    $item->forceDelete();
+                    $count++;
+                }
+            } elseif ($action === 'delete') {
+                $query = Article::whereIn('id', $ids);
+                if ($allowed !== null) {
+                    $query->whereIn('city_id', $allowed);
+                }
+                $count = $query->delete();
+            } else {
+                $statusMap = ['publish' => 'published', 'draft' => 'draft', 'archive' => 'archived'];
+                $newStatus = $statusMap[$action];
+                $query = Article::whereIn('id', $ids);
+                if ($allowed !== null) {
+                    $query->whereIn('city_id', $allowed);
+                }
 
-            foreach ($query->get() as $item) {
-                $updates = ['status' => $newStatus];
-                if ($newStatus === 'published' && !$item->published_at) {
-                    $updates['published_at'] = now();
+                foreach ($query->get() as $item) {
+                    $updates = ['status' => $newStatus];
+                    if ($newStatus === 'published' && !$item->published_at) {
+                        $updates['published_at'] = now();
+                    }
+                    $item->update($updates);
+                    if ($newStatus === 'published') {
+                        $publishedIds[] = $item->id;
+                    }
+                    $count++;
                 }
-                $item->update($updates);
-                if ($newStatus === 'published') {
-                    $this->notificationService->notifyForArticle($item->fresh());
-                }
-                $count++;
+            }
+        });
+
+        if (!empty($filesToDelete)) {
+            \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
+        }
+
+        if (!empty($publishedIds)) {
+            foreach (Article::whereIn('id', $publishedIds)->get() as $publishedArticle) {
+                $this->notificationService->notifyForArticle($publishedArticle);
             }
         }
+
+        AdminAuditLogger::record('article.bulk_' . $action, 'article', null, $this->effectiveAdminCityId(), [
+            'count' => $count,
+            'ids' => array_slice($ids, 0, 50),
+        ]);
 
         return back()->with('success', "Bulk action applied to {$count} article(s).");
     }

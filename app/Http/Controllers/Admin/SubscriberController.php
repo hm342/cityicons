@@ -30,7 +30,7 @@ class SubscriberController extends Controller
         $this->applyCityReadScope($query);
 
         if ($request->filled('search')) {
-            $s = addcslashes((string) $request->search, '%_');
+            $s = addcslashes((string) $request->search, '\\%_');
             $query->where(function ($q) use ($s): void {
                 $q->where('email', 'like', "%{$s}%")
                     ->orWhere('name', 'like', "%{$s}%");
@@ -116,6 +116,8 @@ class SubscriberController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge(['email' => strtolower(trim((string) $request->input('email', '')))]);
+
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255', 'unique:subscribers,email'],
             'name' => ['nullable', 'string', 'max:255'],
@@ -155,6 +157,8 @@ class SubscriberController extends Controller
     {
         $subscriber = Subscriber::findOrFail($id);
         $this->authorizeCityAccess($subscriber->city_id ? (int) $subscriber->city_id : null);
+
+        $request->merge(['email' => strtolower(trim((string) $request->input('email', '')))]);
 
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255', Rule::unique('subscribers', 'email')->ignore($subscriber->id)],

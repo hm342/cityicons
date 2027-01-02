@@ -112,7 +112,7 @@
   $citiesBoxTitle = $siteSettings['nav_cities_box_title'] ?? 'Explore Cities';
   $followHandle = $siteSettings['nav_follow_handle'] ?? ($hasCity ? '/' . strtoupper($cSlug) . 'ICONS' : '@cityicons.in');
   $contactEmail = !empty($siteSettings['contact_email']) ? $siteSettings['contact_email'] : 'editorial@cityicons.in';
-  $instagramUrl = !empty($siteSettings['instagram_url']) ? $siteSettings['instagram_url'] : '';
+  $instagramUrl = !empty($siteSettings['instagram_url']) ? \App\Support\HtmlSanitizer::safeUrl($siteSettings['instagram_url']) : '';
   $logoDark = !empty($siteSettings['site_logo_dark']) ? asset(ltrim($siteSettings['site_logo_dark'], '/')) : asset('images/logo-cityicons-white.png');
 @endphp
 

@@ -99,7 +99,7 @@ class PageController extends Controller
             CustomPage::class,
             !empty($validated['slug']) ? $validated['slug'] : $validated['title']
         );
-        $validated['body'] = isset($validated['body']) ? HtmlSanitizer::clean($validated['body']) : null;
+        $validated['body'] = isset($validated['body']) ? HtmlSanitizer::clean($validated['body'], true) : null;
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['items_limit'] = $validated['items_limit'] ?? 12;
 
@@ -110,37 +110,41 @@ class PageController extends Controller
 
         unset($validated['hero_image_file']);
 
-        $page = CustomPage::create($validated);
+        $page = \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $user, $request): CustomPage {
+            $created = CustomPage::create($validated);
 
-        // Optional direct menu binding
-        if ($user->hasAllCitiesAccess()) {
-            if ($request->boolean('add_to_main_nav')) {
-                NavigationItem::create([
-                    'label' => $page->title,
-                    'group' => 'main',
-                    'type' => 'custom_page',
-                    'target' => $page->slug,
-                    'page_id' => $page->id,
-                    'scope' => $page->scope,
-                    'sort_order' => ((int) NavigationItem::where('group', 'main')->max('sort_order')) + 1,
-                    'is_active' => true,
-                    'open_in_new_tab' => false,
-                ]);
+            // Optional direct menu binding
+            if ($user->hasAllCitiesAccess()) {
+                if ($request->boolean('add_to_main_nav')) {
+                    NavigationItem::create([
+                        'label' => $created->title,
+                        'group' => 'main',
+                        'type' => 'custom_page',
+                        'target' => $created->slug,
+                        'page_id' => $created->id,
+                        'scope' => $created->scope,
+                        'sort_order' => ((int) NavigationItem::where('group', 'main')->max('sort_order')) + 1,
+                        'is_active' => true,
+                        'open_in_new_tab' => false,
+                    ]);
+                }
+                if ($request->boolean('add_to_footer')) {
+                    NavigationItem::create([
+                        'label' => $created->title,
+                        'group' => 'footer_explore',
+                        'type' => 'custom_page',
+                        'target' => $created->slug,
+                        'page_id' => $created->id,
+                        'scope' => $created->scope,
+                        'sort_order' => ((int) NavigationItem::where('group', 'footer_explore')->max('sort_order')) + 1,
+                        'is_active' => true,
+                        'open_in_new_tab' => false,
+                    ]);
+                }
             }
-            if ($request->boolean('add_to_footer')) {
-                NavigationItem::create([
-                    'label' => $page->title,
-                    'group' => 'footer_explore',
-                    'type' => 'custom_page',
-                    'target' => $page->slug,
-                    'page_id' => $page->id,
-                    'scope' => $page->scope,
-                    'sort_order' => ((int) NavigationItem::where('group', 'footer_explore')->max('sort_order')) + 1,
-                    'is_active' => true,
-                    'open_in_new_tab' => false,
-                ]);
-            }
-        }
+
+            return $created;
+        });
 
         Cache::forget('site_navigation');
 
@@ -212,24 +216,28 @@ class PageController extends Controller
             !empty($validated['slug']) ? $validated['slug'] : $validated['title'],
             $page->id
         );
-        $validated['body'] = isset($validated['body']) ? HtmlSanitizer::clean($validated['body']) : null;
+        $validated['body'] = isset($validated['body']) ? HtmlSanitizer::clean($validated['body'], true) : null;
         $validated['is_active'] = $request->boolean('is_active');
         $validated['items_limit'] = $validated['items_limit'] ?? 12;
 
+        $oldHero = null;
         if ($request->hasFile('hero_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($page->hero_image);
+            $oldHero = $page->hero_image;
             $path = $request->file('hero_image_file')->store('pages', 'public');
             $validated['hero_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_hero_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($page->hero_image);
+            $oldHero = $page->hero_image;
             $validated['hero_image'] = null;
         }
 
         unset($validated['hero_image_file']);
 
-        $page->update($validated);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($page, $validated): void {
+            $page->update($validated);
+            NavigationItem::where('page_id', $page->id)->update(['target' => $page->slug, 'scope' => $page->scope]);
+        });
 
-        NavigationItem::where('page_id', $page->id)->update(['target' => $page->slug, 'scope' => $page->scope]);
+        \App\Support\UploadedFileCleaner::deleteStoredPath($oldHero);
         Cache::forget('site_navigation');
 
         return redirect()->route('admin.pages.edit', $page->id)->with('success', "Custom page \"{$page->title}\" updated.");

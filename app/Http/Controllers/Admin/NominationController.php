@@ -34,7 +34,7 @@ class NominationController extends Controller
         if ($activeCityId) {
             $activeCity = City::find($activeCityId);
             if ($activeCity) {
-                $escapedCity = addcslashes($activeCity->name, '%_');
+                $escapedCity = addcslashes($activeCity->name, '\\%_');
                 $query->where('nominee_city', 'like', "%{$escapedCity}%");
             }
         } elseif ($allowedCityIds !== null) {
@@ -44,7 +44,7 @@ class NominationController extends Controller
             } else {
                 $query->where(function ($q) use ($cities): void {
                     foreach ($cities as $c) {
-                        $escaped = addcslashes($c->name, '%_');
+                        $escaped = addcslashes($c->name, '\\%_');
                         $q->orWhere('nominee_city', 'like', "%{$escaped}%");
                     }
                 });
@@ -52,7 +52,7 @@ class NominationController extends Controller
         }
 
         if ($request->filled('search')) {
-            $s = addcslashes((string) $request->search, '%_');
+            $s = addcslashes((string) $request->search, '\\%_');
             $query->where(function ($q) use ($s): void {
                 $q->where('nominee_name', 'like', "%{$s}%")
                     ->orWhere('nominee_city', 'like', "%{$s}%")
@@ -111,15 +111,23 @@ class NominationController extends Controller
         $nomination = Nomination::findOrFail($id);
         $this->authorizeNominationCity($nomination);
 
+        $oldImagePath = $nomination->nominee_image_path;
         $validated = $this->validateNomination($request, $nomination);
         $this->authorizeCityName($validated['nominee_city']);
 
+        $deleteOldImage = false;
         if ($request->boolean('remove_nominee_image_file')) {
-            UploadedFileCleaner::deleteStoredPath($nomination->nominee_image_path);
             $validated['nominee_image_path'] = null;
+            $deleteOldImage = true;
+        } elseif ($request->hasFile('nominee_image_file')) {
+            $deleteOldImage = true;
         }
 
         $nomination->update($validated);
+
+        if ($deleteOldImage && $oldImagePath) {
+            UploadedFileCleaner::deleteStoredPath($oldImagePath);
+        }
 
         return redirect()->route('admin.nominations.show', $nomination->id)
             ->with('success', "Nomination for \"{$nomination->nominee_name}\" updated successfully.");
@@ -161,9 +169,6 @@ class NominationController extends Controller
         $validated['consent_terms'] = $request->boolean('consent_terms', $existing?->consent_terms ?? true);
 
         if ($request->hasFile('nominee_image_file')) {
-            if ($existing) {
-                UploadedFileCleaner::deleteStoredPath($existing->nominee_image_path);
-            }
             $validated['nominee_image_path'] = $request->file('nominee_image_file')->store('private/nominations', 'local');
         }
 
@@ -274,10 +279,6 @@ class NominationController extends Controller
                 'admin_notes' => ($nomination->admin_notes ? $nomination->admin_notes . "\n" : '') . 'Converted to profile on ' . now()->toFormattedDateString(),
             ]);
 
-            if (!empty($nomination->nominee_category_id)) {
-                $created->categories()->sync([$nomination->nominee_category_id]);
-            }
-
             return $created;
         });
 
@@ -304,7 +305,7 @@ class NominationController extends Controller
             $storedPath = is_array($match) ? ($match['value'] ?? null) : null;
         }
 
-        if (!$storedPath || !is_string($storedPath) || str_contains($storedPath, '..')) {
+        if (!$storedPath || !is_string($storedPath) || str_contains($storedPath, '..') || str_contains($storedPath, '\\') || str_contains($storedPath, "\0")) {
             abort(404);
         }
 
@@ -322,8 +323,18 @@ class NominationController extends Controller
             abort(404);
         }
 
-        return response()->file($disk->path($rel), [
+        $root = realpath($disk->path(''));
+        $resolved = realpath($disk->path($rel));
+        if ($root === false || $resolved === false || !str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)) {
+            abort(404);
+        }
+
+        $safeFilename = str_replace(['"', '\\', "\r", "\n"], '_', basename($resolved));
+
+        return response()->file($resolved, [
             'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Content-Disposition' => 'attachment; filename="' . $safeFilename . '"',
             'Cache-Control' => 'private, no-store',
         ]);
     }
@@ -341,9 +352,9 @@ class NominationController extends Controller
                 }
             }
         }
-        UploadedFileCleaner::deleteStoredPath(...$paths);
 
         $nomination->delete();
+        UploadedFileCleaner::deleteStoredPath(...array_filter($paths));
 
         return redirect()->route('admin.nominations.index')->with('success', 'Nomination record deleted.');
     }

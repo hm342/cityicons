@@ -129,6 +129,14 @@ class CityController extends Controller
         $this->ensureAllCitiesAccess();
         $city = City::findOrFail($id);
 
+        if ($request->filled('slug')) {
+            $normalizedSlug = Str::slug((string) $request->input('slug'));
+            if ($normalizedSlug === '') {
+                return back()->withErrors(['slug' => 'Slug must contain at least one letter or number.'])->withInput();
+            }
+            $request->merge(['slug' => $normalizedSlug]);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:cities,slug,' . $id],
@@ -157,6 +165,8 @@ class CityController extends Controller
             if (in_array($validated['slug'], $reservedSlugs, true)) {
                 return back()->withErrors(['slug' => "The slug \"{$validated['slug']}\" is reserved for platform navigation. Please choose another slug."])->withInput();
             }
+        } else {
+            unset($validated['slug']);
         }
 
         $validated['is_active'] = $request->boolean('is_active');
@@ -165,30 +175,32 @@ class CityController extends Controller
         $validated['home_layout'] = $validated['home_layout'] ?? $city->home_layout ?? 'grid';
         $validated['is_flagship'] = $request->boolean('is_flagship');
 
+        $filesToDelete = [];
         if ($request->hasFile('hero_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($city->hero_image);
+            $filesToDelete[] = $city->hero_image;
             $path = $request->file('hero_image_file')->store('cities', 'public');
             $validated['hero_image'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_hero_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($city->hero_image);
+            $filesToDelete[] = $city->hero_image;
             $validated['hero_image'] = null;
         }
 
         if ($request->hasFile('logo_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($city->logo_image);
+            $filesToDelete[] = $city->logo_image;
             $validated['logo_image'] = \App\Support\LogoImageProcessor::processAndStore(
                 $request->file('logo_image_file'),
                 'cities/logos',
                 true
             );
         } elseif ($request->boolean('remove_logo_image_file')) {
-            \App\Support\UploadedFileCleaner::deleteStoredPath($city->logo_image);
+            $filesToDelete[] = $city->logo_image;
             $validated['logo_image'] = null;
         }
 
         unset($validated['hero_image_file'], $validated['logo_image_file']);
 
         $city->update($validated);
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
 
         $this->clearCityCaches();
 
@@ -200,8 +212,13 @@ class CityController extends Controller
         $this->ensureAllCitiesAccess();
         $city = City::findOrFail($id);
 
+        $filesToDelete = [$city->hero_image, $city->logo_image];
+        foreach (\App\Models\MediaKit::where('city_id', $city->id)->get() as $kit) {
+            array_push($filesToDelete, $kit->cover_image, $kit->pdf_path);
+        }
+
         DB::transaction(function () use ($city): void {
-            // Keep each city completely isolated: clean city-owned resources so nullOnDelete FKs never leak into National
+            // Keep each city completely isolated: soft-delete/remove city-owned resources so nullOnDelete FKs never leak into National
             Article::where('city_id', $city->id)->delete();
             Person::where('city_id', $city->id)->delete();
             Brand::where('city_id', $city->id)->delete();
@@ -212,6 +229,8 @@ class CityController extends Controller
             \App\Models\MediaKit::where('city_id', $city->id)->delete();
             \App\Models\PageSection::where('city_id', $city->id)->delete();
             \App\Models\CustomPage::where('city_id', $city->id)->delete();
+            \App\Models\Subscriber::where('city_id', $city->id)->update(['city_id' => null]);
+            \App\Models\Inquiry::withTrashed()->where('city_id', $city->id)->update(['city_id' => null]);
 
             $city->roles()->detach();
             $city->users()->detach();
@@ -222,7 +241,7 @@ class CityController extends Controller
             session()->forget('admin_city_id');
         }
 
-        \App\Support\UploadedFileCleaner::deleteStoredPath($city->hero_image, $city->logo_image);
+        \App\Support\UploadedFileCleaner::deleteStoredPath(...array_filter($filesToDelete));
         $cityId = $city->id;
         $cityName = $city->name;
         $citySlug = $city->slug;

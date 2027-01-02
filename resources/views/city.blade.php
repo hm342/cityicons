@@ -215,7 +215,7 @@
 
     @elseif($secKey === 'manifesto')
       @if(isset($adBanners) && $adBanners->isNotEmpty())
-        <x-ad-banner :ad="$adBanners->first()" :city="$city" />
+        <x-ad-banner :ad="$adBanners->first()" :dark="true" />
       @endif
       <!-- ════════════════════════════════════════════════════════════
            2. EDITORIAL MANIFESTO

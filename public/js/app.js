@@ -186,7 +186,10 @@ document.addEventListener('DOMContentLoaded', () => {
         window.ciToast?.(errMsg, 'error');
       }
     } catch (_) {
-      subscribeForm.submit();
+      const errMsg = 'Network error while subscribing. Please check your connection and try again.';
+      subscribeFeedback.textContent = errMsg;
+      subscribeFeedback.className = 'ci-subscribe-feedback is-error';
+      window.ciToast?.(errMsg, 'error');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -327,9 +330,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (e.key === 'Escape') {
-      if (subscribeModal?.classList.contains('open')) closeSubscribeModal(true);
-      if (searchModal?.classList.contains('open')) closeSearch(true);
-      if (drawer?.classList.contains('open')) closeDrawer(true);
+      if (document.getElementById('ci-dialog-modal')?.classList.contains('is-open')) return;
+      if (subscribeModal?.classList.contains('open')) { closeSubscribeModal(true); return; }
+      if (searchModal?.classList.contains('open')) { closeSearch(true); return; }
+      if (drawer?.classList.contains('open')) { closeDrawer(true); }
     }
   });
 
@@ -562,6 +566,14 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       activate(current - 1);
       reset();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        reset();
+      }
     });
 
     dots.forEach((dot, idx) => {
@@ -897,7 +909,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (accepted) {
         form.dataset.confirmed = 'true';
-        form.submit();
+        if (typeof form.requestSubmit === 'function') {
+          form.requestSubmit();
+        } else {
+          form.submit();
+        }
       }
       return;
     }

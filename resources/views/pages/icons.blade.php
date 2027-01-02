@@ -84,7 +84,7 @@
                   @if($person->category)
                     <span class="cat-italic">{{ $person->category->name }}</span>
                   @endif
-                  <h3 class="rm-grid-card-title">{{ $person->name }}</h3>
+                  <h2 class="rm-grid-card-title">{{ $person->name }}</h2>
                   <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">{{ $person->profession }}</p>
                   <div class="post-share-inline">
                     <span class="share-txt">View Profile &rarr;</span>
@@ -111,7 +111,7 @@
                       {{ collect([$person->category?->name, $person->city?->name])->filter()->implode(' · ') }}
                     </span>
                   @endif
-                  <h3 class="vogue-card__title">{{ $person->name }}</h3>
+                  <h2 class="vogue-card__title">{{ $person->name }}</h2>
                   <div style="font-size:0.78rem; color:var(--vogue-muted); margin-top:auto;">
                     {{ $person->profession }}
                   </div>

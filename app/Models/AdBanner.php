@@ -112,7 +112,7 @@ class AdBanner extends Model
     {
         if ($this->isPaidArticle()) {
             $article = $this->article;
-            if ($article && $article->status === 'published' && !$article->trashed()) {
+            if ($article && $article->status === 'published' && !$article->trashed() && (!$article->published_at || $article->published_at->lte(now()))) {
                 return !empty($this->target_url)
                     ? url($this->target_url)
                     : $article->publicUrl();

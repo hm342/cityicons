@@ -20,13 +20,14 @@ class Person extends Model
         'city_id', 'category_id',
         'year', 'month', 'edition_number',
         'social_instagram', 'social_linkedin', 'website',
-        'is_featured', 'show_in_hero', 'status', 'sort_order',
+        'is_featured', 'is_sponsored', 'show_in_hero', 'status', 'sort_order',
     ];
 
     protected $casts = [
         'factsheet'      => 'array',
         'gallery_images' => 'array',
         'is_featured'    => 'boolean',
+        'is_sponsored'   => 'boolean',
         'show_in_hero'   => 'boolean',
     ];
 

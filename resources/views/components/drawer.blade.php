@@ -73,7 +73,7 @@
           $resolvedCitySections = \App\Support\PageSections::resolveCitySections($city);
           $sectionAvail = \App\Support\PageSections::citySectionAvailability($city);
           $citySectionLinks = collect($resolvedCitySections)
-              ->filter(fn (array $s): bool => ($s['enabled'] ?? true) && ($s['show_in_nav'] ?? true) && ($sectionAvail[$s['key']] ?? true))
+              ->filter(fn (array $s): bool => ($s['key'] ?? '') !== 'manifesto' && ($s['enabled'] ?? true) && ($s['show_in_nav'] ?? true) && ($sectionAvail[$s['key']] ?? true))
               ->map(fn (array $s): object => (object) [
                   'label' => $s['nav_label'],
                   'url' => url('/' . $cSlug) . $s['anchor'],

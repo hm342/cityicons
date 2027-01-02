@@ -182,12 +182,6 @@
           <button type="button" class="ci-footer-btn ci-footer-btn--primary" data-open-subscribe data-subscribe-source="footer">
             {{ $subscribeLabel }}
           </button>
-          <a href="{{ $advertiseUrl }}" class="ci-footer-btn ci-footer-btn--outline">
-            {{ $advertiseLabel }}
-          </a>
-          <a href="{{ $nominateUrl }}" class="ci-footer-btn ci-footer-btn--outline">
-            {{ $nominateLabel }}
-          </a>
         </div>
       </div>
     </div>

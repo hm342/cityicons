@@ -95,8 +95,8 @@ class PageSections
                 'nav_label' => 'Manifesto',
                 'title' => 'A city is shaped by its people.',
                 'subtitle' => "{$cityName} Icons is an independent platform documenting credible people, meaningful journeys and lasting contributions connected to {$cityName}.",
-                'enabled' => true,
-                'show_in_nav' => true,
+                'enabled' => false,
+                'show_in_nav' => false,
                 'order' => 2,
             ],
             'featured_icons' => [

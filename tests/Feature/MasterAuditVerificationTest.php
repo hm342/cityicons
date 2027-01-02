@@ -385,4 +385,56 @@ class MasterAuditVerificationTest extends TestCase
         $this->assertContains('Devansh Mehta', $names);
         $this->assertNotContains('Rising Talent Name', $names);
     }
+
+    public function test_city_manifesto_card_category_footer_actions_and_person_sponsored_toggle(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $city = City::create(['name' => 'Bhavnagar', 'slug' => 'bhavnagar', 'state' => 'Gujarat', 'is_active' => true]);
+        $cat = Category::create(['name' => 'Social Impact', 'slug' => 'social-impact', 'type' => 'person', 'city_id' => $city->id, 'is_active' => true]);
+
+        // Create published icon via Admin with is_sponsored = 0 first
+        $this->actingAs($admin)->post('/admin/people', [
+            'name' => 'Mehul Vadodaria',
+            'city_id' => $city->id,
+            'category_id' => $cat->id,
+            'profession' => 'Actor & Model',
+            'status' => 'published',
+            'is_sponsored' => '0',
+        ])->assertRedirect(route('admin.people.index'));
+
+        $person = Person::where('name', 'Mehul Vadodaria')->firstOrFail();
+        $this->assertFalse((bool) $person->is_sponsored);
+
+        // City page must NOT render manifesto section or category inside portrait cards,
+        // and footer Contact actions must NOT contain Advertise / Nominate CTA buttons
+        $cityRes = $this->get('/bhavnagar')->assertStatus(200);
+        $cityRes->assertDontSee('#sec-manifesto', false);
+        $cityRes->assertDontSee('A city is shaped by its people.');
+        $cityRes->assertDontSee('data-rotator-category', false);
+        $cityRes->assertDontSee('ci-footer-btn--outline', false);
+        $cityRes->assertSee('data-open-subscribe', false);
+
+        // Person details page omits signature quote blockquote, independence notice, nomination box, and Sponsored tag when off
+        $personRes = $this->get('/person/' . $person->slug)->assertStatus(200);
+        $personRes->assertDontSee('<blockquote', false);
+        $personRes->assertDontSee('Editorial Independence Notice');
+        $personRes->assertDontSee('Know an Icon Worth Documenting?');
+        $personRes->assertDontSee('data-sponsored-tag', false);
+
+        // Toggle Sponsored Tag ON via Admin update
+        $this->actingAs($admin)->put("/admin/people/{$person->id}", [
+            'name' => 'Mehul Vadodaria',
+            'city_id' => $city->id,
+            'category_id' => $cat->id,
+            'profession' => 'Actor & Model',
+            'status' => 'published',
+            'is_sponsored' => '1',
+        ])->assertRedirect(route('admin.people.index'));
+
+        $this->assertTrue((bool) $person->fresh()->is_sponsored);
+
+        $sponsoredRes = $this->get('/person/' . $person->slug)->assertStatus(200);
+        $sponsoredRes->assertSee('data-sponsored-tag', false);
+        $sponsoredRes->assertSee('Sponsored');
+    }
 }

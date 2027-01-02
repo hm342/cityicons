@@ -104,6 +104,7 @@ class PersonController extends Controller
             'remove_gallery_images' => ['nullable', 'array'],
             'remove_gallery_images.*' => ['string', 'max:500'],
             'is_featured' => ['boolean'],
+            'is_sponsored' => ['boolean'],
             'status' => ['required', 'in:draft,published'],
             'sort_order' => ['nullable', 'integer'],
             'tags' => ['nullable', 'array'],
@@ -142,6 +143,7 @@ class PersonController extends Controller
         $validated['website'] = HtmlSanitizer::safeUrl($validated['website'] ?? null);
         $validated['social_linkedin'] = HtmlSanitizer::safeUrl($validated['social_linkedin'] ?? null);
         $validated['is_featured'] = $canPublish && $request->boolean('is_featured');
+        $validated['is_sponsored'] = $request->boolean('is_sponsored');
         $validated['show_in_hero'] = $request->boolean('show_in_hero');
 
         if ($validated['show_in_hero'] && !$request->hasFile('hero_image_file')) {
@@ -237,6 +239,7 @@ class PersonController extends Controller
             'remove_gallery_images' => ['nullable', 'array'],
             'remove_gallery_images.*' => ['string', 'max:500'],
             'is_featured' => ['boolean'],
+            'is_sponsored' => ['boolean'],
             'status' => ['required', 'in:draft,published'],
             'sort_order' => ['nullable', 'integer'],
             'tags' => ['nullable', 'array'],
@@ -278,6 +281,7 @@ class PersonController extends Controller
         $validated['website'] = HtmlSanitizer::safeUrl($validated['website'] ?? null);
         $validated['social_linkedin'] = HtmlSanitizer::safeUrl($validated['social_linkedin'] ?? null);
         $validated['is_featured'] = $canPublish ? $request->boolean('is_featured') : (bool) $person->is_featured;
+        $validated['is_sponsored'] = $request->boolean('is_sponsored');
         $validated['show_in_hero'] = $request->boolean('show_in_hero');
 
         $keepingExistingHero = !empty($person->hero_image) && !$request->boolean('remove_hero_image_file');

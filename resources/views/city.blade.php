@@ -57,6 +57,9 @@
       <x-city-header :city="$city" active="city-home" />
     </x-slot:header>
     <h1 class="sr-only">{{ $cityName }} Icons</h1>
+    @if(isset($adBanners) && $adBanners->isNotEmpty())
+      <x-ad-banner :ad="$adBanners->first()" :dark="true" />
+    @endif
   @endif
 
   @foreach($sectionsList as $secKey => $secCfg)
@@ -213,28 +216,12 @@
 
       </div>
 
-    @elseif($secKey === 'manifesto')
       @if(isset($adBanners) && $adBanners->isNotEmpty())
         <x-ad-banner :ad="$adBanners->first()" :dark="true" />
       @endif
-      <!-- ════════════════════════════════════════════════════════════
-           2. EDITORIAL MANIFESTO
-           ════════════════════════════════════════════════════════════ -->
-      <section id="sec-manifesto" style="padding:48px 0; border-bottom:1px solid var(--border-dark);">
-        <div class="rm-container">
-          <div style="max-width:740px; margin:0 auto; text-align:center;">
-            <h2 style="font-family:var(--font-main); font-size:clamp(1.85rem, 3.2vw, 2.5rem); font-weight:700; letter-spacing:-0.025em; color:#ffffff; margin-bottom:10px; line-height:1.14;">
-              {{ $secCfg['title'] }}
-            </h2>
-            <p style="font-family:var(--font-sans); font-size:1rem; color:var(--text-muted); max-width:640px; margin:0 auto 10px; line-height:1.56;">
-              {{ $secCfg['subtitle'] }}
-            </p>
-            <p style="font-family:var(--font-italic-cat); font-style:italic; font-size:1.18rem; line-height:1.38; color:var(--text-dim); margin:0;">
-              We focus on evidence, context and impact, not popularity alone.
-            </p>
-          </div>
-        </div>
-      </section>
+
+    @elseif($secKey === 'manifesto')
+      {{-- Manifesto section intentionally omitted from city-wise pages --}}
 
     @elseif($secKey === 'featured_icons')
       <!-- ════════════════════════════════════════════════════════════
@@ -287,7 +274,6 @@
                     @endif
                     <div class="rm-street-card__overlay"></div>
                     <div class="rm-street-card__body">
-                      <span class="cat-italic" data-rotator-category>{{ $icon->category ? $icon->category->name : 'Icon' }}</span>
                       <h3 class="rm-street-card__title" data-rotator-title>{{ $icon->name }}</h3>
                       @if($isPrimary)
                         <span class="btn-pill rm-btn-effect" aria-hidden="true">
@@ -323,7 +309,6 @@
                       @endif
                       <div class="rm-grid-card-overlay"></div>
                       <div class="rm-grid-card-body">
-                        <span class="cat-italic" data-rotator-category>{{ $icon->category ? $icon->category->name : 'Icon' }}</span>
                         <h3 class="rm-grid-card-title" data-rotator-title>{{ $icon->name }}</h3>
                         <span class="rm-recent-card__cta" aria-hidden="true">View Profile &rarr;</span>
                       </div>

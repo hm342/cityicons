@@ -1695,8 +1695,8 @@ body.rm-dark-theme .vogue-btn-outline:hover {
 }
 
 .vogue-footer__legal {
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding-top: 24px;
+  border-top: none;
+  padding-top: 0;
   text-align: center;
   font-size: 0.75rem;
   color: var(--text-dim);

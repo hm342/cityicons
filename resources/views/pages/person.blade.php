@@ -189,11 +189,6 @@
             </div>
           </div>
 
-          <!-- Editorial Signature Quote -->
-          <blockquote style="border-left:3px solid var(--vogue-red); padding-left:20px; margin:22px 0; font-family:var(--font-italic-cat); font-size:1.22rem; font-style:italic; line-height:1.42; color:#ffffff;">
-            “Selected with purpose. Documented with responsibility.”
-          </blockquote>
-
           <!-- Long-Form Biography / Profile Story -->
           <div class="ci-editorial-prose ci-editorial-prose--dark" style="margin-bottom:28px;">
             @if($person->bio)
@@ -232,15 +227,14 @@
             </div>
           @endif
 
-          <!-- Official Standards Notice -->
-          <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:20px 24px; border-radius:4px; margin-top:28px;">
-            <h2 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 6px;">
-              Editorial Independence Notice
-            </h2>
-            <p style="font-size:0.94rem; line-height:1.54; color:var(--text-muted); margin:0;">
-              Icons documents individuals with a credible connection to {{ $cName }} and an established body of work in their field. Selection is based on verifiable achievement, contribution, influence and long-term editorial relevance. <strong>Recognition cannot be purchased.</strong>
-            </p>
-          </div>
+          @if($person->is_sponsored)
+            <div style="margin-top:28px; padding-top:18px; border-top:1px solid rgba(255,255,255,0.08); display:flex; flex-wrap:wrap; align-items:center; gap:10px;" data-sponsored-tag>
+              <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:rgba(255,123,130,0.14); border:1px solid rgba(255,123,130,0.45); color:#ffb3b7; font-family:var(--font-sans); font-size:0.72rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">
+                <i class="fas fa-tag" aria-hidden="true"></i>
+                Sponsored
+              </span>
+            </div>
+          @endif
         </div>
 
         <!-- Right Column: Wikipedia-Style Infobox Factsheet & Context -->
@@ -338,19 +332,6 @@
                 </div>
               @endif
             </div>
-          </div>
-
-          <!-- Nomination Box -->
-          <div style="background:#242424; border:1px solid rgba(255,255,255,0.08); padding:28px; border-radius:4px; margin-bottom:32px;">
-            <h2 style="font-family:var(--font-main); font-size:1.05rem; font-weight:700; color:#ffffff; margin:0 0 8px;">
-              Know an Icon Worth Documenting?
-            </h2>
-            <p style="font-size:0.95rem; line-height:1.55; color:var(--text-muted); margin-bottom:18px;">
-              Nominate yourself or someone whose work, journey or contribution deserves editorial consideration.
-            </p>
-            <a href="{{ $hasCity ? url('/' . $cSlug . '/nominate') : url('/nominate') }}" class="btn-pill" style="background:var(--vogue-red); padding:10px 24px; margin-top:0;">
-              Submit a Nomination
-            </a>
           </div>
 
         </div>

@@ -341,6 +341,21 @@
         </div>
       @endif
 
+      @php $isSponsoredChecked = (bool) old('is_sponsored', $isEdit ? ($person->is_sponsored ?? false) : false); @endphp
+      <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; font-size:13px; margin-top:14px; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:#fafbfd;">
+        <span>
+          <strong style="display:block;">Sponsored Tag</strong>
+          <span style="display:block; font-size:11px; color:var(--text-muted); font-weight:400; margin-top:2px;">Add a Sponsored tag at the bottom of the Icon details page.</span>
+        </span>
+        <span style="position:relative; display:inline-flex; align-items:center; flex-shrink:0;">
+          <input type="hidden" name="is_sponsored" value="0">
+          <input type="checkbox" name="is_sponsored" value="1" role="switch" aria-checked="{{ $isSponsoredChecked ? 'true' : 'false' }}" {{ $isSponsoredChecked ? 'checked' : '' }} onchange="this.setAttribute('aria-checked', this.checked ? 'true' : 'false'); this.nextElementSibling.style.background = this.checked ? 'var(--primary)' : '#cbd5e1'; this.nextElementSibling.firstElementChild.style.transform = this.checked ? 'translateX(18px)' : 'translateX(0)';" style="position:absolute; opacity:0; width:42px; height:24px; margin:0; cursor:pointer; z-index:2;">
+          <span aria-hidden="true" style="width:42px; height:24px; border-radius:999px; background:{{ $isSponsoredChecked ? 'var(--primary)' : '#cbd5e1' }}; transition:background 0.18s ease; padding:3px; display:inline-flex; align-items:center;">
+            <span style="width:18px; height:18px; border-radius:50%; background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.25); transition:transform 0.18s ease; transform:{{ $isSponsoredChecked ? 'translateX(18px)' : 'translateX(0)' }};"></span>
+          </span>
+        </span>
+      </label>
+
       <div style="margin-top:18px; display:flex; gap:10px;">
         <button type="submit" id="person-submit-btn" class="btn btn-primary" style="flex:1; justify-content:center; padding:12px;">
           @if(!$canPublish)

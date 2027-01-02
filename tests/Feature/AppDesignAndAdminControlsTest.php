@@ -123,9 +123,9 @@ class AppDesignAndAdminControlsTest extends TestCase
         $response->assertSee('/category/fashion', false);
         $response->assertSee('Explore Cities');
         $response->assertSee('Surat');
-        // Single-part footer with Explore, Policies, Contact, Subscribe, Advertise with Us, and NO Information column
+        // Single-part footer with Explore, Policies, Contact, Subscribe, Advertise With Us link, and NO Information column
         $response->assertSee('ci-footer-single', false);
-        $response->assertSee('Advertise with Us');
+        $response->assertSee('Advertise With Us');
         $response->assertDontSee('>Information<', false);
         // Dynamic homepage city Icons section rendered without hardcoded city names
         $response->assertSee('Rohan Silk Weaver');
@@ -411,7 +411,7 @@ class AppDesignAndAdminControlsTest extends TestCase
         $home->assertSee('Join Updates');
         $home->assertSee('ci-fs-nav--gray', false);
         $home->assertSee('Subscribe Now');
-        $home->assertSee('Partner With Us');
+        $home->assertDontSee('ci-footer-btn--outline', false);
         $home->assertSee('Baroda Heritage Architect');
 
         // Team user CRUD
@@ -613,7 +613,7 @@ class AppDesignAndAdminControlsTest extends TestCase
         $mumbaiPage->assertStatus(200);
         $mumbaiPage->assertDontSee('Bhavnagar Only Story');
         $mumbaiPage->assertSee('#sec-hero', false);
-        $mumbaiPage->assertSee('#sec-manifesto', false);
+        $mumbaiPage->assertDontSee('#sec-manifesto', false);
         $mumbaiPage->assertDontSee('ci-city-empty-card', false);
         $mumbaiPage->assertDontSee('The Permanent Mumbai Record');
         $mumbaiPage->assertDontSee('#sec-the-list', false);
@@ -1340,11 +1340,11 @@ class AppDesignAndAdminControlsTest extends TestCase
         $home->assertSee('Custom Explore Link');
         $home->assertDontSee('class="ci-footer-col__title">Policies<', false);
 
-        // City-wise page remains completely untouched & isolated (auto-hiding empty sections cleanly)
+        // City-wise page remains completely untouched & isolated (auto-hiding empty sections cleanly, without manifesto)
         $cityRes = $this->get('/bhavnagar')->assertStatus(200);
         $cityRes->assertDontSee('Beauty Guide');
         $cityRes->assertSee('#sec-hero', false);
-        $cityRes->assertSee('#sec-manifesto', false);
+        $cityRes->assertDontSee('#sec-manifesto', false);
     }
 
     public function test_admin_category_menu_toggle_drives_national_menu_while_keeping_city_menu_fixed(): void
@@ -1374,7 +1374,7 @@ class AppDesignAndAdminControlsTest extends TestCase
         // City Edition keeps its fixed section navigation menu (only populated sections & structural frame shown)
         $cityRes = $this->get('/bhavnagar')->assertStatus(200);
         $cityRes->assertSee('#sec-hero', false);
-        $cityRes->assertSee('#sec-manifesto', false);
+        $cityRes->assertDontSee('#sec-manifesto', false);
         $cityRes->assertDontSee('ci-city-empty-card', false);
         $cityRes->assertDontSee('class="ci-header-top-links"', false);
     }
@@ -1731,16 +1731,16 @@ class AppDesignAndAdminControlsTest extends TestCase
         $adv->assertDontSee('Global Reach');
         $adv->assertDontSee('Monthly Visits');
 
-        // National homepage & city edition show Nominate & Advertise With Us links in Drawer and Footer (including Nominate with Us button)
+        // National homepage & city edition show Nominate & Advertise links in Explore/Drawer while omitting Contact outline buttons
         $this->get('/')
             ->assertStatus(200)
-            ->assertSee('Nominate with Us')
+            ->assertDontSee('ci-footer-btn--outline', false)
             ->assertSee(url('/nominate'), false)
             ->assertSee(url('/advertise'), false);
 
         $this->get('/mumbai')
             ->assertStatus(200)
-            ->assertSee('Nominate with Us')
+            ->assertDontSee('ci-footer-btn--outline', false)
             ->assertSee(url('/mumbai/nominate'), false)
             ->assertSee(url('/mumbai/advertise'), false);
 

@@ -438,4 +438,114 @@ class MasterAuditVerificationTest extends TestCase
         $sponsoredRes->assertSee('data-sponsored-tag', false);
         $sponsoredRes->assertSee('Sponsored');
     }
+
+    public function test_admin_policy_control_edit_sanitization_reset_and_rbac(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+
+        // Unauthenticated requests redirect to admin login
+        $this->get('/admin/policies')->assertRedirect('/admin/login');
+        $this->put('/admin/policies/editorial', [
+            'title' => 'Hijack',
+            'content' => '<p>Hack</p>',
+        ])->assertRedirect('/admin/login');
+
+        // User without settings.manage receives 403 Forbidden
+        $limitedRole = Role::create([
+            'name' => 'Limited Reviewer',
+            'slug' => 'limited_reviewer',
+            'permissions' => ['people.view'],
+            'is_super_admin' => false,
+        ]);
+        $limitedUser = User::create([
+            'name' => 'Limited User',
+            'email' => 'limited@cityicons.test',
+            'password' => bcrypt('StrongPass123!'),
+            'role' => 'editor',
+            'role_id' => $limitedRole->id,
+            'city_scope' => 'all',
+        ]);
+
+        $this->actingAs($limitedUser)->get('/admin/policies')->assertStatus(403);
+        $this->actingAs($limitedUser)->get('/admin/policies/editorial/edit')->assertStatus(403);
+        $this->actingAs($limitedUser)->put('/admin/policies/editorial', [
+            'title' => 'Denied',
+            'content' => '<p>No access</p>',
+        ])->assertStatus(403);
+        $this->actingAs($limitedUser)->post('/admin/policies/editorial/reset')->assertStatus(403);
+
+        // City-scoped user WITH settings.manage permission is still blocked from global policy controls
+        $cityScopedRole = Role::create([
+            'name' => 'City Settings Manager',
+            'slug' => 'city_settings_mgr',
+            'permissions' => ['settings.manage'],
+            'all_cities' => false,
+            'is_super_admin' => false,
+        ]);
+        $cityScopedUser = User::create([
+            'name' => 'City Manager',
+            'email' => 'citymgr@cityicons.test',
+            'password' => bcrypt('StrongPass123!'),
+            'role' => 'editor',
+            'role_id' => $cityScopedRole->id,
+            'city_scope' => 'selected',
+        ]);
+        $cityScopedUser->cities()->attach($city->id);
+        $this->actingAs($cityScopedUser)->get('/admin/policies')->assertStatus(403);
+
+        // Super Admin in Main Site scope sees Policy Control in sidebar and all 12 policies on index + edit
+        $this->actingAs($admin)->get('/admin/switch-city/all');
+        $indexRes = $this->actingAs($admin)->get('/admin/policies')->assertStatus(200);
+        $indexRes->assertSee('Policy Control');
+        $indexRes->assertSee('Editorial Policy');
+        $indexRes->assertSee('Accessibility Statement');
+
+        $this->actingAs($admin)->get('/admin/policies/editorial/edit')->assertStatus(200)
+            ->assertSee('Edit Policy: Editorial Policy');
+        $this->actingAs($admin)->get('/admin/policies/non-existent-policy/edit')->assertStatus(404);
+
+        // Empty rich-text HTML is rejected cleanly
+        $this->actingAs($admin)->put('/admin/policies/editorial', [
+            'title' => 'Empty Body Test',
+            'content' => '<p><br></p>',
+        ])->assertSessionHasErrors('content');
+
+        // Valid update stores sanitized HTML, demotes h1 -> h2, strips scripts, reflects across National + City URLs
+        $this->actingAs($admin)->put('/admin/policies/editorial', [
+            'title' => 'Updated Editorial Standards',
+            'content' => '<h1>Section Title</h1><p>Independent verification for Bhavnagar Icons.</p><script>alert(1)</script>',
+        ])->assertRedirect(route('admin.policies.edit', 'editorial'));
+
+        $this->assertSame('Updated Editorial Standards', Setting::get('policy_title_editorial'));
+        $savedBody = (string) Setting::get('policy_content_editorial');
+        $this->assertStringNotContainsString('<script>', $savedBody);
+        $this->assertStringContainsString('<h2>Section Title</h2>', $savedBody);
+
+        $nationalPolicyRes = $this->get('/policies/editorial')->assertStatus(200);
+        $nationalPolicyRes->assertSee('Updated Editorial Standards');
+        $nationalPolicyRes->assertSee('Independent verification for CityIcons.');
+        $nationalPolicyRes->assertDontSee('<script>alert(1)</script>', false);
+
+        $cityPolicyRes = $this->get('/bhavnagar/policies/editorial')->assertStatus(200);
+        $cityPolicyRes->assertSee('Updated Editorial Standards');
+        $cityPolicyRes->assertSee('Independent verification for Bhavnagar Icons.');
+
+        // Reset restores default policy copy and deletes Setting overrides
+        $this->actingAs($admin)->post('/admin/policies/editorial/reset')
+            ->assertRedirect(route('admin.policies.edit', 'editorial'));
+
+        $this->assertNull(Setting::get('policy_title_editorial'));
+        $this->assertNull(Setting::get('policy_content_editorial'));
+
+        $restoredRes = $this->get('/policies/editorial')->assertStatus(200);
+        $restoredRes->assertSee('Editorial Policy');
+        $restoredRes->assertDontSee('Updated Editorial Standards');
+    }
 }

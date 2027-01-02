@@ -204,6 +204,10 @@
             <i class="fa-solid fa-sliders"></i>
             <span>About &amp; Site Settings</span>
           </a>
+          <a href="{{ route('admin.policies.index') }}" class="nav-item {{ request()->routeIs('admin.policies.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-scale-balanced"></i>
+            <span>Policy Control</span>
+          </a>
         @endif
 
         @if($currentUser && $currentUser->hasPermission('cities.manage'))

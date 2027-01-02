@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\NominationController;
 use App\Http\Controllers\Admin\NominationFieldController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PersonController;
+use App\Http\Controllers\Admin\PolicyController as AdminPolicyController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SubscriberController;
@@ -311,6 +312,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware(['permission:settings.manage'])->group(function (): void {
             Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
             Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
+
+            Route::get('/policies', [AdminPolicyController::class, 'index'])->name('policies.index');
+            Route::get('/policies/{slug}/edit', [AdminPolicyController::class, 'edit'])->where('slug', '[a-z0-9-]+')->name('policies.edit');
+            Route::put('/policies/{slug}', [AdminPolicyController::class, 'update'])->where('slug', '[a-z0-9-]+')->name('policies.update');
+            Route::post('/policies/{slug}/reset', [AdminPolicyController::class, 'reset'])->where('slug', '[a-z0-9-]+')->name('policies.reset');
         });
     });
 });

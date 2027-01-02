@@ -5200,21 +5200,25 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
    VOGUE-STYLE EDITORIAL ADVERTISEMENT LEADERBOARD BANNERS
    ========================================================================== */
 .ci-ad-band {
+  display: grid;
+  grid-template-rows: 1fr;
   padding: 28px 0;
+  opacity: 1;
+  overflow: hidden;
+  transition: grid-template-rows 0.42s var(--ease-editorial), opacity 0.35s ease, padding 0.42s var(--ease-editorial);
+}
+
+.ci-ad-band > .ci-ad-band__inner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .ci-ad-band--delayed {
-  display: grid;
-  grid-template-rows: 1fr;
   padding: 18px 0 0;
-  opacity: 1;
-  overflow: hidden;
   pointer-events: auto;
 }
 
 .ci-ad-band--delayed > .ci-ad-band__inner {
-  min-height: 0;
-  overflow: hidden;
   transform: none;
 }
 
@@ -5225,6 +5229,14 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
 
 .ci-ad-band--delayed.is-revealed > .ci-ad-band__inner {
   transform: translateY(0);
+}
+
+.ci-ad-band.is-ad-hidden {
+  grid-template-rows: 0fr;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

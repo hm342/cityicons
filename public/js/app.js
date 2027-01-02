@@ -615,23 +615,67 @@ document.addEventListener('DOMContentLoaded', () => {
 
   }
 
-  // ── 10. DELAYED TOP EDITORIAL AD BANNER REVEAL ────────────────
-  const delayedAdBands = document.querySelectorAll('.ci-ad-band--delayed[data-ad-delay]');
-  if (delayedAdBands.length > 0) {
-    const scheduleAdReveals = () => {
-      delayedAdBands.forEach((band) => {
-        const delayMs = Math.max(0, parseInt(band.getAttribute('data-ad-delay') || '1500', 10));
-        window.setTimeout(() => {
-          band.classList.add('is-revealed');
-          band.setAttribute('aria-hidden', 'false');
-        }, delayMs);
+  // ── 10. EDITORIAL AD BANNER REVEAL & AUTO-HIDE (3–5s WINDOW) ────
+  const adBands = document.querySelectorAll('.ci-ad-band');
+  if (adBands.length > 0) {
+    const initAdLifecycles = () => {
+      adBands.forEach((band) => {
+        if (band.hasAttribute('data-ad-delay')) {
+          const delayMs = Math.max(0, parseInt(band.getAttribute('data-ad-delay') || '1500', 10));
+          window.setTimeout(() => {
+            band.classList.add('is-revealed');
+            band.setAttribute('aria-hidden', 'false');
+          }, delayMs);
+        }
+
+        const autoHideAttr = band.getAttribute('data-ad-autohide');
+        if (!autoHideAttr) return;
+        const hideAfterMs = Math.max(1000, parseInt(autoHideAttr, 10) || 4000);
+
+        let hideTimer = null;
+        let isInteracting = false;
+
+        const dismissAd = () => {
+          if (isInteracting) return;
+          band.classList.add('is-ad-hidden');
+          band.setAttribute('aria-hidden', 'true');
+          window.setTimeout(() => {
+            if (band.classList.contains('is-ad-hidden')) {
+              band.hidden = true;
+            }
+          }, prefersReducedMotion ? 260 : 440);
+        };
+
+        const startHideTimer = (waitMs = hideAfterMs) => {
+          if (hideTimer) window.clearTimeout(hideTimer);
+          hideTimer = window.setTimeout(dismissAd, waitMs);
+        };
+
+        band.addEventListener('mouseenter', () => {
+          isInteracting = true;
+          if (hideTimer) window.clearTimeout(hideTimer);
+        });
+        band.addEventListener('mouseleave', () => {
+          isInteracting = false;
+          startHideTimer(2000);
+        });
+        band.addEventListener('focusin', () => {
+          isInteracting = true;
+          if (hideTimer) window.clearTimeout(hideTimer);
+        });
+        band.addEventListener('focusout', () => {
+          isInteracting = false;
+          startHideTimer(2000);
+        });
+
+        startHideTimer(hideAfterMs);
       });
     };
 
-    if (document.readyState === 'complete') {
-      scheduleAdReveals();
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      initAdLifecycles();
     } else {
-      window.addEventListener('load', scheduleAdReveals, { once: true });
+      window.addEventListener('DOMContentLoaded', initAdLifecycles, { once: true });
     }
   }
 

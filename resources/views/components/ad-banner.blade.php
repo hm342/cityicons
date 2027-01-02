@@ -3,6 +3,7 @@
   'dark' => false,
   'delayed' => false,
   'delayMs' => 1500,
+  'autoHideMs' => 4000,
 ])
 
 @if($ad)
@@ -23,6 +24,7 @@
   <aside
     class="ci-ad-band {{ $dark ? 'ci-ad-band--dark' : '' }} {{ $delayed ? 'ci-ad-band--delayed' : '' }}"
     @if($delayed) data-ad-delay="{{ (int) $delayMs }}" @endif
+    @if((int) $autoHideMs > 0) data-ad-autohide="{{ (int) $autoHideMs }}" @endif
     aria-label="Advertisement"
   >
     <div class="ci-ad-band__inner">

@@ -559,4 +559,27 @@ class SearchAdminConnectionsAuditTest extends TestCase
         $ccEnd = strpos($configuredCityHtml, '</aside>', (int) $ccStart);
         $this->assertStringNotContainsString('>PUBLICATION<', substr($configuredCityHtml, $ccStart, $ccEnd - $ccStart));
     }
+
+    public function test_ad_banners_include_four_second_autohide_attribute(): void
+    {
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+
+        AdBanner::create([
+            'city_id' => $city->id,
+            'ad_type' => 'advertise',
+            'brand_name' => 'Timed Bhavnagar Partner',
+            'placement' => 'city',
+            'is_active' => true,
+        ]);
+
+        $this->get('/bhavnagar')
+            ->assertStatus(200)
+            ->assertSee('Timed Bhavnagar Partner')
+            ->assertSee('data-ad-autohide="4000"', false);
+    }
 }

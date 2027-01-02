@@ -5240,7 +5240,7 @@ body.rm-dark-theme .ci-shelf-action-pdf:hover {
   padding: 28px 0;
   opacity: 1;
   overflow: hidden;
-  transition: grid-template-rows 0.42s var(--ease-editorial), opacity 0.35s ease, padding 0.42s var(--ease-editorial);
+  transition: grid-template-rows 0.24s var(--ease-editorial), opacity 0.22s ease, padding 0.24s var(--ease-editorial);
 }
 
 .ci-ad-band > .ci-ad-band__inner {

@@ -3,7 +3,7 @@
   'dark' => false,
   'delayed' => false,
   'delayMs' => 1500,
-  'autoHideMs' => 4000,
+  'autoHideMs' => 0,
 ])
 
 @if($ad)

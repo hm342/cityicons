@@ -579,10 +579,25 @@ class SearchAdminConnectionsAuditTest extends TestCase
             'is_active' => true,
         ]);
 
+        $nationalAd = AdBanner::create([
+            'city_id' => null,
+            'ad_type' => 'advertise',
+            'brand_name' => 'National Permanent Partner',
+            'placement' => 'home',
+            'is_active' => true,
+        ]);
+
+        // Main homepage keeps ads permanently visible without data-ad-autohide
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('National Permanent Partner')
+            ->assertDontSee('data-ad-autohide', false);
+
+        // City-wise page auto-hides quickly (3000ms)
         $this->get('/bhavnagar')
             ->assertStatus(200)
             ->assertSee('Timed Bhavnagar Partner')
-            ->assertSee('data-ad-autohide="4000"', false);
+            ->assertSee('data-ad-autohide="3000"', false);
     }
 
     public function test_luxury_editorial_city_hero_slider_and_dynamic_fields(): void

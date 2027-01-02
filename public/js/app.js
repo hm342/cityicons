@@ -732,7 +732,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (band.classList.contains('is-ad-hidden')) {
               band.hidden = true;
             }
-          }, prefersReducedMotion ? 260 : 440);
+          }, prefersReducedMotion ? 180 : 260);
         };
 
         const startHideTimer = (waitMs = hideAfterMs) => {

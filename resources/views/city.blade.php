@@ -58,7 +58,7 @@
     </x-slot:header>
     <h1 class="sr-only">{{ $cityName }} Icons</h1>
     @if(isset($adBanners) && $adBanners->isNotEmpty())
-      <x-ad-banner :ad="$adBanners->first()" :dark="true" />
+      <x-ad-banner :ad="$adBanners->first()" :dark="true" :autoHideMs="3000" />
     @endif
   @endif
 
@@ -217,7 +217,7 @@
       </div>
 
       @if(isset($adBanners) && $adBanners->isNotEmpty())
-        <x-ad-banner :ad="$adBanners->first()" :dark="true" />
+        <x-ad-banner :ad="$adBanners->first()" :dark="true" :autoHideMs="3000" />
       @endif
 
     @elseif($secKey === 'manifesto')

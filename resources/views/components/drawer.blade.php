@@ -15,7 +15,7 @@
 
   if ($hasCity) {
       $mainLinks = collect();
-      $publicationLinks = \App\Support\EditorialLinks::permanentPublicationLinks($city, collect());
+      $publicationLinks = collect();
       $policyLinks = \App\Support\EditorialLinks::permanentPolicyLinks($city, $filterScope($navGroups->get('policies', collect())));
   } else {
       $dbMain = $filterScope($navGroups->get('main', collect()))
@@ -54,7 +54,7 @@
               'url' => $item->resolveUrl(null),
               'new_tab' => (bool) ($item->open_in_new_tab ?? false),
           ])->values()
-          : \App\Support\EditorialLinks::permanentPublicationLinks(null, $dbPub);
+          : collect();
 
       $dbPolicies = $filterScope($navGroups->get('policies', collect()));
       $policyLinks = $hasConfiguredPolicies
@@ -149,34 +149,22 @@
     <!-- Main 2-Column Editorial Layout (Left fixed/scrollable, Right scrollable & animated) -->
     <div class="ci-fs-nav__grid">
 
-      <!-- Left Column: Permanent Publication (About & Contact), All Permanent Policies, Follow -->
+      <!-- Left Column: Admin-Configured Publication Links (National only), Policies, Follow -->
       <div class="ci-fs-nav__left">
-        @if($hasCity)
+        @if(!$hasCity && $publicationLinks->isNotEmpty())
           <div class="ci-fs-nav__meta-block">
-            <div class="ci-fs-nav__meta-label">{{ strtoupper($cName) }} EDITION</div>
+            <div class="ci-fs-nav__meta-label">PUBLICATION</div>
             <ul class="ci-fs-nav__meta-list">
-              <li>
-                <a href="{{ url('/' . $cSlug) }}">{{ $cName }} Single Page</a>
-              </li>
-              <li>
-                <a href="{{ url('/') }}">All-India Portal</a>
-              </li>
+              @foreach($publicationLinks as $item)
+                <li>
+                  <a href="{{ $item->url }}" @if($item->new_tab) target="_blank" rel="noopener" @endif>
+                    {{ $item->label }}
+                  </a>
+                </li>
+              @endforeach
             </ul>
           </div>
         @endif
-
-        <div class="ci-fs-nav__meta-block">
-          <div class="ci-fs-nav__meta-label">PUBLICATION</div>
-          <ul class="ci-fs-nav__meta-list">
-            @foreach($publicationLinks as $item)
-              <li>
-                <a href="{{ $item->url }}" @if($item->new_tab) target="_blank" rel="noopener" @endif>
-                  {{ $item->label }}
-                </a>
-              </li>
-            @endforeach
-          </ul>
-        </div>
 
         <div class="ci-fs-nav__meta-block">
           <div class="ci-fs-nav__meta-label">POLICIES</div>

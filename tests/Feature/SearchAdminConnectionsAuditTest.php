@@ -503,4 +503,60 @@ class SearchAdminConnectionsAuditTest extends TestCase
         $this->assertFalse((bool) $heroIcon->fresh()->show_in_hero);
         $this->get('/bhavnagar')->assertStatus(200)->assertSee('rm-hero-slide--fallback', false);
     }
+
+    public function test_drawer_omits_hardcoded_publication_and_city_single_page_menus(): void
+    {
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+
+        // 1. City drawer never renders "{City} Single Page", "All-India Portal", or hardcoded "PUBLICATION" menu
+        $cityRes = $this->get('/bhavnagar')->assertStatus(200);
+        $cityHtml = $cityRes->getContent();
+        $drawerStart = strpos($cityHtml, 'id="vogue-drawer"');
+        $drawerEnd = strpos($cityHtml, '</aside>', (int) $drawerStart);
+        $this->assertNotFalse($drawerStart);
+        $this->assertNotFalse($drawerEnd);
+        $cityDrawerHtml = substr($cityHtml, $drawerStart, $drawerEnd - $drawerStart);
+
+        $this->assertStringNotContainsString('Bhavnagar Single Page', $cityDrawerHtml);
+        $this->assertStringNotContainsString('All-India Portal', $cityDrawerHtml);
+        $this->assertStringNotContainsString('>PUBLICATION<', $cityDrawerHtml);
+
+        // 2. National drawer never falls back to hardcoded "PUBLICATION" menu when none configured in Admin
+        $homeHtml = $this->get('/')->assertStatus(200)->getContent();
+        $hDrawerStart = strpos($homeHtml, 'id="vogue-drawer"');
+        $hDrawerEnd = strpos($homeHtml, '</aside>', (int) $hDrawerStart);
+        $this->assertNotFalse($hDrawerStart);
+        $this->assertNotFalse($hDrawerEnd);
+        $homeDrawerHtml = substr($homeHtml, $hDrawerStart, $hDrawerEnd - $hDrawerStart);
+
+        $this->assertStringNotContainsString('>PUBLICATION<', $homeDrawerHtml);
+
+        // 3. When Admin adds a dynamic publication nav item, it shows in National drawer (still excluded on city page)
+        NavigationItem::create([
+            'label' => 'Editorial Charter',
+            'group' => 'publication',
+            'scope' => 'national',
+            'type' => 'custom_url',
+            'target' => '/editorial-charter',
+            'is_active' => true,
+        ]);
+        Cache::flush();
+
+        $configuredHomeHtml = $this->get('/')->assertStatus(200)->getContent();
+        $cStart = strpos($configuredHomeHtml, 'id="vogue-drawer"');
+        $cEnd = strpos($configuredHomeHtml, '</aside>', (int) $cStart);
+        $configuredDrawer = substr($configuredHomeHtml, $cStart, $cEnd - $cStart);
+        $this->assertStringContainsString('>PUBLICATION<', $configuredDrawer);
+        $this->assertStringContainsString('Editorial Charter', $configuredDrawer);
+
+        $configuredCityHtml = $this->get('/bhavnagar')->assertStatus(200)->getContent();
+        $ccStart = strpos($configuredCityHtml, 'id="vogue-drawer"');
+        $ccEnd = strpos($configuredCityHtml, '</aside>', (int) $ccStart);
+        $this->assertStringNotContainsString('>PUBLICATION<', substr($configuredCityHtml, $ccStart, $ccEnd - $ccStart));
+    }
 }

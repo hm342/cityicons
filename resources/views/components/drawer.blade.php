@@ -54,7 +54,7 @@
               'url' => $item->resolveUrl(null),
               'new_tab' => (bool) ($item->open_in_new_tab ?? false),
           ])->values()
-          : collect();
+          : \App\Support\EditorialLinks::permanentPublicationLinks(null, $dbPub);
 
       $dbPolicies = $filterScope($navGroups->get('policies', collect()));
       $policyLinks = $hasConfiguredPolicies

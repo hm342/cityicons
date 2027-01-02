@@ -526,7 +526,7 @@ class SearchAdminConnectionsAuditTest extends TestCase
         $this->assertStringNotContainsString('All-India Portal', $cityDrawerHtml);
         $this->assertStringNotContainsString('>PUBLICATION<', $cityDrawerHtml);
 
-        // 2. National drawer never falls back to hardcoded "PUBLICATION" menu when none configured in Admin
+        // 2. Main site drawer preserves the PUBLICATION menu (About, Nominate, Advertise With Us, Contact)
         $homeHtml = $this->get('/')->assertStatus(200)->getContent();
         $hDrawerStart = strpos($homeHtml, 'id="vogue-drawer"');
         $hDrawerEnd = strpos($homeHtml, '</aside>', (int) $hDrawerStart);
@@ -534,7 +534,9 @@ class SearchAdminConnectionsAuditTest extends TestCase
         $this->assertNotFalse($hDrawerEnd);
         $homeDrawerHtml = substr($homeHtml, $hDrawerStart, $hDrawerEnd - $hDrawerStart);
 
-        $this->assertStringNotContainsString('>PUBLICATION<', $homeDrawerHtml);
+        $this->assertStringContainsString('>PUBLICATION<', $homeDrawerHtml);
+        $this->assertStringContainsString('About', $homeDrawerHtml);
+        $this->assertStringContainsString('Advertise With Us', $homeDrawerHtml);
 
         // 3. When Admin adds a dynamic publication nav item, it shows in National drawer (still excluded on city page)
         NavigationItem::create([

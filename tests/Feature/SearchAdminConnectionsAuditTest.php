@@ -624,4 +624,39 @@ class SearchAdminConnectionsAuditTest extends TestCase
         $res->assertSee('rm-edge-next', false);
         $res->assertDontSee('class="rm-hero-dots"', false);
     }
+
+    public function test_city_hero_loads_hero_enabled_icons_even_beyond_sixty_city_records(): void
+    {
+        $city = City::create([
+            'name' => 'Bhavnagar',
+            'slug' => 'bhavnagar',
+            'state' => 'Gujarat',
+            'is_active' => true,
+        ]);
+
+        // Oldest hero-enabled icon created before 65 newer non-hero icons
+        $oldHero = Person::create([
+            'name' => 'Archive Hero Elder',
+            'slug' => 'archive-hero-elder',
+            'city_id' => $city->id,
+            'show_in_hero' => true,
+            'hero_image' => '/storage/people/heroes/archive-elder.jpg',
+            'status' => 'published',
+        ]);
+        $oldHero->forceFill(['created_at' => now()->subDays(10)])->save();
+
+        foreach (range(1, 65) as $idx) {
+            Person::create([
+                'name' => "Newer Directory Icon {$idx}",
+                'slug' => "newer-directory-icon-{$idx}",
+                'city_id' => $city->id,
+                'show_in_hero' => false,
+                'status' => 'published',
+            ]);
+        }
+
+        $res = $this->get('/bhavnagar')->assertStatus(200);
+        $res->assertSee('/storage/people/heroes/archive-elder.jpg', false);
+        $res->assertSee('Archive Hero Elder');
+    }
 }

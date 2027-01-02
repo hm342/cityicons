@@ -198,10 +198,10 @@
     @php
       $showInHeroChecked = (bool) old('show_in_hero', $isEdit ? $person->show_in_hero : false);
     @endphp
-    <div class="card" data-hero-card>
+    <div class="card" data-hero-card id="hero-showcase-card" style="{{ $errors->has('hero_image_file') ? 'border-color:#dc2626;' : '' }}">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-        <h2 class="card-title" style="margin-bottom:0;">Hero Section Image</h2>
-        <span class="badge badge-info" style="font-size:10px;">Optional</span>
+        <h2 class="card-title" style="margin-bottom:0;">Feature Icon in Hero Section</h2>
+        <span class="badge badge-info" style="font-size:10px;">Hero Banner</span>
       </div>
 
       <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:#fafbfd; cursor:pointer; margin-bottom:12px;">
@@ -215,8 +215,8 @@
           style="accent-color:var(--primary); width:16px; height:16px; margin-top:2px; flex-shrink:0;"
         >
         <span>
-          <strong style="display:block; font-size:13px; color:var(--text-dark);">Show in Hero Section</strong>
-          <span style="display:block; font-size:11.5px; color:var(--text-muted); margin-top:2px;">Check this to feature this Icon inside the Homepage / City Hero banner. Unchecked Icons appear only in Street Views &amp; Directory.</span>
+          <strong style="display:block; font-size:13px; color:var(--text-dark);">Feature this Icon in Hero Section</strong>
+          <span style="display:block; font-size:11.5px; color:var(--text-muted); margin-top:2px;">Check this and upload a 16:9 Hero Image below to show this Icon in the Hero banner on the city page &amp; homepage.</span>
         </span>
       </label>
 
@@ -225,8 +225,12 @@
           name="hero_image_file"
           :label="($isEdit && $person->hero_image) ? 'Replace Hero Image (16:9 Cover)' : 'Upload Hero Image (16:9 Cover) *'"
           :currentImage="$isEdit ? $person->hero_image : null"
-          helper="Required when Show in Hero Section is checked. Use a 16:9 widescreen photo (e.g. 1920×1080) so it fills the hero cover cleanly."
+          helper="Required when Feature this Icon in Hero Section is checked. Use a 16:9 landscape photo (e.g. 1920×1080)."
         />
+      </div>
+
+      <div id="hero-client-warning" style="display:none; margin-top:8px; font-size:12px; color:#b91c1c; font-weight:600;">
+        Please upload a 16:9 Hero Image above before saving with &ldquo;Feature this Icon in Hero Section&rdquo; checked.
       </div>
 
       @error('hero_image_file')
@@ -323,9 +327,12 @@
           </select>
         </div>
 
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px;">
-          <input type="checkbox" name="is_featured" value="1" {{ old('is_featured', $isEdit ? $person->is_featured : false) ? 'checked' : '' }} style="accent-color:var(--primary); width:16px; height:16px;">
-          <span>Feature in Showcase</span>
+        <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:13px;">
+          <input type="checkbox" name="is_featured" value="1" {{ old('is_featured', $isEdit ? $person->is_featured : false) ? 'checked' : '' }} style="accent-color:var(--primary); width:16px; height:16px; margin-top:2px; flex-shrink:0;">
+          <span>
+            <strong style="display:block;">Highlight in Icons Directory</strong>
+            <span style="display:block; font-size:11px; color:var(--text-muted); font-weight:400; margin-top:2px;">Directory priority &amp; Featured label only. To show in the Hero banner, check <em>Feature this Icon in Hero Section</em> and upload a 16:9 Hero Image above.</span>
+          </span>
         </label>
       @else
         <input type="hidden" name="status" value="{{ ($isEdit && $person->status === 'published') ? 'published' : 'draft' }}">
@@ -354,10 +361,41 @@
 <script>
   function toggleHeroImageUpload(checked) {
     const panel = document.getElementById('hero-image-upload-wrap');
+    const warn = document.getElementById('hero-client-warning');
     if (panel) {
       panel.style.display = checked ? '' : 'none';
     }
+    if (!checked && warn) {
+      warn.style.display = 'none';
+    }
   }
+
+  (function () {
+    const chk = document.getElementById('show_in_hero');
+    const form = chk ? chk.closest('form') : null;
+    if (!form) return;
+
+    form.addEventListener('submit', function (e) {
+      if (!chk.checked) return;
+      const panel = document.getElementById('hero-image-upload-wrap');
+      const warn = document.getElementById('hero-client-warning');
+      const card = document.getElementById('hero-showcase-card');
+      const fileInput = panel ? panel.querySelector('input[name="hero_image_file"]') : null;
+      const removeChk = panel ? panel.querySelector('input[name="remove_hero_image_file"]') : null;
+      const hasExisting = {{ ($isEdit && !empty($person->hero_image)) ? 'true' : 'false' }} && !(removeChk && removeChk.checked);
+      const hasNewFile = fileInput && fileInput.files && fileInput.files.length > 0;
+
+      if (!hasExisting && !hasNewFile) {
+        e.preventDefault();
+        toggleHeroImageUpload(true);
+        if (warn) warn.style.display = 'block';
+        if (card) {
+          card.style.borderColor = '#dc2626';
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    });
+  })();
 
   function syncPersonSubmitLabel(statusVal) {
     const btn = document.getElementById('person-submit-btn');

@@ -20,7 +20,20 @@ class CityFrontendController extends Controller
         $cityName = $city->name;
         $citySections = PageSections::resolveCitySections($city);
 
-        // 1 & 2. Published Icons for this city — shuffled on every load so every visit refreshes spotlight slots
+        // 1. Hero Slides: Query published hero-enabled Icons directly for this city (shuffled per reload, up to 6 slides)
+        $heroSlides = Person::with(['category', 'city'])
+            ->published()
+            ->where('city_id', $city->id)
+            ->where('show_in_hero', true)
+            ->whereNotNull('hero_image')
+            ->where('hero_image', '!=', '')
+            ->get()
+            ->shuffle()
+            ->take(6)
+            ->values();
+        $heroArticle = null;
+
+        // 2. Featured Icons for Street Views & Most Recent (shuffled on every load)
         $featuredIcons = Person::with(['category', 'city'])
             ->published()
             ->where('city_id', $city->id)
@@ -29,14 +42,6 @@ class CityFrontendController extends Controller
             ->get()
             ->shuffle()
             ->values();
-
-        // Populate rotating hero slides strictly from opted-in Icons with a dedicated hero_image;
-        // if none exist yet, render the city hero_image or editorial backdrop cleanly.
-        $heroSlides = $featuredIcons
-            ->filter(fn (Person $icon): bool => (bool) $icon->show_in_hero && !empty($icon->hero_image))
-            ->take(6)
-            ->values();
-        $heroArticle = null;
 
         // 3. Rising, Article & City-page The List streams removed (Icons-only edition)
         $risingPeople = collect();

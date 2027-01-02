@@ -417,6 +417,7 @@ class MasterAuditVerificationTest extends TestCase
         // Person details page omits signature quote blockquote, independence notice, nomination box, and Sponsored tag when off
         $personRes = $this->get('/person/' . $person->slug)->assertStatus(200);
         $personRes->assertDontSee('<blockquote', false);
+        $personRes->assertDontSee('Documented Record ·', false);
         $personRes->assertDontSee('Editorial Independence Notice');
         $personRes->assertDontSee('Know an Icon Worth Documenting?');
         $personRes->assertDontSee('data-sponsored-tag', false);

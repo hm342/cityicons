@@ -179,14 +179,6 @@
                 {{ $initials ?: 'CI' }}
               </div>
             @endif
-            <div style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 100%); padding:20px 24px; color:#ffffff;">
-              <div style="font-size:0.6875rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--vogue-red-text, #ff7b82);">
-                Documented Record · {{ $cName }} Icons
-              </div>
-              <div style="font-family:var(--font-sans); font-size:1.15rem; font-weight:700; margin-top:4px;">
-                {{ $person->name }}
-              </div>
-            </div>
           </div>
 
           <!-- Long-Form Biography / Profile Story -->
